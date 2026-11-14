@@ -1,11 +1,92 @@
 #include "window.hpp"
-int main(int argc,char**argv){QApplication app(argc,argv);app.setStyle("Fusion");app.setApplicationName("MeshLux");Window window;auto args=app.arguments();bool smoke=args.contains("--smoke-test");int code=0;
-    if(smoke){int i=args.indexOf("--smoke-test");if(args.size()<i+3)return 2;QString input=args[i+1],dir=args[i+2];QDir().mkpath(dir);window.show();QTimer::singleShot(100,&window,[&]{
-        auto require=[&](bool ok,const char* message){if(!ok){qCritical()<<message;code=1;}};
-        require(window.load(input,false),"GUI import failed");require(window.objects.size()==1,"GUI object count differs");require(window.exportAction->isEnabled(),"Export unavailable after import");require(window.save(dir+"/gui-roundtrip.stl"),"GUI export failed");
-        float yaw=window.viewport->yaw;QPointF a(200,200),b(240,220);QMouseEvent press(QEvent::MouseButtonPress,a,Qt::LeftButton,Qt::LeftButton,Qt::NoModifier);QApplication::sendEvent(window.viewport,&press);QMouseEvent move(QEvent::MouseMove,b,Qt::NoButton,Qt::LeftButton,Qt::NoModifier);QApplication::sendEvent(window.viewport,&move);QMouseEvent release(QEvent::MouseButtonRelease,b,Qt::LeftButton,Qt::NoButton,Qt::NoModifier);QApplication::sendEvent(window.viewport,&release);require(window.viewport->yaw!=yaw,"Orbit event did not change camera");
-        window.wireAction->trigger();require(window.viewport->wire,"Wireframe action failed");window.wireAction->trigger();window.frameAction->trigger();require(window.viewport->yaw==-28,"Frame action failed");
-        window.list->item(0)->setCheckState(Qt::Unchecked);require(!window.objects[0].visible,"Visibility checkbox failed");window.list->item(0)->setCheckState(Qt::Checked);
-        window.deleteAction->trigger();require(window.objects.empty(),"Delete action failed");window.undoAction->trigger();require(window.objects.size()==1,"Undo failed");window.sphereAction->trigger();require(window.objects.size()==2,"Insert sphere failed");require(window.objects.back().mesh->boundary_edge_ids().empty(),"Sphere has open boundary");window.viewport->repaint();require(window.grab().save(dir+"/workspace.png"),"Screenshot failed");
-        QFile receipt(dir+"/gui-smoke.json");receipt.open(QIODevice::WriteOnly);receipt.write(QJsonDocument(QJsonObject{{"passed",code==0},{"object_count",int(window.objects.size())},{"screenshot","workspace.png"},{"roundtrip","gui-roundtrip.stl"}}).toJson());app.exit(code);
-    });}else{for(int i=1;i<args.size();++i){if(args[i]=="--demo")window.insertSphere();else if(!args[i].startsWith("--"))window.load(args[i]);}window.show();}return app.exec();}
+#include "workflow_test.hpp"
+
+int runSmokeTest(QApplication& app, Window& window, const QString& input, const QString& directory) {
+    int result = 0;
+    QDir().mkpath(directory);
+    window.show();
+    QTimer::singleShot(100, &window, [&] {
+        auto require = [&](bool passed, const char* message) {
+            if (!passed) {
+                qCritical() << message;
+                result = 1;
+            }
+        };
+        require(window.load(input, false), "GUI import failed");
+        require(window.objects.size() == 1, "GUI object count differs");
+        if (window.objects.size() != 1) {
+            app.exit(1);
+            return;
+        }
+        require(window.exportAction->isEnabled(), "Export unavailable after import");
+        require(window.save(directory + "/gui-roundtrip.stl"), "GUI export failed");
+
+        float originalYaw = window.viewport->yaw;
+        QPointF start(200, 200), end(240, 220);
+        QMouseEvent press(QEvent::MouseButtonPress, start, Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
+        QApplication::sendEvent(window.viewport, &press);
+        QMouseEvent move(QEvent::MouseMove, end, Qt::NoButton, Qt::LeftButton, Qt::NoModifier);
+        QApplication::sendEvent(window.viewport, &move);
+        QMouseEvent release(QEvent::MouseButtonRelease, end, Qt::LeftButton, Qt::NoButton, Qt::NoModifier);
+        QApplication::sendEvent(window.viewport, &release);
+        require(window.viewport->yaw != originalYaw, "Orbit event did not change camera");
+        window.wireAction->trigger();
+        require(window.viewport->wire, "Wireframe action failed");
+        window.wireAction->trigger();
+        window.frameAction->trigger();
+        require(window.viewport->yaw == -28, "Frame action failed");
+        window.list->item(0)->setCheckState(Qt::Unchecked);
+        require(!window.objects[0].visible, "Visibility checkbox failed");
+        window.list->item(0)->setCheckState(Qt::Checked);
+        window.deleteAction->trigger();
+        require(window.objects.empty(), "Delete action failed");
+        window.undoAction->trigger();
+        require(window.objects.size() == 1, "Undo failed");
+        window.sphereAction->trigger();
+        require(window.objects.size() == 2, "Insert sphere failed");
+        require(window.objects.back().mesh->boundary_edge_ids().empty(), "Sphere has open boundary");
+        exerciseSceneState(window, directory, require);
+        window.viewport->repaint();
+        require(window.grab().save(directory + "/workspace.png"), "Screenshot failed");
+        QFile receipt(directory + "/gui-smoke.json");
+        receipt.open(QIODevice::WriteOnly);
+        receipt.write(QJsonDocument(QJsonObject{
+            {"passed", result == 0}, {"object_count", int(window.objects.size())},
+            {"project", "intermediate.meshlux"}, {"variant", "variant.meshlux"},
+            {"screenshot", "workspace.png"}, {"roundtrip", "gui-roundtrip.stl"}
+        }).toJson());
+        app.exit(result);
+    });
+    return app.exec();
+}
+
+int main(int argc, char** argv) {
+    QApplication app(argc, argv);
+    app.setStyle("Fusion");
+    app.setApplicationName("MeshLux");
+    Window window;
+    const auto arguments = app.arguments();
+    if (arguments.contains("--check-project")) {
+        int index = arguments.indexOf("--check-project");
+        if (arguments.size() < index + 3) return 2;
+        if (!window.openProject(arguments[index + 1], false) || window.objects.size() != 2 ||
+            window.objects[0].name != "Saved tetrahedron" || window.objects[1].visible ||
+            !window.save(arguments[index + 2])) return 1;
+        QFile expected(QFileInfo(arguments[index + 1]).dir().filePath("transformed.stl"));
+        QFile actual(arguments[index + 2]);
+        if (!expected.open(QIODevice::ReadOnly) || !actual.open(QIODevice::ReadOnly) ||
+            expected.readAll() != actual.readAll()) return 1;
+        return 0;
+    }
+    if (arguments.contains("--smoke-test")) {
+        int index = arguments.indexOf("--smoke-test");
+        if (arguments.size() < index + 3) return 2;
+        return runSmokeTest(app, window, arguments[index + 1], arguments[index + 2]);
+    }
+    for (int i = 1; i < arguments.size(); ++i) {
+        if (arguments[i] == "--demo") window.insertSphere();
+        else if (!arguments[i].startsWith("--")) window.load(arguments[i]);
+    }
+    window.show();
+    return app.exec();
+}

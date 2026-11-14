@@ -4,16 +4,19 @@ class Viewport:public QWidget {
 public:
     std::vector<Object>* objects=nullptr;int selected=-1;
     float yaw=-28,pitch=22,zoom=1;QPointF pan;bool wire=false,grid=true;
+    QVector3D frameCenter;
+    float frameExtent = 1;
     std::function<void(int)> picked;
     struct Face {QPolygonF polygon;float depth;QColor color;int object;};
     std::vector<Face> faces;
     explicit Viewport(QWidget* parent=nullptr):QWidget(parent){setMinimumSize(400,300);setFocusPolicy(Qt::StrongFocus);setObjectName("meshViewport");}
-    void home(){yaw=-28;pitch=22;zoom=1;pan={};update();}
+    void home(){auto frame=bounds();frameCenter=frame.first;frameExtent=frame.second;yaw=-28;pitch=22;zoom=1;pan={};update();}
     std::pair<QVector3D,float> bounds() const {
         QVector3D lo(1e30,1e30,1e30),hi(-1e30,-1e30,-1e30);bool any=false;
         if(objects)for(const auto& object:*objects)if(object.visible)for(unsigned i=0;i<object.mesh->vertex_pool().extent();++i){
             const auto& v=object.mesh->vertex_pool().record(i);if(v.reference_count<=0 || v.reference_count==INT_MAX)continue;
-            for(int k=0;k<3;++k){lo[k]=std::min(lo[k],v.position[k]);hi[k]=std::max(hi[k],v.position[k]);}any=true;
+            auto world=object.transform.map(QVector3D(v.position[0],v.position[1],v.position[2]));
+            for(int k=0;k<3;++k){lo[k]=std::min(lo[k],world[k]);hi[k]=std::max(hi[k],world[k]);}any=true;
         }
         return any?std::make_pair((lo+hi)*.5f,std::max((hi-lo).length(),.001f)):std::make_pair(QVector3D(),1.f);
     }
@@ -22,12 +25,12 @@ protected:
     void paintEvent(QPaintEvent*) override {
         QPainter p(this);p.setRenderHint(QPainter::Antialiasing);p.fillRect(rect(),QColor("#d3d5d7"));
         if(grid){p.setPen(QColor("#c3c6c9"));int step=40;for(int x=width()/2%step;x<width();x+=step)p.drawLine(x,0,x,height());for(int y=height()/2%step;y<height();y+=step)p.drawLine(0,y,width(),y);}
-        auto [center,extent]=bounds();QMatrix4x4 rotation;rotation.rotate(pitch,1,0,0);rotation.rotate(yaw,0,1,0);
+        auto center=frameCenter;auto extent=frameExtent;QMatrix4x4 rotation;rotation.rotate(pitch,1,0,0);rotation.rotate(yaw,0,1,0);
         float scale=std::min(width(),height())*.78f/extent*zoom;QPointF origin(width()*.5+pan.x(),height()*.5+pan.y());faces.clear();
         auto project=[&](QVector3D v){return QPointF(origin.x()+v.x()*scale,origin.y()-v.y()*scale);};
         if(objects)for(std::size_t oi=0;oi<objects->size();++oi){const auto& object=(*objects)[oi];if(!object.visible)continue;const auto& mesh=*object.mesh;
             for(unsigned t=0;t<mesh.triangle_pool().extent();++t){const auto& triangle=mesh.triangle_pool().record(t);if(triangle.reference_count<=0 || triangle.reference_count==INT_MAX)continue;
-                QVector3D v[3];for(int k=0;k<3;++k){auto& position=mesh.vertex_pool().record(triangle.vertices[k]).position;v[k]=rotation.map(QVector3D(position[0],position[1],position[2])-center);}
+                QVector3D v[3];for(int k=0;k<3;++k){auto& position=mesh.vertex_pool().record(triangle.vertices[k]).position;v[k]=rotation.map(object.transform.map(QVector3D(position[0],position[1],position[2]))-center);}
                 auto normal=QVector3D::crossProduct(v[1]-v[0],v[2]-v[0]).normalized();float light=.35f+.65f*std::abs(QVector3D::dotProduct(normal,QVector3D(-.3f,.6f,1).normalized()));
                 QColor base=static_cast<int>(oi)==selected?QColor("#dba86a"):QColor("#a3b5bf");QColor color=QColor::fromRgbF(base.redF()*light,base.greenF()*light,base.blueF()*light);
                 faces.push_back({QPolygonF{QVector<QPointF>{project(v[0]),project(v[1]),project(v[2])}},(v[0].z()+v[1].z()+v[2].z())/3,color,static_cast<int>(oi)});

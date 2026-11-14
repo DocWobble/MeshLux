@@ -24,21 +24,34 @@ CTest uses Qt offscreen, so tests do not flash a window on the desktop.
 ## Working now
 
 - Shaded mesh viewport: orbit, pan, zoom, frame, wireframe and grid.
-- Object picking, list selection, visibility, rename, delete and object undo.
+- Object picking, list selection, visibility, rename, delete, undo and redo.
+- Object translation, rotation and uniform scale with live preview and Cancel.
+- Atomic MeshLux project save/reopen with stable object IDs, geometry, transforms,
+  visibility, selection and camera state.
 - Binary STL import (currently unwelded) and selected-object export.
 - Native sphere insertion and mesh statistics.
 - Reconstructed storage, mesh insertion, adjacency, STL conversion and the first
   boundary-repair stages, with optional comparisons against original machine code.
 
-Sculpting, face/brush selection, transforms, CSG, shader tools and most editing
+Sculpting, face/brush selection, CSG, shader tools and most editing
 functions remain unfinished. Their UI entries are disabled. The software-rendered
 viewport uses depth-sorted triangles, not a depth buffer; intersecting surfaces and
 large meshes still need renderer work. The new scaffold and sphere generator are
 replacement code, not recovered original implementations.
 
 Controls: drag to orbit, middle-drag or Shift-drag to pan, scroll to zoom, F to frame.
-Ctrl+O imports; Ctrl+Shift+S exports the selected object; Delete removes it and Ctrl+Z
-undoes object changes. Double-click an object name to rename it.
+Ctrl+O opens a project or imports a mesh; Ctrl+E exports the selected object; Delete removes it and Ctrl+Z
+undoes object changes. Ctrl+Shift+Z redoes. T opens Transform. Ctrl+S saves a
+`.meshlux` project and Ctrl+Shift+S saves a new version. Double-click an object name
+to rename it. Rotation and scale use the object bounding-box center as their pivot.
+Translations use world axes and scene units. Export includes the scene transform.
+
+The MeshLux project format is version 1 JSON. It preserves live mesh positions,
+normals, vertex color/flags, triangle connectivity, object identities, names,
+visibility, transforms and view state. Save uses atomic replacement. Unsupported
+or damaged input leaves the existing scene intact. The current file-size limit is
+512 MiB. Reopening starts a fresh undo history. Legacy `.mix` interoperability,
+persistent editing history and original Transform interaction parity remain pending.
 
 ![MeshLux workspace](docs/images/workspace.png)
 

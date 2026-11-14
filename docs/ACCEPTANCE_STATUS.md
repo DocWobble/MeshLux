@@ -14,22 +14,23 @@ wireframe and visibility, deletes/restores an object and inserts a sphere. The
 export matches the standalone native converter byte-for-byte. Eight original-code
 differential tests cover selected storage, construction, topology and STL paths.
 The GitHub native-build workflow has passed for the initial source commit.
-These observations establish the scope of those exercises. Reference sessions
+These observations establish the scope of those exercises. Transform preview accept/cancel, object undo/redo, project persistence, independent
+process reopen, and export of transformed coordinates are also exercised. Reference sessions
 against the original application's complete project workflow have yet to be recorded.
 
 ## Functional usage coverage
 
 | Owner session | Current observed implementation | Work still requiring implementation or reference evidence |
 | --- | --- | --- |
-| 1. Workspace | Qt viewport, orbit/pan/zoom/frame, binary STL import, object picking/list, visibility, rename, native sphere | Reference interaction parity, standard viewpoints, transformations and spatial assembly |
+| 1. Workspace | Qt viewport, orbit/pan/zoom/frame, binary STL import, object picking/list, visibility, rename, native sphere, object transforms | Reference interaction parity, standard viewpoints and complete spatial assembly |
 | 2. Diagnose | Per-object counts, boundary and nonmanifold edge counts | Region-associated Inspector results, component diagnosis, thin-region and dimensional analysis |
 | 3. Local editing | Object selection | Surface selection modes, local edits, parameter previews, accept/cancel semantics |
-| 4. Restructure | Multiple objects, object deletion and insertion | Transform/align/duplicate/separate/join, CSG, cuts, offsets, extrusions, bridging, integrated remeshing |
+| 4. Restructure | Multiple objects, object deletion/insertion, translation/rotation/uniform scale with preview and cancel | Align/duplicate/separate/join, CSG, cuts, offsets, extrusions, bridging, integrated remeshing |
 | 5. Sculpt | View navigation during object management | Brushes, proportional changes, transition refinement and mode/selection integrity |
 | 6. Fabricate | Native exported tetrahedron independently inspected with ADMesh | Integrated repair, dimensions/thickness, hollowing, escape holes, supports and printing environment |
-| 7. State | In-memory object-change undo | Redo, geometry history, tool cancellation, project save/close/reopen and accumulated-state recovery |
+| 7. State | Object undo/redo, Transform cancellation, atomic MeshLux save/reopen preserving object/view state | Geometry history, persistent history, legacy project compatibility and substantial accumulated-state recovery |
 | 8. Export | Binary STL through recovered code, limited fixture roundtrips | Finished edited-assembly interchange, other applicable formats, independent dimensions/topology/fabrication checks |
-| 9. Revisit | No project persistence | Reopen intermediate work, change a substantial decision and produce a second independently verified output |
+| 9. Revisit | Intermediate save/reopen and alternate transform version exercised | Substantial multi-tool redesign and independently validated finished outputs |
 
 ## Combined examination
 
@@ -39,7 +40,7 @@ geometry-operation robustness, clean-environment installation/removal, productio
 fabrication workflows, sustained reliability/performance and distribution provenance.
 
 The Qt viewport currently uses orthographic projection and depth-sorted triangles.
-Intersecting geometry can be displayed incorrectly. Native scene transforms and
+Intersecting geometry can be displayed incorrectly. Scene transforms now export baked coordinates. Reference transform-tool parity and
 geometry editing remain unfinished. No production performance equivalence has been
 measured.
 
