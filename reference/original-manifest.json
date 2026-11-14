@@ -1,0 +1,25 @@
+{
+  "repository": "DocWobble/MeshLux",
+  "release_tag": "reference-v3.5",
+  "installed_executable_sha256": "73a5b989e2b5dfae4577f85a15c2d95668249f4759179bf4717d82fdef69e03b",
+  "assets": [
+    {
+      "asset": "meshlux-original-installed-v3.5.tar.gz",
+      "bytes": 95414176,
+      "sha256": "3674aabd47da73e408ecc6a27cc979b57e5b266365e621b143b1e11a6c7e33c5",
+      "role": "Unmodified preserved Wine installation, installed/ prefix"
+    },
+    {
+      "asset": "Autodesk_Meshmixer_v3p5_Win64.exe",
+      "bytes": 105521856,
+      "sha256": "5d08cb6254e4d4280137d6d37ec689fc3f0c61dad08bbc978a451ac16b7f271c",
+      "role": "Original downloaded Windows installer"
+    },
+    {
+      "asset": "meshlux-analysis-snapshot.tar.gz",
+      "bytes": 130770539,
+      "sha256": "1d9cbc3b31dd501ad61afd04f1897ca3fca54c51f152c4522c9ed21a7218d2cc",
+      "role": "Local reconstruction analysis, decompiler exports, Ghidra projects and receipts"
+    }
+  ]
+}

@@ -1,0 +1,3 @@
+[submodule "reference/mm-api"]
+	path = reference/mm-api
+	url = https://github.com/meshmixer/mm-api.git

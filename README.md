@@ -40,6 +40,8 @@ Controls: drag to orbit, middle-drag or Shift-drag to pan, scroll to zoom, F to 
 Ctrl+O imports; Ctrl+Shift+S exports the selected object; Delete removes it and Ctrl+Z
 undoes object changes. Double-click an object name to rename it.
 
+![MeshLux workspace](docs/images/workspace.png)
+
 ## Development references
 
 - [Algorithm reference sheet](docs/ALGORITHM_REFERENCE.md): published CSG and
@@ -48,9 +50,11 @@ undoes object changes. Double-click an object name to rename it.
 - UI extension points: `native/ui/scene.hpp`, `viewport.hpp`, `window.hpp`.
 - Native geometry library: `native/mesh/`.
 
-The default build requires no Autodesk installation or Wine. Proprietary installed
-files, decompiled output, downloaded papers and analysis/build artifacts are excluded
-from Git. This repository contains no original Autodesk executable or runtime DLLs.
+The default build requires no Autodesk installation or Wine. Installed binaries and large analysis/build artifacts are excluded from Git history.
+The private `reference-v3.5` release preserves the original installer, installed-file
+snapshot, and analysis snapshot. Checksums are in `reference/original-manifest.json`;
+`python3 tools/restore_reference.py` restores the original test input when needed.
+Downloaded papers remain local, with source URLs and digests tracked separately.
 
 Original-code differential tests are local-only. With the separately preserved,
 hash-verified input at `evidence/installed/meshmixer.exe`, configure with
