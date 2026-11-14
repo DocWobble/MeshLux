@@ -1,4 +1,5 @@
 #include "inspection.hpp"
+#include "polygon.hpp"
 #include <algorithm>
 #include <climits>
 #include <cmath>
@@ -277,74 +278,19 @@ fill_planar_boundary(const Mesh &mesh, const std::vector<unsigned> &boundary,
       throw std::invalid_argument(
           "Boundary is not a consistently oriented closed opening");
   }
-  // Build a local coordinate frame before using planar predicates.
-  Point origin = position(mesh, boundary[0]), normal{};
-  std::vector<Point> points;
-  for (auto id : boundary) {
-    auto p = subtract(position(mesh, id), origin);
-    for (auto x : p)
-      if (!std::isfinite(x))
-        throw std::invalid_argument("Boundary has non-finite coordinates");
-    points.push_back(p);
-  }
-  for (unsigned i = 0; i < points.size(); ++i) {
-    auto n = cross(points[i], points[(i + 1) % points.size()]);
-    for (unsigned axis = 0; axis < 3; ++axis)
-      normal[axis] += n[axis];
-  }
-  double length = std::sqrt(dot(normal, normal));
-  if (length == 0)
-    throw std::invalid_argument("Boundary has no stable plane");
-  for (auto &x : normal)
-    x /= length;
-  unsigned drop = 0;
-  for (unsigned axis = 1; axis < 3; ++axis)
-    if (std::abs(normal[axis]) > std::abs(normal[drop]))
-      drop = axis;
+  std::vector<Point> input;
+  for (auto id : boundary)
+    input.push_back(position(mesh, id));
+  auto triangulation = triangulate_polygon(input, max_deviation);
+  const auto &origin = triangulation.origin;
+  const auto &normal = triangulation.normal;
+  auto drop = triangulation.dropped_axis;
   using Point2 = std::array<long double, 2>;
   std::vector<Point2> projected;
-  long double scale = 0;
-  for (const auto &point : points) {
-    if (std::abs(dot(point, normal)) > max_deviation)
-      throw std::invalid_argument("Boundary exceeds the planarity tolerance");
-    Point2 p{point[(drop + 1) % 3], point[(drop + 2) % 3]};
-    projected.push_back(p);
-    scale = std::max({scale, std::abs(p[0]), std::abs(p[1])});
+  for (const auto &source : input) {
+    auto point = subtract(source, origin);
+    projected.push_back({point[(drop + 1) % 3], point[(drop + 2) % 3]});
   }
-  const long double epsilon =
-      scale * scale * std::numeric_limits<long double>::epsilon() * 128;
-  auto turn = [&](unsigned a, unsigned b, unsigned c) {
-    const auto &x = projected[a];
-    const auto &y = projected[b];
-    const auto &z = projected[c];
-    return (y[0] - x[0]) * (z[1] - x[1]) - (y[1] - x[1]) * (z[0] - x[0]);
-  };
-  auto segmentsMeet = [&](unsigned a, unsigned b, unsigned c, unsigned d) {
-    auto side = [&](long double value) {
-      return value > epsilon ? 1 : value < -epsilon ? -1 : 0;
-    };
-    int abC = side(turn(a, b, c)), abD = side(turn(a, b, d)),
-        cdA = side(turn(c, d, a)), cdB = side(turn(c, d, b));
-    if (abC * abD < 0 && cdA * cdB < 0)
-      return true;
-    auto on = [&](unsigned x, unsigned y, unsigned p) {
-      return projected[p][0] >= std::min(projected[x][0], projected[y][0]) &&
-             projected[p][0] <= std::max(projected[x][0], projected[y][0]) &&
-             projected[p][1] >= std::min(projected[x][1], projected[y][1]) &&
-             projected[p][1] <= std::max(projected[x][1], projected[y][1]);
-    };
-    return (!abC && on(a, b, c)) || (!abD && on(a, b, d)) ||
-           (!cdA && on(c, d, a)) || (!cdB && on(c, d, b));
-  };
-  for (unsigned a = 0; a < boundary.size(); ++a)
-    for (unsigned c = a + 1; c < boundary.size(); ++c) {
-      unsigned b = (a + 1) % boundary.size(), d = (c + 1) % boundary.size();
-      if (a == d || b == c)
-        continue;
-      if (segmentsMeet(a, b, c, d))
-        throw std::invalid_argument(
-            "Boundary is self-intersecting or self-touching");
-    }
   auto inside = [&](const Point &point) {
     long double x = point[(drop + 1) % 3], y = point[(drop + 2) % 3];
     bool contained = false;
@@ -370,65 +316,11 @@ fill_planar_boundary(const Mesh &mesh, const std::vector<unsigned> &boundary,
         throw std::invalid_argument(
             "A nested boundary requires multi-loop filling");
     }
-  long double area = 0;
-  for (unsigned i = 0; i < projected.size(); ++i)
-    area += projected[i][0] * projected[(i + 1) % projected.size()][1] -
-            projected[(i + 1) % projected.size()][0] * projected[i][1];
-  if (std::abs(area) <= epsilon)
-    throw std::invalid_argument("Boundary has zero projected area");
-  const int sign = area > 0 ? 1 : -1;
-  const unsigned count = boundary.size();
-  std::vector<unsigned> previous(count), next(count);
-  std::vector<bool> active(count, true);
-  for (unsigned i = 0; i < count; ++i) {
-    previous[i] = (i + count - 1) % count;
-    next[i] = (i + 1) % count;
-  }
-  auto isEar = [&](unsigned b) {
-    auto a = previous[b], c = next[b];
-    if (sign * turn(a, b, c) <= epsilon)
-      return false;
-    for (unsigned p = 0; p < count; ++p) {
-      if (!active[p] || p == a || p == b || p == c)
-        continue;
-      if (sign * turn(previous[p], p, next[p]) > epsilon)
-        continue;
-      if (sign * turn(a, b, p) >= -epsilon &&
-          sign * turn(b, c, p) >= -epsilon && sign * turn(c, a, p) >= -epsilon)
-        return false;
-    }
-    return true;
-  };
-  std::set<unsigned> ears;
-  for (unsigned i = 0; i < count; ++i)
-    if (isEar(i))
-      ears.insert(i);
+
   std::vector<std::array<unsigned, 3>> patch;
-  unsigned remaining = count;
-  while (remaining > 3) {
-    if (ears.empty())
-      throw std::invalid_argument(
-          "Could not triangulate this opening without degeneracies");
-    auto b = *ears.begin(), a = previous[b], c = next[b];
-    patch.push_back({boundary[c], boundary[b], boundary[a]});
-    active[b] = false;
-    next[a] = c;
-    previous[c] = a;
-    ears.erase(b);
-    --remaining;
-    for (auto neighbor : {a, c}) {
-      ears.erase(neighbor);
-      if (isEar(neighbor))
-        ears.insert(neighbor);
-    }
-  }
-  unsigned a = 0;
-  while (!active[a])
-    ++a;
-  auto b = next[a], c = next[b];
-  if (sign * turn(a, b, c) <= epsilon)
-    throw std::invalid_argument("Patch has a degenerate final triangle");
-  patch.push_back({boundary[c], boundary[b], boundary[a]});
+  for (const auto &triangle : triangulation.triangles)
+    patch.push_back(
+        {boundary[triangle[2]], boundary[triangle[1]], boundary[triangle[0]]});
   std::map<Edge, unsigned> counts;
   std::set<std::array<unsigned, 3>> faces;
   for (const auto &edge : edges)

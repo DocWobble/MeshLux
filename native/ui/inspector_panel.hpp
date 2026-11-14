@@ -185,6 +185,8 @@ public:
     if (report.nonfinite_faces)
       text += "\nDimensions and area cover finite geometry only.";
     summary->setText(text);
+    summary->setMinimumHeight(QFontMetrics(summary->font()).lineSpacing() *
+                              (text.count('\n') + 2));
     renderPage();
   }
 };

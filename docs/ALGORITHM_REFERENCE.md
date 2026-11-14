@@ -44,7 +44,7 @@ also contribute. These are historical observations, not MeshLux benchmarks.
 
 **David Eberly, Triangulation by Ear Clipping**, Geometric Tools, last modified
 August 3, 2024. MeshLux implements simple-polygon ear clipping in
-`native/mesh/inspection.cpp`, after boundary validation and local plane projection.
+`native/mesh/polygon.cpp`, after boundary validation and local plane projection.
 Candidate ears are cached and adjacent candidates are updated after clipping.
 The current repair rejects nested loops and retains existing vertex positions.
 The algorithmic reference describes both simple polygons and more general hole

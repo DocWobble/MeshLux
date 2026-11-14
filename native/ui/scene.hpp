@@ -1,5 +1,6 @@
 #pragma once
 #include "stl.hpp"
+#include "mesh_io.hpp"
 #include "editing.hpp"
 #include <QtWidgets>
 #include <QVector3D>
@@ -17,6 +18,7 @@ struct Object {
     QUuid id = QUuid::createUuid();
     QMatrix4x4 transform;
     meshmixer::recovered::FaceSelection selectedFaces;
+    QStringList importNotices;
 };
 
 struct SceneState {

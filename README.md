@@ -18,7 +18,7 @@ ctest --test-dir build --output-on-failure
 
 The historical binary name is currently `meshmixer-linux`; the window is named
 MeshLux. Normal launch stays open. `--demo` inserts a sphere; a file path imports
-binary STL. `--smoke-test INPUT OUTPUT_DIR` deliberately closes after testing;
+OBJ or binary/ASCII STL. `--smoke-test INPUT OUTPUT_DIR` deliberately closes after testing;
 CTest uses Qt offscreen, so tests do not flash a window on the desktop.
 
 ## Working now
@@ -31,7 +31,7 @@ CTest uses Qt offscreen, so tests do not flash a window on the desktop.
 - Copy-on-write geometry changes with preview/cancel and geometry undo/redo.
 - Atomic MeshLux project save/reopen with stable object IDs, geometry, transforms,
   visibility, selection and camera state.
-- Binary STL import (currently unwelded) and selected-object export.
+- OBJ and binary/ASCII STL import and selected-object export. STL imports are currently unwelded.
 - Native sphere insertion and mesh statistics.
 - Inspector findings linked to mesh regions, transformed dimensions/area/volume,
   and planar boundary filling with preview, cancel and geometry undo/redo.
@@ -155,3 +155,25 @@ startup/TLS callbacks. They do not establish whole-application parity. The optio
 upstream API probe additionally needs the official `meshmixer/mm-api` checkout at
 `reference/mm-api` pinned to `73c7d69d60952d45938abced877b62ece2d43834`, and
 `-DBUILD_REFERENCE_API=ON`. Neither is a native runtime dependency.
+
+## Mesh interchange
+
+OBJ import preserves named objects, indexed positions and optional vertex RGB.
+Faces support independent positive/negative position, texture and normal indices,
+including concave polygons. Texture coordinates, materials and groups currently
+produce persistent import notices. Per-corner normals are averaged into vertex
+normals. Unsupported free-form records and invalid faces reject the entire import.
+The format basis is the original [Wavefront OBJ specification](https://www.martinreddy.net/gfx/3d/OBJ.spec).
+
+Export offers OBJ, binary STL and ASCII STL for the selected object with scene
+transforms baked into coordinates. ASCII STL carries geometry and normals.
+The command-line converter combines input objects into one standard STL section.
+
+```sh
+./build/meshmixer-core convert input.obj output.stl
+./build/meshmixer-core convert input.stl output.obj
+./build/meshmixer-core convert input.obj output.stl --ascii-stl
+```
+
+Malformed imports leave the scene intact. Project files retain import notices.
+Original Meshmixer OBJ/ASCII-STL interaction parity remains unverified.

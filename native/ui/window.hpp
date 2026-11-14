@@ -16,12 +16,12 @@ public:
     InspectorPanel* inspector=nullptr;
     QAction* inspectAction;
     QDialog* activeToolDialog=nullptr;
-    Viewport* viewport;QListWidget* list;QLabel* properties;QLabel* counts;QAction *exportAction,*deleteAction,*undoAction,*sphereAction,*wireAction,*gridAction,*frameAction;
+    Viewport* viewport;QListWidget* list;QLabel* properties;QLabel* counts;QLabel* importNotice=nullptr;QAction *exportAction,*deleteAction,*undoAction,*sphereAction,*wireAction,*gridAction,*frameAction;
     Window(){
         setWindowTitle("MeshLux — Native mesh workspace");resize(1280,820);setMinimumSize(900,600);setAcceptDrops(true);
         menuBar()->setNativeMenuBar(false);menuBar()->setFixedHeight(30);
         auto file=menuBar()->addMenu("&File");auto open=file->addAction("&Open / Import…",this,[this]{
-            auto path=QFileDialog::getOpenFileName(this,"Open project or import mesh",{},"MeshLux project or binary STL (*.meshlux *.stl)");
+            auto path=QFileDialog::getOpenFileName(this,"Open project or import mesh",{},"MeshLux project or mesh (*.meshlux *.obj *.stl)");
             if(!path.isEmpty()) {
                 load(path);
             }
@@ -142,7 +142,7 @@ public:
         list=new QListWidget;list->setObjectName("objectList");list->setEditTriggers(QAbstractItemView::DoubleClicked|QAbstractItemView::EditKeyPressed);sideLayout->addWidget(list,1);
         connect(list,&QListWidget::currentRowChanged,this,[this](int i){viewport->selected=i;updateProperties();viewport->update();});
         connect(list,&QListWidget::itemChanged,this,[this](QListWidgetItem* item){int i=list->row(item);if(i<0 || i>=int(objects.size()))return;checkpoint();objects[i].name=item->text();objects[i].visible=item->checkState()==Qt::Checked;updateProperties();viewport->update();});
-        auto remove=new QPushButton("Delete object");connect(remove,&QPushButton::clicked,deleteAction,&QAction::trigger);sideLayout->addWidget(remove);sideLayout->addSpacing(14);auto label=new QLabel("OBJECT DETAILS");label->setStyleSheet("font-weight:600; letter-spacing:1px;");sideLayout->addWidget(label);properties=new QLabel;properties->setTextFormat(Qt::PlainText);properties->setWordWrap(true);properties->setMinimumHeight(144);properties->setAlignment(Qt::AlignTop);sideLayout->addWidget(properties);auto note=new QLabel("STL import: unwelded\nGeometry tools are in reconstruction.");note->setStyleSheet("color:#8a949c; font-size:11px;");note->setWordWrap(true);sideLayout->addWidget(note);row->addWidget(side);
+        auto remove=new QPushButton("Delete object");connect(remove,&QPushButton::clicked,deleteAction,&QAction::trigger);sideLayout->addWidget(remove);sideLayout->addSpacing(14);auto label=new QLabel("OBJECT DETAILS");label->setStyleSheet("font-weight:600; letter-spacing:1px;");sideLayout->addWidget(label);properties=new QLabel;properties->setTextFormat(Qt::PlainText);properties->setWordWrap(true);properties->setMinimumHeight(144);properties->setAlignment(Qt::AlignTop);sideLayout->addWidget(properties);auto note=new QLabel;importNotice=note;note->setTextFormat(Qt::PlainText);note->setStyleSheet("color:#8a949c; font-size:11px;");note->setWordWrap(true);sideLayout->addWidget(note);row->addWidget(side);
         counts=new QLabel;statusBar()->addWidget(counts,1);statusBar()->addPermanentWidget(new QLabel("LINUX / NATIVE"));
         inspector=new InspectorPanel(this);addDockWidget(Qt::RightDockWidgetArea,inspector);inspector->hide();
         inspector->refreshRequested=[this]{refreshInspection();};
@@ -182,6 +182,7 @@ public:
     void select(int i){QSignalBlocker block(list);list->setCurrentRow(i);viewport->selected=i;updateProperties();viewport->update();}
     void refresh(int selected){QSignalBlocker block(list);list->clear();for(auto& object:objects){auto item=new QListWidgetItem(object.name,list);item->setFlags(item->flags()|Qt::ItemIsUserCheckable|Qt::ItemIsEditable);item->setCheckState(object.visible?Qt::Checked:Qt::Unchecked);}select(selected);}
     void updateProperties(){int i=viewport->selected;bool valid=i>=0 && i<int(objects.size());exportAction->setEnabled(valid);deleteAction->setEnabled(valid);undoAction->setEnabled(!history.empty());redoAction->setEnabled(!future.empty());transformAction->setEnabled(valid);weldAction->setEnabled(valid);
+        if(importNotice)importNotice->setText(valid?objects[i].importNotices.join("\n"):QString());
         inspectAction->setEnabled(valid);if(inspector)inspector->invalidate(valid?&objects[i]:nullptr);
         bool hasFaces=valid && !objects[i].selectedFaces.empty();smoothAction->setEnabled(hasFaces);eraseFacesAction->setEnabled(hasFaces);
         bool deleteFaces=hasFaces && viewport->surfaceMode;
@@ -189,14 +190,43 @@ public:
         deleteAction->setShortcut(deleteFaces ? QKeySequence() : QKeySequence(QKeySequence::Delete));
         for(auto action:{allFacesAction,clearFacesAction,growFacesAction,shrinkFacesAction,invertFacesAction})action->setEnabled(valid);
         unsigned vertices=0,triangles=0;for(auto& object:objects){vertices+=object.mesh->vertex_pool().state().live_count;triangles+=object.mesh->triangle_pool().state().live_count;}counts->setText(QString("  %1 objects   |   %2 vertices   |   %3 triangles").arg(objects.size()).arg(vertices).arg(triangles));if(!valid){properties->setText("Select an object to inspect it.\n\nClick the model or choose an entry above.");return;}auto& m=*objects[i].mesh;properties->setText(QString("%1\n\n%2 vertices\n%3 triangles\n%4 boundary edges\n%5 nonmanifold edges").arg(objects[i].name).arg(m.vertex_pool().state().live_count).arg(m.triangle_pool().state().live_count).arg(m.boundary_edge_ids().size()).arg(m.nonmanifold_edges().size())+QString("\n%1 selected faces").arg(objects[i].selectedFaces.size()));}
-    bool load(const QString& path,bool report=true){if(activeToolDialog)return false;if(path.endsWith(".meshlux",Qt::CaseInsensitive)){if(report && !maybeSave())return false;return openProject(path,report);}try{std::ifstream input(path.toStdString(),std::ios::binary);if(!input)throw std::runtime_error("Cannot open file");auto meshes=meshmixer::recovered::read_binary_stl_unwelded(input);checkpoint();int first=objects.size();for(std::size_t i=0;i<meshes.size();++i)objects.push_back({QFileInfo(path).completeBaseName()+(meshes.size()>1?QString(" · %1").arg(i+1):""),std::shared_ptr<Mesh>(std::move(meshes[i]))});refresh(objects.empty()?-1:first);viewport->home();statusBar()->showMessage("Imported "+QFileInfo(path).fileName(),5000);return true;}catch(const std::exception& error){if(report)QMessageBox::warning(this,"Import failed",error.what());return false;}}
-    bool save(const QString& path) {
+    bool load(const QString& path,bool report=true) {
+        if(activeToolDialog)return false;
+        if(path.endsWith(".meshlux",Qt::CaseInsensitive)) {
+            if(report && !maybeSave())return false;
+            return openProject(path,report);
+        }
+        try {
+            auto imported=meshmixer::recovered::read_mesh_file(path.toStdString());
+            if(imported.empty())throw std::runtime_error("File contains no mesh objects");
+            std::vector<Object> added;
+            for(std::size_t i=0;i<imported.size();++i) {
+                auto& asset=imported[i];
+                QString name=asset.name.empty()?QFileInfo(path).completeBaseName():QString::fromStdString(asset.name);
+                if(asset.name.empty() && imported.size()>1)name+=QString(" · %1").arg(i+1);
+                Object object{name,std::shared_ptr<Mesh>(std::move(asset.mesh))};
+                for(const auto& notice:asset.notices)object.importNotices.append(QString::fromStdString(notice));
+                added.push_back(std::move(object));
+            }
+            auto next=objects;int first=next.size();next.insert(next.end(),added.begin(),added.end());
+            checkpoint();objects=std::move(next);refresh(first);viewport->home();
+            statusBar()->showMessage("Imported "+QFileInfo(path).fileName(),5000);
+            return true;
+        } catch(const std::exception& error) {
+            if(report)QMessageBox::warning(this,"Import failed",error.what());
+            return false;
+        }
+    }
+    bool save(const QString& path,bool asciiStl=false) {
         int selected=viewport->selected;
         if(selected<0) return false;
         try {
             auto transformed=scene_io::transformedMesh(objects[selected]);
             std::ostringstream buffer(std::ios::binary);
-            meshmixer::recovered::write_binary_stl(buffer,{transformed.get()});
+            if(QFileInfo(path).suffix().compare("obj",Qt::CaseInsensitive)==0)
+                meshmixer::recovered::write_obj(buffer,{{objects[selected].name.toStdString(),transformed.get()}});
+            else if(asciiStl)meshmixer::recovered::write_ascii_stl(buffer,{{objects[selected].name.toStdString(),transformed.get()}});
+            else meshmixer::recovered::write_binary_stl(buffer,{transformed.get()});
             const auto bytes=buffer.str();
             QSaveFile output(path);
             return output.open(QIODevice::WriteOnly) &&
@@ -207,7 +237,20 @@ public:
         }
     }
 
-    void exportDialog(){if(viewport->selected<0)return;auto path=QFileDialog::getSaveFileName(this,"Export selected object",objects[viewport->selected].name+".stl","Binary STL (*.stl)");if(path.isEmpty())return;if(!save(path))QMessageBox::warning(this,"Export failed","Could not write the selected mesh.");else statusBar()->showMessage("Exported "+QFileInfo(path).fileName(),5000);}
+    void exportDialog() {
+        if(viewport->selected<0)return;
+        QFileDialog dialog(this,"Export selected object",objects[viewport->selected].name+".stl");
+        dialog.setAcceptMode(QFileDialog::AcceptSave);
+        dialog.setNameFilters({"Binary STL (*.stl)","ASCII STL (*.stl)","Wavefront OBJ (*.obj)"});
+        dialog.setDefaultSuffix("stl");
+        connect(&dialog,&QFileDialog::filterSelected,&dialog,[&](const QString& filter){dialog.setDefaultSuffix(filter.startsWith("Wavefront")?"obj":"stl");});
+        if(dialog.exec()!=QDialog::Accepted || dialog.selectedFiles().empty())return;
+        auto path=dialog.selectedFiles().first();
+        auto extension=QFileInfo(path).suffix().toLower();
+        if(extension!="obj" && extension!="stl") {QMessageBox::warning(this,"Export failed","Choose an OBJ or STL filename.");return;}
+        if(!save(path,dialog.selectedNameFilter().startsWith("ASCII")))QMessageBox::warning(this,"Export failed","Could not write the selected mesh.");
+        else statusBar()->showMessage("Exported "+QFileInfo(path).fileName(),5000);
+    }
     void insertSphere(){auto m=std::make_shared<Mesh>();constexpr unsigned rings=24,segments=48;const float pi=3.14159265358979323846f;float top[]={0,0,50},bottom[]={0,0,-50};m->append_vertex(top);for(unsigned r=1;r<rings;++r)for(unsigned s=0;s<segments;++s){float theta=pi*r/rings,phi=2*pi*s/segments;float p[]={50*std::sin(theta)*std::cos(phi),50*std::sin(theta)*std::sin(phi),50*std::cos(theta)};m->append_vertex(p);}auto bottomId=m->append_vertex(bottom);for(unsigned s=0;s<segments;++s)m->append_triangle(0,1+s,1+(s+1)%segments);for(unsigned r=0;r<rings-2;++r)for(unsigned s=0;s<segments;++s){auto a=1+r*segments+s,b=1+r*segments+(s+1)%segments,c=a+segments,d=b+segments;m->append_triangle(a,c,b);m->append_triangle(b,c,d);}for(unsigned s=0;s<segments;++s)m->append_triangle(bottomId,1+(rings-2)*segments+(s+1)%segments,1+(rings-2)*segments+s);checkpoint();objects.push_back({"Sphere",m});refresh(objects.size()-1);viewport->home();}
     int runToolDialog(QDialog& dialog) {
         if(activeToolDialog) return QDialog::Rejected;

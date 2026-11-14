@@ -2,6 +2,8 @@
 #include "workflow_test.hpp"
 #include "surface_workflow_test.hpp"
 #include "inspection_workflow_test.hpp"
+#include "format_workflow_test.hpp"
+#include "asset_workflow.hpp"
 
 int runSmokeTest(QApplication& app, Window& window, const QString& input, const QString& directory) {
     int result = 0;
@@ -50,6 +52,7 @@ int runSmokeTest(QApplication& app, Window& window, const QString& input, const 
         exerciseSceneState(window, directory, require);
         exerciseSurfaceEditing(input, directory, require);
         exerciseInspection(input, directory, require);
+        exerciseFormats(directory, require);
         window.viewport->repaint();
         require(window.grab().save(directory + "/workspace.png"), "Screenshot failed");
         QFile receipt(directory + "/gui-smoke.json");
@@ -70,6 +73,11 @@ int main(int argc, char** argv) {
     app.setApplicationName("MeshLux");
     Window window;
     const auto arguments = app.arguments();
+    if(arguments.contains("--asset-workflow")) {
+        int index=arguments.indexOf("--asset-workflow");
+        if(arguments.size()<index+3)return 2;
+        return runAssetWorkflow(app,arguments[index+1],arguments[index+2]);
+    }
     bool repairCheck=arguments.contains("--check-repaired-project");
     bool surfaceCheck=arguments.contains("--check-surface-project");
     if (repairCheck || surfaceCheck || arguments.contains("--check-project")) {

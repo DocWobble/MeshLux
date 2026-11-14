@@ -68,3 +68,24 @@ follow them across subsequent operations and reopen cycles.
 Examiner-selected cases and findings belong alongside this evidence. Acceptance
 continues to depend on the owner's complete workflow and all six independent
 judgments, including findings outside this development table.
+
+## Native real-asset exercise
+
+The optional `native-bunny-workflow` test imports the preserved `bunnyr.obj`
+(SHA-256 `2b6027287893ed1c00428c5a372608f022c057f97d45b30b3f13066a078b959d`),
+with 5,550 vertices and 10,996 triangles. It inserts and transforms a second object,
+selects the bunny component, smooths once at strength 0.02 with boundary locking,
+undoes/redoes, fills its planar 102-edge base opening, saves and reopens projects,
+exports OBJ and both STL encodings, and revisits an intermediate project for an
+alternate transform and repair. Native UI actions drive the editing dialogs.
+
+The repaired bunny has 11,096 triangles and zero open boundaries. ADMesh 0.98.5
+reported one connected part, zero disconnected or degenerate facets, zero reversed
+facets and zero normal corrections for both final binary STL variants. Reported
+volumes were 27,584.535156 and 36,720.308594 cubic coordinate units. These exports
+contain the selected bunny. The sphere remains a separate object in the saved
+projects. OBJ reimport reproduced the exported STL facet bytes.
+
+Receipts, intermediate projects, exports and a workspace capture are generated in
+`build/bunny-workflow`. This native regression exercise has no matched original
+application recording. Full Anchor II and all six examinations remain pending.

@@ -92,13 +92,14 @@ inline std::shared_ptr<Mesh> decodeMesh(const QJsonObject& data) {
 inline void write(const QString& path, const SceneState& scene) {
     QJsonArray objects;
     for (const auto& object : scene.objects) {
+        QJsonArray notices;for(const auto& notice:object.importNotices)notices.append(notice);
         QJsonArray selection;
         for(auto face:object.selectedFaces) selection.append(double(face));
         objects.append(QJsonObject{
             {"id", object.id.toString(QUuid::WithoutBraces)},
             {"name", object.name}, {"visible", object.visible},
             {"transform", values(object.transform.constData(), 16)},
-            {"mesh", encodeMesh(*object.mesh)}, {"selectedFaces", selection}
+            {"mesh", encodeMesh(*object.mesh)}, {"selectedFaces", selection}, {"importNotices",notices}
         });
     }
     float camera[] = {scene.yaw, scene.pitch, scene.zoom, float(scene.pan.x()), float(scene.pan.y()), scene.frameCenter.x(), scene.frameCenter.y(), scene.frameCenter.z(), scene.frameExtent};
@@ -136,6 +137,11 @@ inline SceneState read(const QString& path) {
         identities.insert(object.id);
         object.name = data["name"].toString();
         object.visible = data["visible"].toBool();
+        if(data.contains("importNotices") && !data["importNotices"].isArray())throw std::runtime_error("Invalid import notices");
+        for(const auto& value:data["importNotices"].toArray()) {
+            if(!value.isString())throw std::runtime_error("Invalid import notice");
+            object.importNotices.append(value.toString());
+        }
         float matrix[16];
         floats(data["transform"], matrix, 16);
         // QMatrix4x4's float constructor reads row-major values.

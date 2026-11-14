@@ -87,6 +87,33 @@ std::unique_ptr<Mesh> copy_mesh(const Mesh &source,
   }
   return result;
 }
+std::unique_ptr<Mesh> combine_meshes(const std::vector<const Mesh *> &meshes) {
+  auto result = std::make_unique<Mesh>();
+  for (const auto *mesh : meshes) {
+    std::map<unsigned, unsigned> ids;
+    for (unsigned id = 0; id < mesh->vertex_pool().extent(); ++id) {
+      const auto &vertex = mesh->vertex_pool().record(id);
+      if (!live(vertex.reference_count))
+        continue;
+      auto added =
+          result->append_vertex(vertex.position.data(), vertex.normal.data());
+      ids[id] = added;
+      auto &copy = result->vertex_pool().record(added);
+      copy.auxiliary = vertex.auxiliary;
+      copy.flags = vertex.flags;
+    }
+    for (unsigned id = 0; id < mesh->triangle_pool().extent(); ++id) {
+      const auto &face = mesh->triangle_pool().record(id);
+      if (!live(face.reference_count))
+        continue;
+      auto added = result->append_triangle(ids.at(face.vertices[0]),
+                                           ids.at(face.vertices[1]),
+                                           ids.at(face.vertices[2]));
+      result->triangle_pool().record(added).unknown_tail = face.unknown_tail;
+    }
+  }
+  return result;
+}
 FaceSelection grow_selection(const Mesh &mesh, const FaceSelection &selected) {
   validate(mesh, selected);
   const auto adjacent = face_adjacency(mesh);

@@ -6,6 +6,7 @@ namespace meshmixer::recovered {
 using FaceSelection = std::set<std::uint32_t>;
 std::unique_ptr<Mesh> copy_mesh(const Mesh &source,
                                 const FaceSelection &omitted = {});
+std::unique_ptr<Mesh> combine_meshes(const std::vector<const Mesh *> &meshes);
 FaceSelection grow_selection(const Mesh &, const FaceSelection &);
 FaceSelection shrink_selection(const Mesh &, const FaceSelection &);
 FaceSelection connected_selection(const Mesh &, std::uint32_t seed);
