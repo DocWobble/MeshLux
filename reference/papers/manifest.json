@@ -1,0 +1,20 @@
+[
+  {
+    "file": "adaptive-mesh-booleans-2016.pdf",
+    "url": "https://damassets.autodesk.net/content/dam/autodesk/research/publications-assets/pdf/adaptive-mesh-booleans.pdf",
+    "bytes": 7740722,
+    "sha256": "3a48f7681141c0b4320807feab3c5e7a9ae260f98d228adacb935d038cf1e6e8"
+  },
+  {
+    "file": "adaptive-remeshing-2013.pdf",
+    "url": "https://ls7-gv.cs.tu-dortmund.de/publications/2013-remeshing.pdf",
+    "bytes": 2722753,
+    "sha256": "5328c68d54705574163b7f259cf0679f9108477c29f0a6bd41ae1179e419b98a"
+  },
+  {
+    "file": "fast-winding-numbers-2018.pdf",
+    "url": "https://www.dgp.toronto.edu/projects/fast-winding-numbers/fast-winding-numbers-for-soups-and-clouds-siggraph-2018-barill-et-al.pdf",
+    "bytes": 28323250,
+    "sha256": "2fea37374064397e716cdbb4e4f7893952155ac87de17ef300721252574c09d7"
+  }
+]

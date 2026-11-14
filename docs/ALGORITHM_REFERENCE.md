@@ -1,0 +1,65 @@
+# MeshLux algorithm reference sheet
+
+Primary sources checked 2026-11-13. Published algorithms guide the rebuild;
+installed-version parameter parity and performance still require measurement.
+
+## Core CSG reference
+
+**Ryan Schmidt and Tyson Brochu, Adaptive Mesh Booleans (2016).**
+[Autodesk publication](https://www.research.autodesk.com/publications/adaptive-mesh-booleans/)
+· [Full paper](https://arxiv.org/html/1605.01760)
+· [PDF](https://damassets.autodesk.net/content/dam/autodesk/research/publications-assets/pdf/adaptive-mesh-booleans.pdf)
+
+Section 4.4 explicitly identifies a version in Meshmixer since 2011. The paper
+also distinguishes that contemporary implementation from its newer enhancements;
+it does not establish every behavior of our installed 3.5 binary.
+
+Implementation map from sections 3–4:
+
+| Stage | Method |
+| --- | --- |
+| Broad phase | Sparse triangle octree identifies intersecting regions. |
+| Remeshing | Split, collapse, flip, then smooth; preserve feature constraints. |
+| Cut/classify | Delete intersection strips, resolve bowties, select retained patches. |
+| Pair loops | Nearest-loop voting. |
+| Join | Iterative nearest-vertex zippering with local remeshing. |
+| Precision | Reproject moved vertices to original surfaces; constrain sharp curves. |
+| Difficult cases | Refine/retry and use intersection-segment guidance near coplanarity. |
+| Finish | Simplify the affected region. |
+
+Performance discussion: zipper work depends on boundary size; reprojection is
+costly and join/projection work can run in parallel. Copying and deletion journals
+also contribute. These are historical observations, not MeshLux benchmarks.
+
+## Supporting algorithms and code
+
+| Reference | Use in MeshLux | Evidence and limits |
+| --- | --- | --- |
+| **Dunyach, Vanderhaeghe, Barthe, Botsch, Adaptive Remeshing for Real-Time Mesh Deformation (2013)** — [author-hosted PDF](https://ls7-gv.cs.tu-dortmund.de/publications/2013-remeshing.pdf) | Shared local remeshing machinery for CSG and later sculpting. | Curvature-dependent sizing, local edge operations, tangential relaxation and optional surface projection. Cited as reference 25 by the Boolean paper. |
+| **Barill, Dickson, Schmidt, Levin, Jacobson, Fast Winding Numbers for Soups and Clouds (2018)** — [project and code](https://www.dgp.toronto.edu/projects/fast-winding-numbers/) | Candidate acceleration for containment and solidification. | Hierarchical approximation to winding fields; useful for imperfect geometry. A later enhancement candidate, not proof of the original Boolean implementation. |
+| **Ryan Schmidt, geometry3Sharp** — [repository](https://github.com/gradientspace/geometry3Sharp) | Readable reference implementations of mutable meshes, remeshing, spatial queries and constraints. | Boost-licensed C#. Its README explicitly warns that `MeshBoolean` is not robust. That cut-and-match class is not the adaptive zipper Boolean described above. |
+| **Ryan Schmidt, Implicit Surface Modeling (2018)** — [author tutorial](https://www.gradientspace.com/tutorials/2018/2/20/implicit-surface-modeling) | Separate implicit modeling/solidification path. | Distance fields and isosurface extraction are useful tools; this is a distinct pipeline from the published adaptive Boolean. |
+
+## MeshLux implementation order — engineering decisions
+
+1. Keep the working Qt scaffold and connect future operations through document
+   commands with preview, cancel, commit and undo; run expensive geometry off the UI thread.
+2. Build validated remove/split/collapse/flip and weld operations on the mutable
+   mesh core, with feature/group constraints and local change reporting.
+3. Add accelerated intersection and nearest-surface queries; measure construction,
+   query and update costs separately.
+4. Implement the published Boolean stages behind union/intersection/difference
+   commands. Expose tolerance, target edge length and iteration budget.
+5. Benchmark end-to-end on dense scanned meshes and adversarial cases: near
+   coplanarity, thin features, open boundaries, containment, tangency and disjoint inputs.
+   Record input/output counts, topology checks, deviation, runtime and memory.
+
+Performance equivalence is not yet established. Local remeshing and cached spatial
+queries are implementation priorities; a fast UI alone is not evidence of CSG speed.
+
+## Local source preservation
+
+The three downloaded PDFs remain local under `reference/papers/`; their source URLs,
+byte sizes and SHA-256 values are in `reference/papers/manifest.json`. Only that
+manifest and this reference sheet belong in Git; paper files and proprietary
+analysis evidence are excluded. No Boolean implementation was added by this research.

@@ -1,0 +1,14 @@
+/build*/
+/evidence/
+/analysis/
+/toolchain/
+/reference/*
+!/reference/papers/
+/reference/papers/*
+!/reference/papers/manifest.json
+__pycache__/
+*.pyc
+*.log
+*.dmp
+*.exe
+*.dll

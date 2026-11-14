@@ -1,0 +1,11 @@
+name: Native build
+on: [push, pull_request]
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y ninja-build qtbase5-dev
+      - run: cmake -S . -B build -G Ninja
+      - run: cmake --build build -j 4
+      - run: ctest --test-dir build --output-on-failure
