@@ -92,17 +92,19 @@ inline std::shared_ptr<Mesh> decodeMesh(const QJsonObject& data) {
 inline void write(const QString& path, const SceneState& scene) {
     QJsonArray objects;
     for (const auto& object : scene.objects) {
+        QJsonArray selection;
+        for(auto face:object.selectedFaces) selection.append(double(face));
         objects.append(QJsonObject{
             {"id", object.id.toString(QUuid::WithoutBraces)},
             {"name", object.name}, {"visible", object.visible},
             {"transform", values(object.transform.constData(), 16)},
-            {"mesh", encodeMesh(*object.mesh)}
+            {"mesh", encodeMesh(*object.mesh)}, {"selectedFaces", selection}
         });
     }
     float camera[] = {scene.yaw, scene.pitch, scene.zoom, float(scene.pan.x()), float(scene.pan.y()), scene.frameCenter.x(), scene.frameCenter.y(), scene.frameCenter.z(), scene.frameExtent};
     QJsonObject root{{"format", "MeshLux"}, {"version", 1}, {"objects", objects},
                      {"selected", scene.selected}, {"camera", values(camera, 9)},
-                     {"wireframe", scene.wire}, {"grid", scene.grid}};
+                     {"wireframe", scene.wire}, {"grid", scene.grid}, {"surfaceMode", scene.surfaceMode}};
     const auto bytes = QJsonDocument(root).toJson(QJsonDocument::Compact);
     if(bytes.size() > 512ll * 1024 * 1024)
         throw std::runtime_error("This build supports project files up to 512 MiB");
@@ -143,6 +145,12 @@ inline SceneState read(const QString& path) {
         if (!object.transform.isAffine() || !invertible)
             throw std::runtime_error("Invalid project object transform");
         object.mesh = decodeMesh(data["mesh"].toObject());
+        if(data.contains("selectedFaces") && !data["selectedFaces"].isArray())
+            throw std::runtime_error("Invalid project face selection");
+        for(const auto& value:data["selectedFaces"].toArray()) {
+            if(object.mesh->triangle_pool().extent()==0) throw std::runtime_error("Project selects a missing face");
+            object.selectedFaces.insert(integer(value,object.mesh->triangle_pool().extent()-1));
+        }
         scene.objects.push_back(std::move(object));
     }
     double selected = root["selected"].toDouble(-2);
@@ -157,6 +165,7 @@ inline SceneState read(const QString& path) {
     scene.pan = QPointF(camera[3], camera[4]);
     scene.frameCenter = QVector3D(camera[5], camera[6], camera[7]);
     scene.frameExtent = camera[8];
+    scene.surfaceMode = root["surfaceMode"].toBool();
     scene.wire = root["wireframe"].toBool();
     scene.grid = root["grid"].toBool(true);
     return scene;

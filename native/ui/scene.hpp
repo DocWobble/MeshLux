@@ -1,5 +1,6 @@
 #pragma once
 #include "stl.hpp"
+#include "editing.hpp"
 #include <QtWidgets>
 #include <QVector3D>
 #include <QMatrix4x4>
@@ -15,6 +16,7 @@ struct Object {
     bool visible = true;
     QUuid id = QUuid::createUuid();
     QMatrix4x4 transform;
+    meshmixer::recovered::FaceSelection selectedFaces;
 };
 
 struct SceneState {
@@ -26,6 +28,7 @@ struct SceneState {
     QPointF pan;
     bool wire = false;
     bool grid = true;
+    bool surfaceMode = false;
     QVector3D frameCenter;
     float frameExtent = 1;
 };

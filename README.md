@@ -26,6 +26,9 @@ CTest uses Qt offscreen, so tests do not flash a window on the desktop.
 - Shaded mesh viewport: orbit, pan, zoom, frame, wireframe and grid.
 - Object picking, list selection, visibility, rename, delete, undo and redo.
 - Object translation, rotation and uniform scale with live preview and Cancel.
+- Face painting/subtraction, connected-component selection, grow/shrink and invert.
+- Exact vertex welding, region smoothing with boundary locking, and face erasure.
+- Copy-on-write geometry changes with preview/cancel and geometry undo/redo.
 - Atomic MeshLux project save/reopen with stable object IDs, geometry, transforms,
   visibility, selection and camera state.
 - Binary STL import (currently unwelded) and selected-object export.
@@ -33,7 +36,7 @@ CTest uses Qt offscreen, so tests do not flash a window on the desktop.
 - Reconstructed storage, mesh insertion, adjacency, STL conversion and the first
   boundary-repair stages, with optional comparisons against original machine code.
 
-Sculpting, face/brush selection, CSG, shader tools and most editing
+Sculpting, radius-based selection brushes, CSG, shader tools and many editing
 functions remain unfinished. Their UI entries are disabled. The software-rendered
 viewport uses depth-sorted triangles, not a depth buffer; intersecting surfaces and
 large meshes still need renderer work. The new scaffold and sphere generator are
@@ -47,11 +50,46 @@ to rename it. Rotation and scale use the object bounding-box center as their piv
 Translations use world axes and scene units. Export includes the scene transform.
 
 The MeshLux project format is version 1 JSON. It preserves live mesh positions,
-normals, vertex color/flags, triangle connectivity, object identities, names,
-visibility, transforms and view state. Save uses atomic replacement. Unsupported
+normals, vertex color/flags, triangle connectivity, per-object face selections,
+object identities, names, visibility, transforms, selection mode and view state. Save uses atomic replacement. Unsupported
 or damaged input leaves the existing scene intact. The current file-size limit is
 512 MiB. Reopening starts a fresh undo history. Legacy `.mix` interoperability,
 persistent editing history and original Transform interaction parity remain pending.
+
+## Surface editing
+
+In Paint Faces mode, Delete erases selected faces. The Object Browser button
+deletes an entire object.
+
+Use Edit → Weld exact vertices on an imported STL to establish shared vertex
+connectivity. This merges exactly coincident positions through the recovered
+conversion stage and averages incident face colors. It clears the face selection.
+The original input and earlier undo states remain available.
+
+Press S or the Select rail button to paint individual faces. Drag across faces to
+add them, hold Shift to subtract, and double-click for an edge-connected component.
+The Select menu provides Select All, Clear, Invert, Grow and Shrink. Grow and Shrink
+use one shared-edge adjacency ring. Alt-drag or right-drag orbits while selecting,
+and middle-drag pans. Selection is retained per object and saved in projects.
+
+Smooth Region previews uniform Laplacian smoothing with Strength and Iterations.
+Keep Boundary Vertices Fixed locks open boundaries and vertices shared with
+unselected faces. Unlocking it permits movement of those shared vertices. Lower
+strengths and fewer iterations limit shrinkage. The current guard rejects edits
+that collapse or reverse an originally nondegenerate face, or collapse or reverse
+the signed volume of a closed component. Global
+self-intersection detection remains unfinished. Cancel restores the previous mesh.
+Accepted changes can be undone and redone without changing earlier mesh snapshots.
+
+Erase Selected Faces creates a real opening and removes orphan vertices. Undo
+restores topology and face selection. These editing operations are new native
+implementations. Reference selection and smoothing interaction parity remains
+pending. Standard sculpt brushes and original smoothing variants remain future work.
+
+The UI test runs a weld/select/smooth/erase/undo/save/reopen/export sequence with a
+second object present. Native geometry tests cover region boundaries, unrelated
+vertices, component separation at bowties and collapsing parameters. The edited
+STL fixture was inspected independently with ADMesh.
 
 ![MeshLux workspace](docs/images/workspace.png)
 
