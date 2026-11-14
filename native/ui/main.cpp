@@ -4,6 +4,7 @@
 #include "inspection_workflow_test.hpp"
 #include "format_workflow_test.hpp"
 #include "asset_workflow.hpp"
+#include "assembly_workflow_test.hpp"
 
 int runSmokeTest(QApplication& app, Window& window, const QString& input, const QString& directory) {
     int result = 0;
@@ -53,6 +54,7 @@ int runSmokeTest(QApplication& app, Window& window, const QString& input, const 
         exerciseSurfaceEditing(input, directory, require);
         exerciseInspection(input, directory, require);
         exerciseFormats(directory, require);
+        exerciseAssembly(input, directory, require);
         window.viewport->repaint();
         require(window.grab().save(directory + "/workspace.png"), "Screenshot failed");
         QFile receipt(directory + "/gui-smoke.json");

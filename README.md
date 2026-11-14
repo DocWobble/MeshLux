@@ -24,7 +24,8 @@ CTest uses Qt offscreen, so tests do not flash a window on the desktop.
 ## Working now
 
 - Shaded mesh viewport: orbit, pan, zoom, frame, wireframe and grid.
-- Object picking, list selection, visibility, rename, delete, undo and redo.
+- Object picking, list selection, visibility, rename, duplicate, delete, undo and redo.
+- Selected-face separation and edge-connected shell separation into editable objects.
 - Object translation, rotation and uniform scale with live preview and Cancel.
 - Face painting/subtraction, connected-component selection, grow/shrink and invert.
 - Exact vertex welding, region smoothing with boundary locking, and face erasure.
@@ -177,3 +178,22 @@ The command-line converter combines input objects into one standard STL section.
 
 Malformed imports leave the scene intact. Project files retain import notices.
 Original Meshmixer OBJ/ASCII-STL interaction parity remains unverified.
+
+## Splitting and duplicating objects
+
+Use Edit → Duplicate to create an overlapping copy with a fresh object ID.
+The copy preserves placement, visibility, vertex data and selected faces. Editing
+it uses the existing copy-on-write geometry history.
+
+Select a proper subset of faces, then use Select → Separate (`Y`) to move those
+faces into a new object. Edit → Separate shells creates one object for each
+edge-connected face component. Shared split-boundary vertices become independent.
+Splitting preserves coordinates, normals, colors, transforms and import notices.
+The remainder or first shell retains the original object ID. Other parts receive
+new IDs, and face selections are cleared. Isolated vertices stay in the first part.
+Undo and redo preserve these object relationships.
+
+These native actions currently commit immediately and support Undo. A whole-object
+face selection leaves Separate disabled. Unwelded STL faces form individual shells,
+so use Weld exact vertices first when shared topology is intended. Original tool
+preview, naming, activation and shell-connectivity parity still require observation.

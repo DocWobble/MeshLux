@@ -164,6 +164,55 @@ inline int runAssetWorkflow(QApplication &app, const QString &input,
       check(variant.saveProject(directory + "/variant.meshlux", false) &&
                 variant.save(directory + "/variant.stl"),
             "Asset alternate design failed to persist");
+      reopened.select(0);
+      reopened.duplicateAction->trigger();
+      check(reopened.objects.size() == 3 && reopened.objects[0].id == identity,
+            "Asset duplication changed source identity");
+      auto copyIdentity = reopened.objects[1].id;
+      meshmixer::recovered::FaceSelection cap;
+      for (unsigned face = original->triangle_pool().state().live_count;
+           face < edited->triangle_pool().extent(); ++face)
+        if (scene_io::live(
+                edited->triangle_pool().record(face).reference_count))
+          cap.insert(face);
+      check(cap.size() == 100,
+            "Asset repair cap differs from expected triangulation");
+      reopened.setFaceSelection(cap);
+      reopened.separateAction->trigger();
+      check(reopened.objects.size() == 4 &&
+                reopened.objects[1].id == copyIdentity &&
+                reopened.objects[1].mesh->triangle_pool().state().live_count ==
+                    10996 &&
+                reopened.objects[2].mesh->triangle_pool().state().live_count ==
+                    100,
+            "Asset separation lost base or cap faces");
+      auto capIdentity = reopened.objects[2].id;
+      check(scene_io::encodeMesh(*reopened.objects[0].mesh) ==
+                scene_io::encodeMesh(*edited),
+            "Splitting the duplicate changed the repaired source");
+      check(reopened.save(directory + "/separated-cap.obj"),
+            "Asset cap export failed");
+      reopened.undoAction->trigger();
+      check(reopened.objects.size() == 3 &&
+                reopened.objects[1].mesh->triangle_pool().state().live_count ==
+                    11096,
+            "Asset separation undo failed");
+      reopened.redoAction->trigger();
+      check(reopened.objects.size() == 4 &&
+                reopened.objects[2].id == capIdentity,
+            "Asset separation redo changed cap identity");
+      reopened.select(0);
+      reopened.list->item(0)->setCheckState(Qt::Unchecked);
+      check(reopened.saveProject(directory + "/separated.meshlux", false),
+            "Separated asset save failed");
+      Window separation;
+      check(separation.openProject(directory + "/separated.meshlux", false) &&
+                separation.objects.size() == 4 &&
+                separation.objects[0].id == identity &&
+                !separation.objects[0].visible &&
+                separation.objects[1].id == copyIdentity &&
+                separation.objects[2].id == capIdentity,
+            "Separated asset project lost identities or visibility");
       window.refreshInspection();
       window.viewport->home();
       window.viewport->repaint();
@@ -188,6 +237,8 @@ inline int runAssetWorkflow(QApplication &app, const QString &input,
           {"obj_reimport_facets_equal", true},
           {"project_reopen_equal", true},
           {"earlier_version_revisited", true},
+          {"duplicate_and_cap_separation", true},
+          {"separated_cap_faces", int(cap.size())},
           {"scope", "Native asset workflow. Original Meshmixer workflow "
                     "comparison and complete acceptance remain pending."}};
       QFile receiptFile(directory + "/asset-workflow.json");

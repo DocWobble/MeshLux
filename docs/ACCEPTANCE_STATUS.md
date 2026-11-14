@@ -26,14 +26,14 @@ against the original application's complete project workflow have yet to be reco
 
 | Owner session | Current observed implementation | Work still requiring implementation or reference evidence |
 | --- | --- | --- |
-| 1. Workspace | Qt viewport, orbit/pan/zoom/frame, binary STL import, object picking/list, visibility, rename, native sphere, object transforms | Reference interaction parity, standard viewpoints and complete spatial assembly |
+| 1. Workspace | Qt viewport, orbit/pan/zoom/frame, OBJ/binary/ASCII STL import, object picking/list, visibility, rename, native sphere, object transforms | Reference interaction parity, standard viewpoints and complete spatial assembly |
 | 2. Diagnose | Region-associated Inspector findings, components, boundaries, nonmanifold edges/bowties, degenerate/nonfinite/duplicate faces, isolated vertices and transformed metrics | Original Inspector behavior, thin regions, self-intersections and realistic imperfect scan coverage |
 | 3. Local editing | Face painting/subtraction, edge-connected selection, grow/shrink/invert, region smoothing preview/cancel, face erasure and geometry undo/redo | Original selection/tool parity, brush selection, sculpting, further local operations and realistic project coverage |
-| 4. Restructure | Multiple objects, object deletion/insertion, translation/rotation/uniform scale with preview and cancel | Align/duplicate/separate/join, CSG, cuts, offsets, extrusions, bridging, integrated remeshing |
+| 4. Restructure | Multiple objects, duplication, face/shell separation, object deletion/insertion, translation/rotation/uniform scale with preview and cancel | Reference separation/duplication parity, align/join/combine, CSG, cuts, offsets, extrusions, bridging, integrated remeshing |
 | 5. Sculpt | View navigation during object management | Brushes, proportional changes, transition refinement and mode/selection integrity |
 | 6. Fabricate | Planar opening repair with preview/cancel and geometry history, transformed dimensions/signed volume, exported repair independently inspected with ADMesh | General repair, wall thickness, hollowing, escape holes, supports, printing environment and realistic production files |
 | 7. State | Object/geometry undo/redo, Transform/Smooth/planar-fill cancellation and navigable previews, atomic MeshLux save/reopen preserving object/view state | Persistent history, legacy project compatibility and substantial accumulated-state recovery |
-| 8. Export | Binary STL through recovered code, limited fixture roundtrips | Finished edited-assembly interchange, other applicable formats, independent dimensions/topology/fabrication checks |
+| 8. Export | OBJ/binary/ASCII STL, repaired bunny exports and reimports | Complete finished-assembly interchange, further applicable formats, independent dimensions/topology/fabrication checks |
 | 9. Revisit | Intermediate save/reopen and alternate transform version exercised | Substantial multi-tool redesign and independently validated finished outputs |
 
 ## Combined examination
@@ -89,3 +89,29 @@ projects. OBJ reimport reproduced the exported STL facet bytes.
 Receipts, intermediate projects, exports and a workspace capture are generated in
 `build/bunny-workflow`. This native regression exercise has no matched original
 application recording. Full Anchor II and all six examinations remain pending.
+
+## Duplicate and separation evidence
+
+The pinned official mm-api names the `duplicate`, `separate` and `separateShells`
+tools. Its transform example duplicates an object before a Boolean operation.
+The preserved executable's RTTI contains `DuplicateSOTool`, `SeparateTool` and
+`SeparateShellsTool`. These establish reference tool identities. Their full runtime
+interaction contracts remain unobserved. See the pinned sources in
+`reference/mm-api/python/doc/tools.rst` and
+`reference/mm-api/python/examples/demo_08_transform_obj.py`.
+
+Native tests exercise overlapping duplication, editing a duplicate independently,
+partial face splitting, disconnected shell splitting, shared-boundary duplication,
+vertex-only contacts, isolated vertices, invalid/overlapping/incomplete partitions,
+transformed placement, geometry attributes, export, save/reopen and undo/redo IDs.
+The bunny exercise now duplicates the repaired model and separates its 100-face
+base cap, leaving an untouched repaired source, a 10,996-face body, a 100-face cap
+and the secondary sphere. A separate Python read of the saved JSON confirmed that
+the body and cap's oriented facet multiset, including vertex attributes, equals
+the repaired source exactly, with identical transforms. Local results are in
+`build/bunny-workflow/separated.meshlux` and `separation-consumer.json`.
+
+Native splitting currently commits immediately, retains the original identity for
+the remainder/first shell, and clears face selections. Naming and activation rules,
+preview behavior and edge-versus-vertex shell semantics require original comparison.
+The complete functional anchor and independent examinations remain pending.

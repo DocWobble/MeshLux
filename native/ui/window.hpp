@@ -10,6 +10,7 @@ public:
     QString projectPath;
     bool dirty = false;
     QAction *redoAction, *transformAction, *saveProjectAction;
+    QAction *duplicateAction, *separateAction, *separateShellsAction;
     QAction *surfaceAction, *smoothAction, *eraseFacesAction, *weldAction;
     QAction *allFacesAction, *clearFacesAction, *growFacesAction, *shrinkFacesAction, *invertFacesAction;
     SceneState strokeBefore;
@@ -44,6 +45,8 @@ public:
         },QKeySequence::Redo);
         redoAction->setShortcuts({QKeySequence("Ctrl+Shift+Z"),QKeySequence("Ctrl+Y")});
         transformAction=edit->addAction("Transform…",this,[this]{transformDialog();},QKeySequence("T"));
+        duplicateAction=edit->addAction("Duplicate",this,[this]{duplicateObject();});
+        separateShellsAction=edit->addAction("Separate shells",this,[this]{separateShells();});
         deleteAction=edit->addAction("Delete object",this,[this]{int i=viewport->selected;if(i>=0){checkpoint();objects.erase(objects.begin()+i);refresh(objects.empty()?-1:std::min(i,int(objects.size())-1));}},QKeySequence::Delete);
         weldAction=edit->addAction("Weld exact vertices",this,[this]{
             int index=viewport->selected;
@@ -84,6 +87,7 @@ public:
             setFaceSelection(faces);
         });
         selection->addSeparator();
+        separateAction=selection->addAction("Separate",this,[this]{separateFaces();},QKeySequence("Y"));
         smoothAction=selection->addAction("Smooth region…",this,[this]{smoothDialog();});
         eraseFacesAction=selection->addAction("Erase selected faces",this,[this]{
             int index=viewport->selected;if(index<0 || objects[index].selectedFaces.empty()) return;
@@ -184,7 +188,9 @@ public:
     void updateProperties(){int i=viewport->selected;bool valid=i>=0 && i<int(objects.size());exportAction->setEnabled(valid);deleteAction->setEnabled(valid);undoAction->setEnabled(!history.empty());redoAction->setEnabled(!future.empty());transformAction->setEnabled(valid);weldAction->setEnabled(valid);
         if(importNotice)importNotice->setText(valid?objects[i].importNotices.join("\n"):QString());
         inspectAction->setEnabled(valid);if(inspector)inspector->invalidate(valid?&objects[i]:nullptr);
+        duplicateAction->setEnabled(valid);separateShellsAction->setEnabled(valid);
         bool hasFaces=valid && !objects[i].selectedFaces.empty();smoothAction->setEnabled(hasFaces);eraseFacesAction->setEnabled(hasFaces);
+        separateAction->setEnabled(hasFaces && objects[i].selectedFaces.size()<objects[i].mesh->triangle_pool().state().live_count);
         bool deleteFaces=hasFaces && viewport->surfaceMode;
         eraseFacesAction->setShortcut(deleteFaces ? QKeySequence(QKeySequence::Delete) : QKeySequence());
         deleteAction->setShortcut(deleteFaces ? QKeySequence() : QKeySequence(QKeySequence::Delete));
@@ -250,6 +256,77 @@ public:
         if(extension!="obj" && extension!="stl") {QMessageBox::warning(this,"Export failed","Choose an OBJ or STL filename.");return;}
         if(!save(path,dialog.selectedNameFilter().startsWith("ASCII")))QMessageBox::warning(this,"Export failed","Could not write the selected mesh.");
         else statusBar()->showMessage("Exported "+QFileInfo(path).fileName(),5000);
+    }
+    void duplicateObject() {
+      int index = viewport->selected;
+      if (activeToolDialog || index < 0)
+        return;
+      auto copy = objects[index];
+      copy.id = QUuid::createUuid();
+      copy.name += " (copy)";
+      auto next = objects;
+      next.insert(next.begin() + index + 1, std::move(copy));
+      checkpoint();
+      objects = std::move(next);
+      refresh(index + 1);
+    }
+    void applyPartition(
+        const std::vector<meshmixer::recovered::FaceSelection> &parts) {
+      int index = viewport->selected;
+      if (activeToolDialog || index < 0 || parts.size() < 2)
+        return;
+      try {
+        const auto original = objects[index];
+        auto meshes =
+            meshmixer::recovered::partition_faces(*original.mesh, parts);
+        auto next = objects;
+        next[index].mesh = std::shared_ptr<Mesh>(std::move(meshes[0]));
+        next[index].selectedFaces.clear();
+        std::vector<Object> added;
+        for (std::size_t part = 1; part < meshes.size(); ++part) {
+          auto object = original;
+          object.id = QUuid::createUuid();
+          object.name += QString(" (part %1)").arg(part + 1);
+          object.mesh = std::shared_ptr<Mesh>(std::move(meshes[part]));
+          object.selectedFaces.clear();
+          added.push_back(std::move(object));
+        }
+        next.insert(next.begin() + index + 1, added.begin(), added.end());
+        checkpoint();
+        objects = std::move(next);
+        refresh(index + 1);
+      } catch (const std::exception &error) {
+        QMessageBox::warning(this, "Separate failed", error.what());
+      }
+    }
+    void separateFaces() {
+      int index = viewport->selected;
+      if (activeToolDialog || index < 0)
+        return;
+      const auto &object = objects[index];
+      if (object.selectedFaces.empty() ||
+          object.selectedFaces.size() ==
+              object.mesh->triangle_pool().state().live_count)
+        return;
+      meshmixer::recovered::FaceSelection remaining;
+      for (unsigned id = 0; id < object.mesh->triangle_pool().extent(); ++id)
+        if (scene_io::live(
+                object.mesh->triangle_pool().record(id).reference_count) &&
+            !object.selectedFaces.count(id))
+          remaining.insert(id);
+      applyPartition({remaining, object.selectedFaces});
+    }
+    void separateShells() {
+      int index = viewport->selected;
+      if (activeToolDialog || index < 0)
+        return;
+      auto parts = meshmixer::recovered::face_components(*objects[index].mesh);
+      if (parts.size() < 2) {
+        statusBar()->showMessage(
+            "The object has fewer than two connected face shells", 5000);
+        return;
+      }
+      applyPartition(parts);
     }
     void insertSphere(){auto m=std::make_shared<Mesh>();constexpr unsigned rings=24,segments=48;const float pi=3.14159265358979323846f;float top[]={0,0,50},bottom[]={0,0,-50};m->append_vertex(top);for(unsigned r=1;r<rings;++r)for(unsigned s=0;s<segments;++s){float theta=pi*r/rings,phi=2*pi*s/segments;float p[]={50*std::sin(theta)*std::cos(phi),50*std::sin(theta)*std::sin(phi),50*std::cos(theta)};m->append_vertex(p);}auto bottomId=m->append_vertex(bottom);for(unsigned s=0;s<segments;++s)m->append_triangle(0,1+s,1+(s+1)%segments);for(unsigned r=0;r<rings-2;++r)for(unsigned s=0;s<segments;++s){auto a=1+r*segments+s,b=1+r*segments+(s+1)%segments,c=a+segments,d=b+segments;m->append_triangle(a,c,b);m->append_triangle(b,c,d);}for(unsigned s=0;s<segments;++s)m->append_triangle(bottomId,1+(rings-2)*segments+(s+1)%segments,1+(rings-2)*segments+s);checkpoint();objects.push_back({"Sphere",m});refresh(objects.size()-1);viewport->home();}
     int runToolDialog(QDialog& dialog) {

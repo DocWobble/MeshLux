@@ -114,6 +114,81 @@ std::unique_ptr<Mesh> combine_meshes(const std::vector<const Mesh *> &meshes) {
   }
   return result;
 }
+std::vector<FaceSelection> face_components(const Mesh &mesh) {
+  const auto adjacent = face_adjacency(mesh);
+  std::vector<bool> visited(mesh.triangle_pool().extent());
+  std::vector<FaceSelection> result;
+  for (unsigned seed = 0; seed < visited.size(); ++seed) {
+    if (visited[seed] ||
+        !live(mesh.triangle_pool().record(seed).reference_count))
+      continue;
+    FaceSelection component{seed};
+    visited[seed] = true;
+    std::vector<unsigned> queue{seed};
+    for (std::size_t index = 0; index < queue.size(); ++index)
+      for (auto neighbor : adjacent[queue[index]])
+        if (neighbor != UINT_MAX && !visited[neighbor]) {
+          visited[neighbor] = true;
+          component.insert(neighbor);
+          queue.push_back(neighbor);
+        }
+    result.push_back(std::move(component));
+  }
+  return result;
+}
+
+std::vector<std::unique_ptr<Mesh>>
+partition_faces(const Mesh &source, const std::vector<FaceSelection> &parts) {
+  if (parts.empty())
+    throw std::invalid_argument("A mesh partition requires at least one part");
+  FaceSelection assigned;
+  for (const auto &part : parts) {
+    validate(source, part);
+    for (auto face : part)
+      if (!assigned.insert(face).second)
+        throw std::invalid_argument("Mesh partitions overlap");
+  }
+  if (assigned.size() != source.triangle_pool().state().live_count)
+    throw std::invalid_argument("Mesh partition omits faces");
+  std::vector<bool> referenced(source.vertex_pool().extent());
+  for (auto face : assigned)
+    for (auto vertex : source.triangle_pool().record(face).vertices)
+      referenced[vertex] = true;
+  std::vector<std::unique_ptr<Mesh>> result;
+  for (std::size_t index = 0; index < parts.size(); ++index) {
+    auto mesh = std::make_unique<Mesh>();
+    std::set<unsigned> vertices;
+    for (auto face : parts[index]) {
+      const auto &triangle = source.triangle_pool().record(face);
+      vertices.insert(triangle.vertices.begin(), triangle.vertices.end());
+    }
+    if (index == 0)
+      for (unsigned id = 0; id < referenced.size(); ++id)
+        if (!referenced[id] &&
+            live(source.vertex_pool().record(id).reference_count))
+          vertices.insert(id);
+    std::map<unsigned, unsigned> ids;
+    for (auto id : vertices) {
+      const auto &vertex = source.vertex_pool().record(id);
+      auto added =
+          mesh->append_vertex(vertex.position.data(), vertex.normal.data());
+      ids[id] = added;
+      auto &copy = mesh->vertex_pool().record(added);
+      copy.auxiliary = vertex.auxiliary;
+      copy.flags = vertex.flags;
+    }
+    for (auto id : parts[index]) {
+      const auto &face = source.triangle_pool().record(id);
+      auto added = mesh->append_triangle(ids.at(face.vertices[0]),
+                                         ids.at(face.vertices[1]),
+                                         ids.at(face.vertices[2]));
+      mesh->triangle_pool().record(added).unknown_tail = face.unknown_tail;
+    }
+    result.push_back(std::move(mesh));
+  }
+  return result;
+}
+
 FaceSelection grow_selection(const Mesh &mesh, const FaceSelection &selected) {
   validate(mesh, selected);
   const auto adjacent = face_adjacency(mesh);
