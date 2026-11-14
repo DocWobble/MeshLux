@@ -44,6 +44,13 @@ undoes object changes. Double-click an object name to rename it.
 
 ## Development references
 
+The owner-defined acceptance criteria cover the complete iterative modeling project
+and six independent adversarial examinations. Current coverage and unresolved work
+are recorded alongside them.
+
+- [Owner acceptance anchors](docs/ACCEPTANCE_ANCHORS.md)
+- [Acceptance evidence and open work](docs/ACCEPTANCE_STATUS.md)
+
 - [Algorithm reference sheet](docs/ALGORITHM_REFERENCE.md): published CSG and
   remeshing methods, their relationship to Meshmixer, and implementation priorities.
 - [Reconstruction history](docs/RECONSTRUCTION_HISTORY.md): local recovery milestones.
