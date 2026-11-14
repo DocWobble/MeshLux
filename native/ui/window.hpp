@@ -1,6 +1,7 @@
 #pragma once
 #include "viewport.hpp"
 #include "scene_io.hpp"
+#include "inspector_panel.hpp"
 #include <sstream>
 class Window:public QMainWindow {
 public:
@@ -12,6 +13,9 @@ public:
     QAction *surfaceAction, *smoothAction, *eraseFacesAction, *weldAction;
     QAction *allFacesAction, *clearFacesAction, *growFacesAction, *shrinkFacesAction, *invertFacesAction;
     SceneState strokeBefore;
+    InspectorPanel* inspector=nullptr;
+    QAction* inspectAction;
+    QDialog* activeToolDialog=nullptr;
     Viewport* viewport;QListWidget* list;QLabel* properties;QLabel* counts;QAction *exportAction,*deleteAction,*undoAction,*sphereAction,*wireAction,*gridAction,*frameAction;
     Window(){
         setWindowTitle("MeshLux — Native mesh workspace");resize(1280,820);setMinimumSize(900,600);setAcceptDrops(true);
@@ -87,6 +91,8 @@ public:
             checkpoint();objects[index].mesh=std::shared_ptr<Mesh>(std::move(edited));
             objects[index].selectedFaces.clear();updateProperties();viewport->update();
         });
+        auto analysis=menuBar()->addMenu("&Analysis");
+        inspectAction=analysis->addAction("Inspector",this,[this]{inspector->show();refreshInspection();});
         auto view=menuBar()->addMenu("&View");frameAction=view->addAction("Frame all",this,[this]{viewport->home();},QKeySequence("F"));
         wireAction=view->addAction("Wireframe");wireAction->setCheckable(true);connect(wireAction,&QAction::toggled,this,[this](bool on){viewport->wire=on;viewport->update();});
         gridAction=view->addAction("Grid");gridAction->setCheckable(true);gridAction->setChecked(true);connect(gridAction,&QAction::toggled,this,[this](bool on){viewport->grid=on;viewport->update();});
@@ -98,7 +104,11 @@ public:
         auto import=railButton("↥","Import",true);connect(import,&QPushButton::clicked,open,&QAction::trigger);
         auto sphere=railButton("◉","Meshmix",true);sphere->setToolTip("Insert a sphere");connect(sphere,&QPushButton::clicked,this,[this]{insertSphere();});
         for(const auto& tool:std::vector<std::pair<QString,QString>>{{"◌","Select"},{"✎","Sculpt"},{"▧","Stamp"},{"◇","Edit"},{"△","Analysis"},{"▨","Shaders"}}) {
-            auto button=railButton(tool.first,tool.second,tool.second=="Edit" || tool.second=="Select");
+            auto button=railButton(tool.first,tool.second,tool.second=="Edit" || tool.second=="Select" || tool.second=="Analysis");
+            if(tool.second=="Analysis") {
+                button->setToolTip("Inspect geometry and fill planar openings");
+                connect(button,&QPushButton::clicked,inspectAction,&QAction::trigger);
+            }
             if(tool.second=="Select") {
                 button->setCheckable(true);button->setToolTip("Paint faces (S)");
                 connect(button,&QPushButton::clicked,surfaceAction,&QAction::setChecked);
@@ -111,7 +121,8 @@ public:
         }
         railLayout->addStretch();auto exportButton=railButton("↧","Export",true);connect(exportButton,&QPushButton::clicked,exportAction,&QAction::trigger);row->addWidget(rail);
         auto workspace=new QWidget;auto center=new QVBoxLayout(workspace);center->setContentsMargins(0,0,0,0);center->setSpacing(0);auto toolbar=new QToolBar;toolbar->setMovable(false);toolbar->setToolButtonStyle(Qt::ToolButtonTextOnly);toolbar->addAction(open);sphereAction=toolbar->addAction("Insert sphere",this,[this]{insertSphere();});toolbar->addSeparator();toolbar->addAction(surfaceAction);toolbar->addAction(smoothAction);toolbar->addAction(transformAction);toolbar->addAction(frameAction);toolbar->addAction(wireAction);toolbar->addAction(gridAction);center->addWidget(toolbar);
-        viewport=new Viewport;viewport->objects=&objects;viewport->picked=[this](int i){select(i);};viewport->strokeStarted=[this]{strokeBefore=state();};
+        viewport=new Viewport;viewport->objects=&objects;viewport->picked=[this](int i){select(i);};
+        viewport->cancelPreview=[this]{if(activeToolDialog)activeToolDialog->reject();};viewport->strokeStarted=[this]{strokeBefore=state();};
         viewport->facePicked=[this](int index,unsigned face,bool subtract,bool connected){
             if(index<0 || index>=int(objects.size())) return;
             select(index);
@@ -133,6 +144,11 @@ public:
         connect(list,&QListWidget::itemChanged,this,[this](QListWidgetItem* item){int i=list->row(item);if(i<0 || i>=int(objects.size()))return;checkpoint();objects[i].name=item->text();objects[i].visible=item->checkState()==Qt::Checked;updateProperties();viewport->update();});
         auto remove=new QPushButton("Delete object");connect(remove,&QPushButton::clicked,deleteAction,&QAction::trigger);sideLayout->addWidget(remove);sideLayout->addSpacing(14);auto label=new QLabel("OBJECT DETAILS");label->setStyleSheet("font-weight:600; letter-spacing:1px;");sideLayout->addWidget(label);properties=new QLabel;properties->setTextFormat(Qt::PlainText);properties->setWordWrap(true);properties->setMinimumHeight(144);properties->setAlignment(Qt::AlignTop);sideLayout->addWidget(properties);auto note=new QLabel("STL import: unwelded\nGeometry tools are in reconstruction.");note->setStyleSheet("color:#8a949c; font-size:11px;");note->setWordWrap(true);sideLayout->addWidget(note);row->addWidget(side);
         counts=new QLabel;statusBar()->addWidget(counts,1);statusBar()->addPermanentWidget(new QLabel("LINUX / NATIVE"));
+        inspector=new InspectorPanel(this);addDockWidget(Qt::RightDockWidgetArea,inspector);inspector->hide();
+        inspector->refreshRequested=[this]{refreshInspection();};
+        inspector->weldRequested=[this]{weldAction->trigger();refreshInspection();};
+        inspector->findingSelected=[this](std::size_t index){focusFinding(index);};
+        inspector->fillRequested=[this]{fillOpeningDialog();};
         setStyleSheet("QMainWindow,QWidget{font-family:'DejaVu Sans';font-size:12px;color:#d8dde1;background:#343a40;} QMenuBar,QMenu,QToolBar,QStatusBar{background:#2b3036;} QMenuBar::item{padding:4px 12px;} QMenu::item{padding:7px 12px;} QMenu::item:selected{background:#52616d;} QToolBar{border:0;border-bottom:1px solid #22282e;padding:6px;spacing:6px;} QToolButton{padding:7px 10px;border-radius:3px;} QToolButton:hover,QToolButton:checked{background:#58636d;} QWidget#rail{background:#282d33;border-right:1px solid #20252a;} QWidget#rail QPushButton{border:0;border-radius:4px;background:transparent;font-size:13px;padding:4px;} QWidget#rail QPushButton:hover{background:#454e57;} QPushButton:disabled{color:#717a82;} QWidget#sidebar{background:#343a40;border-left:1px solid #262b31;} QListWidget{background:#2d3339;border:1px solid #454d55;border-radius:3px;outline:none;} QListWidget::item{padding:10px 5px;} QListWidget::item:selected{background:#526472;color:white;} QPushButton{background:#454f59;border:1px solid #59646e;border-radius:3px;padding:8px;} QPushButton:hover{background:#53616d;} QStatusBar{font-size:11px;} QToolTip{background:#24292e;color:white;border:1px solid #697681;padding:6px;}");refresh(-1);
     }
     SceneState state() const {
@@ -166,13 +182,14 @@ public:
     void select(int i){QSignalBlocker block(list);list->setCurrentRow(i);viewport->selected=i;updateProperties();viewport->update();}
     void refresh(int selected){QSignalBlocker block(list);list->clear();for(auto& object:objects){auto item=new QListWidgetItem(object.name,list);item->setFlags(item->flags()|Qt::ItemIsUserCheckable|Qt::ItemIsEditable);item->setCheckState(object.visible?Qt::Checked:Qt::Unchecked);}select(selected);}
     void updateProperties(){int i=viewport->selected;bool valid=i>=0 && i<int(objects.size());exportAction->setEnabled(valid);deleteAction->setEnabled(valid);undoAction->setEnabled(!history.empty());redoAction->setEnabled(!future.empty());transformAction->setEnabled(valid);weldAction->setEnabled(valid);
+        inspectAction->setEnabled(valid);if(inspector)inspector->invalidate(valid?&objects[i]:nullptr);
         bool hasFaces=valid && !objects[i].selectedFaces.empty();smoothAction->setEnabled(hasFaces);eraseFacesAction->setEnabled(hasFaces);
         bool deleteFaces=hasFaces && viewport->surfaceMode;
         eraseFacesAction->setShortcut(deleteFaces ? QKeySequence(QKeySequence::Delete) : QKeySequence());
         deleteAction->setShortcut(deleteFaces ? QKeySequence() : QKeySequence(QKeySequence::Delete));
         for(auto action:{allFacesAction,clearFacesAction,growFacesAction,shrinkFacesAction,invertFacesAction})action->setEnabled(valid);
         unsigned vertices=0,triangles=0;for(auto& object:objects){vertices+=object.mesh->vertex_pool().state().live_count;triangles+=object.mesh->triangle_pool().state().live_count;}counts->setText(QString("  %1 objects   |   %2 vertices   |   %3 triangles").arg(objects.size()).arg(vertices).arg(triangles));if(!valid){properties->setText("Select an object to inspect it.\n\nClick the model or choose an entry above.");return;}auto& m=*objects[i].mesh;properties->setText(QString("%1\n\n%2 vertices\n%3 triangles\n%4 boundary edges\n%5 nonmanifold edges").arg(objects[i].name).arg(m.vertex_pool().state().live_count).arg(m.triangle_pool().state().live_count).arg(m.boundary_edge_ids().size()).arg(m.nonmanifold_edges().size())+QString("\n%1 selected faces").arg(objects[i].selectedFaces.size()));}
-    bool load(const QString& path,bool report=true){if(path.endsWith(".meshlux",Qt::CaseInsensitive)){if(report && !maybeSave())return false;return openProject(path,report);}try{std::ifstream input(path.toStdString(),std::ios::binary);if(!input)throw std::runtime_error("Cannot open file");auto meshes=meshmixer::recovered::read_binary_stl_unwelded(input);checkpoint();int first=objects.size();for(std::size_t i=0;i<meshes.size();++i)objects.push_back({QFileInfo(path).completeBaseName()+(meshes.size()>1?QString(" · %1").arg(i+1):""),std::shared_ptr<Mesh>(std::move(meshes[i]))});refresh(objects.empty()?-1:first);viewport->home();statusBar()->showMessage("Imported "+QFileInfo(path).fileName(),5000);return true;}catch(const std::exception& error){if(report)QMessageBox::warning(this,"Import failed",error.what());return false;}}
+    bool load(const QString& path,bool report=true){if(activeToolDialog)return false;if(path.endsWith(".meshlux",Qt::CaseInsensitive)){if(report && !maybeSave())return false;return openProject(path,report);}try{std::ifstream input(path.toStdString(),std::ios::binary);if(!input)throw std::runtime_error("Cannot open file");auto meshes=meshmixer::recovered::read_binary_stl_unwelded(input);checkpoint();int first=objects.size();for(std::size_t i=0;i<meshes.size();++i)objects.push_back({QFileInfo(path).completeBaseName()+(meshes.size()>1?QString(" · %1").arg(i+1):""),std::shared_ptr<Mesh>(std::move(meshes[i]))});refresh(objects.empty()?-1:first);viewport->home();statusBar()->showMessage("Imported "+QFileInfo(path).fileName(),5000);return true;}catch(const std::exception& error){if(report)QMessageBox::warning(this,"Import failed",error.what());return false;}}
     bool save(const QString& path) {
         int selected=viewport->selected;
         if(selected<0) return false;
@@ -192,6 +209,28 @@ public:
 
     void exportDialog(){if(viewport->selected<0)return;auto path=QFileDialog::getSaveFileName(this,"Export selected object",objects[viewport->selected].name+".stl","Binary STL (*.stl)");if(path.isEmpty())return;if(!save(path))QMessageBox::warning(this,"Export failed","Could not write the selected mesh.");else statusBar()->showMessage("Exported "+QFileInfo(path).fileName(),5000);}
     void insertSphere(){auto m=std::make_shared<Mesh>();constexpr unsigned rings=24,segments=48;const float pi=3.14159265358979323846f;float top[]={0,0,50},bottom[]={0,0,-50};m->append_vertex(top);for(unsigned r=1;r<rings;++r)for(unsigned s=0;s<segments;++s){float theta=pi*r/rings,phi=2*pi*s/segments;float p[]={50*std::sin(theta)*std::cos(phi),50*std::sin(theta)*std::sin(phi),50*std::cos(theta)};m->append_vertex(p);}auto bottomId=m->append_vertex(bottom);for(unsigned s=0;s<segments;++s)m->append_triangle(0,1+s,1+(s+1)%segments);for(unsigned r=0;r<rings-2;++r)for(unsigned s=0;s<segments;++s){auto a=1+r*segments+s,b=1+r*segments+(s+1)%segments,c=a+segments,d=b+segments;m->append_triangle(a,c,b);m->append_triangle(b,c,d);}for(unsigned s=0;s<segments;++s)m->append_triangle(bottomId,1+(rings-2)*segments+(s+1)%segments,1+(rings-2)*segments+s);checkpoint();objects.push_back({"Sphere",m});refresh(objects.size()-1);viewport->home();}
+    int runToolDialog(QDialog& dialog) {
+        if(activeToolDialog) return QDialog::Rejected;
+        activeToolDialog=&dialog;viewport->previewNavigation=true;
+        std::vector<std::pair<QAction*,bool>> actionStates;
+        for(auto action:findChildren<QAction*>()) {
+            actionStates.push_back({action,action->isEnabled()});action->setEnabled(false);
+        }
+        std::vector<std::pair<QWidget*,bool>> widgetStates;
+        for(auto widget:{findChild<QWidget*>("rail"),findChild<QWidget*>("sidebar"),
+                         static_cast<QWidget*>(findChild<QToolBar*>()),static_cast<QWidget*>(inspector)}) {
+            if(widget) {widgetStates.push_back({widget,widget->isEnabled()});widget->setEnabled(false);}
+        }
+        QEventLoop loop;
+        connect(&dialog,&QDialog::finished,&loop,&QEventLoop::quit);
+        dialog.setModal(false);dialog.show();viewport->update();
+        loop.exec();
+        activeToolDialog=nullptr;viewport->previewNavigation=false;
+        for(const auto& saved:actionStates) saved.first->setEnabled(saved.second);
+        for(const auto& saved:widgetStates) saved.first->setEnabled(saved.second);
+        viewport->update();
+        return dialog.result();
+    }
     void setFaceSelection(const meshmixer::recovered::FaceSelection& faces) {
         int index=viewport->selected;
         if(index<0) return;
@@ -234,13 +273,78 @@ public:
         connect(buttons,&QDialogButtonBox::accepted,&dialog,&QDialog::accept);
         connect(buttons,&QDialogButtonBox::rejected,&dialog,&QDialog::reject);
         preview();
-        bool accepted=dialog.exec()==QDialog::Accepted;
+        bool accepted=runToolDialog(dialog)==QDialog::Accepted;
         auto edited=objects[index].mesh;objects[index].mesh=original;
         bool changed=false;
         if(accepted) for(unsigned id=0;id<original->vertex_pool().extent();++id)
             if(original->vertex_pool().record(id).position!=edited->vertex_pool().record(id).position) {changed=true;break;}
         if(changed) {checkpoint();objects[index].mesh=edited;}
         updateProperties();viewport->update();
+    }
+    void refreshInspection() {
+        int index=viewport->selected;
+        if(index<0 || index>=int(objects.size())) {inspector->invalidate(nullptr);return;}
+        try {
+            meshmixer::recovered::InspectionTransform matrix;
+            for(unsigned i=0;i<16;++i) matrix[i]=objects[index].transform.constData()[i];
+            inspector->display(objects[index],meshmixer::recovered::inspect_mesh(*objects[index].mesh,matrix));
+        } catch(const std::exception& error) {
+            inspector->current=false;inspector->fillButton->setEnabled(false);inspector->summary->setText(error.what());
+        }
+    }
+    void focusFinding(std::size_t index) {
+        if(!inspector->current || index>=inspector->report.findings.size() || viewport->selected<0) return;
+        const auto& finding=inspector->report.findings[index];
+        setFaceSelection(finding.faces);
+        const auto& object=objects[viewport->selected];
+        QVector3D minimum(1e30,1e30,1e30),maximum(-1e30,-1e30,-1e30);bool any=false;
+        for(auto id:finding.vertices) {
+            const auto& position=object.mesh->vertex_pool().record(id).position;
+            auto world=object.transform.map(QVector3D(position[0],position[1],position[2]));
+            if(!std::isfinite(world.x()) || !std::isfinite(world.y()) || !std::isfinite(world.z())) continue;
+            for(unsigned axis=0;axis<3;++axis){minimum[axis]=std::min(minimum[axis],world[axis]);maximum[axis]=std::max(maximum[axis],world[axis]);}
+            any=true;
+        }
+        if(any) {
+            viewport->frameCenter=(minimum+maximum)*.5f;
+            viewport->frameExtent=std::max((maximum-minimum).length()*1.5f,.001f);
+            viewport->zoom=1;viewport->pan={};viewport->update();
+        }
+    }
+    void fillOpeningDialog() {
+        int objectIndex=viewport->selected;
+        int row=inspector->findings->currentRow();
+        if(objectIndex<0 || row<0 || !inspector->current) return;
+        auto index=inspector->page*InspectorPanel::pageSize+std::size_t(row);
+        if(index>=inspector->report.findings.size()) return;
+        auto finding=inspector->report.findings[index];
+        if(finding.kind!=meshmixer::recovered::FindingKind::Boundary || !finding.closed) return;
+        auto original=objects[objectIndex].mesh;
+        QDialog dialog(this);dialog.setWindowTitle("Fill planar opening");
+        auto layout=new QFormLayout(&dialog);
+        auto tolerance=new QLineEdit("0.00001");tolerance->setObjectName("fillTolerance");
+        layout->addRow("Max plane deviation (object units)",tolerance);
+        auto message=new QLabel;message->setWordWrap(true);layout->addRow(message);
+        auto buttons=new QDialogButtonBox(QDialogButtonBox::Ok|QDialogButtonBox::Cancel);layout->addRow(buttons);
+        bool valid=false;
+        auto preview=[&]{
+            try {
+                bool parsed=false;double deviation=tolerance->text().toDouble(&parsed);
+                if(!parsed) throw std::invalid_argument("Enter a nonnegative planarity tolerance");
+                auto result=meshmixer::recovered::fill_planar_boundary(*original,finding.vertices,deviation);
+                objects[objectIndex].mesh=std::shared_ptr<Mesh>(std::move(result));valid=true;
+                message->setText(QString("Preview adds %1 triangles").arg(objects[objectIndex].mesh->triangle_pool().state().live_count-original->triangle_pool().state().live_count));
+            } catch(const std::exception& error) {objects[objectIndex].mesh=original;valid=false;message->setText(error.what());}
+            buttons->button(QDialogButtonBox::Ok)->setEnabled(valid);viewport->update();
+        };
+        connect(tolerance,&QLineEdit::textChanged,&dialog,[&](const QString&){preview();});
+        connect(buttons,&QDialogButtonBox::accepted,&dialog,&QDialog::accept);
+        connect(buttons,&QDialogButtonBox::rejected,&dialog,&QDialog::reject);
+        preview();bool accepted=runToolDialog(dialog)==QDialog::Accepted && valid;
+        auto edited=objects[objectIndex].mesh;objects[objectIndex].mesh=original;
+        if(accepted) {checkpoint();objects[objectIndex].mesh=edited;objects[objectIndex].selectedFaces.clear();}
+        updateProperties();viewport->update();
+        if(accepted) refreshInspection();
     }
     bool saveProject(const QString& path, bool report = true) {
         try {
@@ -324,7 +428,7 @@ public:
         layout->addRow(buttons);
         connect(buttons,&QDialogButtonBox::accepted,&dialog,&QDialog::accept);
         connect(buttons,&QDialogButtonBox::rejected,&dialog,&QDialog::reject);
-        bool accepted = dialog.exec() == QDialog::Accepted;
+        bool accepted = runToolDialog(dialog) == QDialog::Accepted;
         auto edited = objects[selected].transform;
         objects[selected].transform = original;
         if(accepted && edited != original) {
@@ -335,8 +439,9 @@ public:
 
 protected:
     void closeEvent(QCloseEvent* event) override {
+        if(activeToolDialog){activeToolDialog->reject();event->ignore();return;}
         if(maybeSave()) event->accept(); else event->ignore();
     }
-    void dragEnterEvent(QDragEnterEvent* e)override{if(e->mimeData()->hasUrls())e->acceptProposedAction();}
-    void dropEvent(QDropEvent* e)override{for(auto url:e->mimeData()->urls())if(url.isLocalFile())load(url.toLocalFile());e->acceptProposedAction();}
+    void dragEnterEvent(QDragEnterEvent* e)override{if(activeToolDialog)return;if(e->mimeData()->hasUrls())e->acceptProposedAction();}
+    void dropEvent(QDropEvent* e)override{if(activeToolDialog)return;for(auto url:e->mimeData()->urls())if(url.isLocalFile())load(url.toLocalFile());e->acceptProposedAction();}
 };

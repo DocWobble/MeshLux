@@ -33,6 +33,8 @@ CTest uses Qt offscreen, so tests do not flash a window on the desktop.
   visibility, selection and camera state.
 - Binary STL import (currently unwelded) and selected-object export.
 - Native sphere insertion and mesh statistics.
+- Inspector findings linked to mesh regions, transformed dimensions/area/volume,
+  and planar boundary filling with preview, cancel and geometry undo/redo.
 - Reconstructed storage, mesh insertion, adjacency, STL conversion and the first
   boundary-repair stages, with optional comparisons against original machine code.
 
@@ -90,6 +92,37 @@ The UI test runs a weld/select/smooth/erase/undo/save/reopen/export sequence wit
 second object present. Native geometry tests cover region boundaries, unrelated
 vertices, component separation at bowties and collapsing parameters. The edited
 STL fixture was inspected independently with ADMesh.
+
+## Inspector and planar repair
+
+Open Analysis → Inspector or the Analysis rail button. Refresh scans the selected
+object for open boundaries, edge-connected components, nonmanifold edges, bowtie
+vertices, zero-area faces, nonfinite face geometry, exact duplicate facets and
+isolated vertices. Dimensions and surface area include the scene transform.
+Signed enclosed volume is displayed when the scanned topology is closed and
+consistently oriented. Findings can describe intentional openings or separate parts.
+
+Click a finding to select its adjacent faces and frame its region. Large result
+sets are paginated. Object, geometry and transform changes mark the report stale
+and disable repair until refresh. Weld Exact Vertices is available in the panel
+for imported meshes with separate facet vertices.
+
+Choose a closed boundary finding and Fill Selected Planar Opening. The tool
+previews a triangle patch using the existing boundary vertices. Max Plane Deviation
+uses object-coordinate units and accepts scientific notation. Accept adds the
+patch, clears the face selection and refreshes inspection. Cancel or Escape in
+the viewport restores the source mesh. Undo/redo preserve both geometry and the
+selected region. Saved repaired and damaged intermediate projects remain editable.
+
+The current patcher supports simple planar concave or convex loops. It rejects
+open/ambiguous walks, excessive nonplanarity, self-touching/intersecting loops,
+nested boundary rings, duplicate patches and newly nonmanifold edges. General
+nonplanar filling, multi-loop filling, global self-intersection checks, wall
+thickness, hollowing, supports and original Inspector parity remain pending.
+
+Transform, Smooth and planar-fill previews allow orbit, pan, zoom and framing
+while parameters are being adjusted. Document actions are disabled during a
+preview. Cancel restores the source geometry, while navigation changes stay visible.
 
 ![MeshLux workspace](docs/images/workspace.png)
 

@@ -40,6 +40,16 @@ also contribute. These are historical observations, not MeshLux benchmarks.
 | **Ryan Schmidt, geometry3Sharp** — [repository](https://github.com/gradientspace/geometry3Sharp) | Readable reference implementations of mutable meshes, remeshing, spatial queries and constraints. | Boost-licensed C#. Its README explicitly warns that `MeshBoolean` is not robust. That cut-and-match class is not the adaptive zipper Boolean described above. |
 | **Ryan Schmidt, Implicit Surface Modeling (2018)** — [author tutorial](https://www.gradientspace.com/tutorials/2018/2/20/implicit-surface-modeling) | Separate implicit modeling/solidification path. | Distance fields and isosurface extraction are useful tools; this is a distinct pipeline from the published adaptive Boolean. |
 
+## Planar boundary repair reference
+
+**David Eberly, Triangulation by Ear Clipping**, Geometric Tools, last modified
+August 3, 2024. MeshLux implements simple-polygon ear clipping in
+`native/mesh/inspection.cpp`, after boundary validation and local plane projection.
+Candidate ears are cached and adjacent candidates are updated after clipping.
+The current repair rejects nested loops and retains existing vertex positions.
+The algorithmic reference describes both simple polygons and more general hole
+hierarchies. [Author-hosted document](https://www.geometrictools.com/Documentation/TriangulationByEarClipping.pdf)
+
 ## MeshLux implementation order — engineering decisions
 
 1. Keep the working Qt scaffold and connect future operations through document

@@ -55,7 +55,7 @@ exerciseSurfaceEditing(const QString &input, const QString &directory,
   auto scheduleDialog = [&](double strength, bool accept,
                             bool expectRejected = false) {
     QTimer::singleShot(0, [&, strength, accept, expectRejected] {
-      auto *dialog = qobject_cast<QDialog *>(QApplication::activeModalWidget());
+      auto *dialog = window.activeToolDialog;
       if (!dialog)
         qFatal("Smooth dialog did not open");
       auto *amount = dialog->findChild<QDoubleSpinBox *>("smoothStrength");

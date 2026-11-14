@@ -7,9 +7,9 @@ inline void exerciseSceneState(Window& window, const QString& directory,
     const auto identity = window.objects[0].id;
     const auto originalTransform = window.objects[0].transform;
     const auto historySize = window.history.size();
-    auto editDialog = [](bool accept) {
-        QTimer::singleShot(0, [accept] {
-            auto* dialog = qobject_cast<QDialog*>(QApplication::activeModalWidget());
+    auto editDialog = [&window](bool accept) {
+        QTimer::singleShot(0, [&window,accept] {
+            auto* dialog = window.activeToolDialog;
             if(!dialog) qFatal("Transform dialog did not open");
             auto controls = dialog->findChildren<QDoubleSpinBox*>();
             if(controls.size()!=7) qFatal("Transform dialog controls missing");

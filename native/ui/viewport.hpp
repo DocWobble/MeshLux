@@ -8,6 +8,8 @@ public:
     float frameExtent = 1;
     bool surfaceMode = false;
     bool painting = false;
+    bool previewNavigation = false;
+    std::function<void()> cancelPreview;
     std::function<void(int)> picked;
     std::function<void()> strokeStarted, strokeFinished;
     std::function<void(int,unsigned,bool,bool)> facePicked;
@@ -45,7 +47,7 @@ protected:
         for(const auto& face:faces){p.setBrush(face.color);p.setPen(wire?QPen(QColor("#39454d"),.6):QPen(face.color,.4));p.drawPolygon(face.polygon);}
         p.setPen(QColor("#59616a"));p.drawText(22,30,"ORTHOGRAPHIC / ORBIT");
         if(!objects || objects->empty()){QFont f=p.font();f.setPointSize(22);p.setFont(f);p.drawText(rect().adjusted(0,-32,0,0),Qt::AlignCenter,"Start with a mesh");f.setPointSize(11);p.setFont(f);p.drawText(rect().adjusted(0,40,0,0),Qt::AlignCenter,"Open a binary STL, drop it here, or insert a sphere.");}
-        p.setFont(QFont("Sans Serif",9));p.drawText(22,height()-20,surfaceMode ? "Drag to select faces  ·  Shift to subtract  ·  Double-click connected  ·  Alt + drag to orbit" : "Drag to orbit  ·  Middle / Shift + drag to pan  ·  Scroll to zoom  ·  F to frame");
+        p.setFont(QFont("Sans Serif",9));p.drawText(22,height()-20,(surfaceMode && !previewNavigation) ? "Drag to select faces  ·  Shift to subtract  ·  Double-click connected  ·  Alt + drag to orbit" : "Drag to orbit  ·  Middle / Shift + drag to pan  ·  Scroll to zoom  ·  F to frame");
         QPointF axis(width()-58,58);const QVector3D directions[]={{1,0,0},{0,1,0},{0,0,1}};const QColor colors[]={QColor("#bb6259"),QColor("#5d8b64"),QColor("#547ea5")};
         for(int k=0;k<3;++k){auto v=rotation.mapVector(directions[k]);QPointF end=axis+QPointF(v.x()*29,-v.y()*29);p.setPen(QPen(colors[k],2));p.drawLine(axis,end);p.drawText(end+QPointF(3,-3),QString("XYZ").mid(k,1));}
     }
@@ -60,7 +62,7 @@ protected:
     }
     void mousePressEvent(QMouseEvent* event) override {
         last=press=event->pos();drag=event->button();setFocus();
-        painting=surfaceMode && drag==Qt::LeftButton && !(event->modifiers()&Qt::AltModifier);
+        painting=surfaceMode && !previewNavigation && drag==Qt::LeftButton && !(event->modifiers()&Qt::AltModifier);
         if(painting) {
             if(strokeStarted) strokeStarted();
             paintFace(event->localPos(),event->modifiers());
@@ -84,14 +86,14 @@ protected:
         if(painting) {
             paintFace(event->localPos(),event->modifiers());
             if(strokeFinished) strokeFinished();
-        } else if(!surfaceMode && drag==Qt::LeftButton && (event->pos()-press).manhattanLength()<4) {
+        } else if(!surfaceMode && !previewNavigation && drag==Qt::LeftButton && (event->pos()-press).manhattanLength()<4) {
             const auto* face=hitFace(event->localPos());
             if(picked) picked(face ? face->object : -1);
         }
         painting=false;drag=Qt::NoButton;
     }
     void mouseDoubleClickEvent(QMouseEvent* event) override {
-        if(surfaceMode && event->button()==Qt::LeftButton) {
+        if(surfaceMode && !previewNavigation && event->button()==Qt::LeftButton) {
             if(strokeStarted) strokeStarted();
             paintFace(event->localPos(),event->modifiers(),true);
             if(strokeFinished) strokeFinished();
@@ -99,5 +101,9 @@ protected:
         }
     }
     void wheelEvent(QWheelEvent*e)override{zoom=std::clamp(float(zoom*std::pow(1.0015f,e->angleDelta().y())),.05f,50.f);update();}
-    void keyPressEvent(QKeyEvent*e)override{if(e->key()==Qt::Key_F)home();else QWidget::keyPressEvent(e);}
+    void keyPressEvent(QKeyEvent*e)override{
+        if(e->key()==Qt::Key_Escape && previewNavigation && cancelPreview) cancelPreview();
+        else if(e->key()==Qt::Key_F) home();
+        else QWidget::keyPressEvent(e);
+    }
 };
