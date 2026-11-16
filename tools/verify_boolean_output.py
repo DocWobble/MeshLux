@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compare exported development fixtures with an independent Boolean engine."""
+"""Check exports against Manifold bindings (same kernel as closed native CSG)."""
 import argparse
 import json
 from pathlib import Path
@@ -49,7 +49,7 @@ def main():
             "native_sample_max_distance": float(distances.max()),
             "reference_sample_max_distance": float(reverse.max()),
         })
-    encoded = json.dumps({"trimesh_version": trimesh.__version__, "operations": records}, indent=2) + "\n"
+    encoded = json.dumps({"trimesh_version": trimesh.__version__, "independent_algorithm": False, "operations": records}, indent=2) + "\n"
     args.receipt.write_text(encoded)
     print(encoded, end="")
 

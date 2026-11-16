@@ -1,5 +1,6 @@
 #include "boolean.hpp"
 #include "inspection.hpp"
+#include "solid_boolean.hpp"
 #include "spatial.hpp"
 #include <algorithm>
 #include <climits>
@@ -211,15 +212,17 @@ bool same_surface(const Mesh &a, const Mesh &b) {
          facets(a) == facets(b);
 }
 } // namespace
-std::unique_ptr<Mesh> mesh_boolean(const Mesh &first, const Mesh &second,
+std::unique_ptr<Mesh> mesh_boolean(const Mesh &firstInput,
+                                   const Mesh &secondInput,
                                    BooleanOperation operation,
                                    const BooleanOptions &options) {
   if (!std::isfinite(options.maximum_edge_length) ||
       options.maximum_edge_length <= 0 || !std::isfinite(options.tolerance) ||
       options.tolerance <= 0 || options.refinement_levels == 0 ||
       options.refinement_levels > 20 || options.zipper_iterations == 0 ||
-      options.maximum_triangles < first.triangle_pool().state().live_count +
-                                      second.triangle_pool().state().live_count)
+      options.maximum_triangles <
+          firstInput.triangle_pool().state().live_count +
+              secondInput.triangle_pool().state().live_count)
     throw std::invalid_argument(
         "Invalid Boolean parameters or triangle budget");
   if (operation != BooleanOperation::Union &&
@@ -227,11 +230,32 @@ std::unique_ptr<Mesh> mesh_boolean(const Mesh &first, const Mesh &second,
       operation != BooleanOperation::Difference)
     throw std::invalid_argument("Invalid Boolean operation");
   cancelled(options);
+  // STL represents each face independently. Reconnect exact positional seams
+  // on private copies before diagnosing topology; never mutate document inputs.
+  auto connectedA =
+      firstInput.boundary_edge_ids().empty() ? nullptr : weld_exact(firstInput);
+  auto connectedB = secondInput.boundary_edge_ids().empty()
+                        ? nullptr
+                        : weld_exact(secondInput);
+  const Mesh &first = connectedA ? *connectedA : firstInput;
+  const Mesh &second = connectedB ? *connectedB : secondInput;
   validate_input(first);
   validate_input(second);
   if (same_surface(first, second))
     return operation == BooleanOperation::Difference ? std::make_unique<Mesh>()
                                                      : copy_mesh(first);
+  if (!options.adaptive_only && inspect_mesh(first).volume_reliable &&
+      inspect_mesh(second).volume_reliable) {
+    auto result = closed_mesh_boolean(first, second, operation, options);
+    auto report = inspect_mesh(*result);
+    if (report.boundary_count || report.nonmanifold_edges ||
+        report.nonmanifold_vertices || report.degenerate_faces ||
+        report.duplicate_faces || report.winding_edges ||
+        report.nonfinite_faces)
+      throw std::runtime_error(
+          "Closed-mesh Boolean output failed topology validation");
+    return result;
+  }
   MeshSpatial originalA(first), originalB(second);
   auto a = copy_mesh(first), b = copy_mesh(second);
   std::string failure;

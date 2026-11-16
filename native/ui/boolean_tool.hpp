@@ -29,17 +29,19 @@ Window::booleanDialog(meshmixer::recovered::BooleanOperation operation) {
   edge->setDecimals(6);
   edge->setRange(.000001, 1e9);
   edge->setValue(std::max(.000001, double(viewport->frameExtent) / 20));
-  layout->addRow("Target edge length", edge);
+  layout->addRow("Open-mesh target edge length", edge);
   auto tolerance = new QDoubleSpinBox;
   tolerance->setObjectName("booleanTolerance");
   tolerance->setDecimals(8);
   tolerance->setRange(.00000001, 1e6);
   tolerance->setValue(edge->value() * .001);
-  layout->addRow("Join tolerance", tolerance);
+  layout->addRow("Open-mesh join tolerance", tolerance);
   auto preview = new QPushButton("Preview");
   preview->setObjectName("booleanPreview");
   layout->addRow(preview);
-  auto message = new QLabel("Operands follow object-browser order.");
+  auto message = new QLabel(
+      "Operands follow object-browser order. Closed meshes preserve their "
+      "surfaces; these settings control open-mesh approximation.");
   message->setObjectName("booleanStatus");
   message->setTextFormat(Qt::PlainText);
   message->setWordWrap(true);

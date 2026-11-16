@@ -3,6 +3,9 @@
 namespace meshmixer::recovered {
 enum class BooleanOperation { Union, Intersection, Difference };
 struct BooleanOptions {
+  // Retain the published adaptive path for open surfaces and direct
+  // comparisons.
+  bool adaptive_only = false;
   double maximum_edge_length = 1;
   double tolerance = .001;
   unsigned refinement_levels = 5;

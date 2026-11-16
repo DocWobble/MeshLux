@@ -6,6 +6,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <sstream>
 using namespace meshmixer::recovered;
 std::unique_ptr<Mesh> sphere(float x, unsigned rings = 12,
                              unsigned segments = 24) {
@@ -40,6 +41,9 @@ int main(int argc, char **argv) {
   try {
     auto first = sphere(0), second = sphere(1);
     BooleanOptions options;
+    const bool adaptiveSpheres =
+        argc > 2 && std::string(argv[2]) == "--adaptive-spheres";
+    options.adaptive_only = adaptiveSpheres;
     options.maximum_edge_length = .25;
     options.tolerance = .001;
     options.refinement_levels = 5;
@@ -81,6 +85,8 @@ int main(int argc, char **argv) {
         write_binary_stl(file, {result.get()});
       }
     }
+    if (adaptiveSpheres)
+      return 0;
     auto outer = fixtures::cube(0, 0, 0, 2),
          inner = fixtures::cube(.5f, .5f, .5f), remote = fixtures::cube(4);
     for (auto operation :
@@ -154,11 +160,27 @@ int main(int argc, char **argv) {
            float(std::sin(b) * v + std::cos(b) * z + .5)};
     }
     double volumes[3];
+    if (argc > 1) {
+      std::ofstream output(std::filesystem::path(argv[1]) /
+                               "rotated-source.stl",
+                           std::ios::binary);
+      write_binary_stl(output, {rotated.get()});
+      std::ofstream original(std::filesystem::path(argv[1]) / "cube-source.stl",
+                             std::ios::binary);
+      write_binary_stl(original, {cube.get()});
+    }
     unsigned index = 0;
     for (auto operation :
          {BooleanOperation::Union, BooleanOperation::Intersection,
           BooleanOperation::Difference}) {
       auto result = mesh_boolean(*cube, *rotated, operation, options);
+      if (argc > 1) {
+        std::ofstream output(
+            std::filesystem::path(argv[1]) /
+                ("rotated-" + std::to_string(int(operation)) + ".stl"),
+            std::ios::binary);
+        write_binary_stl(output, {result.get()});
+      }
       auto report = inspect_mesh(*result);
       if (!report.volume_reliable || report.signed_volume <= 0)
         throw std::runtime_error(
@@ -168,6 +190,47 @@ int main(int argc, char **argv) {
     if (std::abs(volumes[0] + volumes[1] - 2) > .02 ||
         std::abs(volumes[2] + volumes[1] - 1) > .02)
       throw std::runtime_error("Rotated box Boolean volume identities failed");
+    for (float scale : {.001f, 1.f, 10000.f}) {
+      auto a = fixtures::cube(0, 0, 0, scale);
+      auto b = fixtures::cube(scale * .5f, 0, 0, scale);
+      for (auto operation :
+           {BooleanOperation::Union, BooleanOperation::Intersection,
+            BooleanOperation::Difference}) {
+        auto result = mesh_boolean(*a, *b, operation, options);
+        auto report = inspect_mesh(*result);
+        double expected = double(scale) * scale * scale *
+                          (operation == BooleanOperation::Union ? 1.5 : .5);
+        if (!report.volume_reliable ||
+            std::abs(report.signed_volume - expected) > expected * 1e-5)
+          throw std::runtime_error("Scaled Boolean failed topology or volume");
+      }
+    }
+    auto touching = fixtures::cube(1);
+    auto joined =
+        mesh_boolean(*cube, *touching, BooleanOperation::Union, options);
+    auto contact = inspect_mesh(*joined);
+    if (!contact.volume_reliable || contact.components != 1 ||
+        std::abs(contact.signed_volume - 2) > 1e-8)
+      throw std::runtime_error(
+          "Face-contact union did not remove internal faces");
+    Mesh empty;
+    auto unchanged =
+        mesh_boolean(*cube, empty, BooleanOperation::Difference, options);
+    if (std::abs(inspect_mesh(*unchanged).signed_volume - 1) > 1e-8)
+      throw std::runtime_error("Empty cutter changed the solid");
+    std::stringstream stl(std::ios::in | std::ios::out | std::ios::binary);
+    write_binary_stl(stl, {cube.get()});
+    stl.seekg(0);
+    auto unwelded = read_binary_stl_unwelded(stl);
+    const auto verticesBefore =
+        unwelded.front()->vertex_pool().state().live_count;
+    auto importedUnion =
+        mesh_boolean(*unwelded.front(), *box, BooleanOperation::Union, options);
+    if (std::abs(inspect_mesh(*importedUnion).signed_volume - 1.5) > 1e-8 ||
+        unwelded.front()->vertex_pool().state().live_count != verticesBefore ||
+        verticesBefore != 36)
+      throw std::runtime_error(
+          "Unwelded STL Boolean or source integrity failed");
   } catch (const std::exception &error) {
     std::cerr << error.what() << '\n';
     return 1;
