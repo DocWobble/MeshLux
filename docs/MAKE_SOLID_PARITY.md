@@ -1,0 +1,59 @@
+# Make Solid parity: active goal
+
+Recreate the original Make Solid mathematics and its observable tool behavior in
+native Linux. The existing winding/Manifold proxy is not an acceptable substitute.
+Completing individual helpers or passing the current suite does not complete this
+goal. The reported cut-bunny failure remains a required real project case.
+
+## Required surface
+
+The original executable and Autodesk's Make Solid documentation govern behavior:
+https://help.autodesk.com/cloudhelp/2019/ENU/MSHMXR/files/GUID-F8C64203-AFB7-449C-A395-2C029A80BB6C.htm
+
+- Four Solid Type modes: Fast (default), Accurate, Blocky, Sharp Edge Preserve.
+- Separate solid/mesh resolution and editable world-space cell sizes.
+- Signed offsets and minimum thickness in Accurate mode.
+- Automatic, no-color, vertex-color and material-to-vertex transfer.
+- Edge culling, optional boundary closing, optional result repair and face-group transfer.
+- Explicit Update, navigable preview, cancellation, Accept and history.
+- Accept adds a new solid object and hides/preserves the input.
+- Results remain editable, survive project reopening and export as actual geometry.
+
+## Evidence needed for acceptance
+
+Recover the mode dispatcher and each mathematical stage from address-indexed
+original-code evidence. Compare numerical buffers and intermediate meshes by
+executing the preserved original routines on the same inputs. Document numerical
+contracts and justified floating-point differences explicitly. A generic library
+with similar outputs, a paper citation or an isolated analytic fixture does not
+establish that an original stage has been reconstructed.
+
+Then compare native/original complete tool runs: ordinary closed meshes, damaged
+scans, overlapping shells, open patches, thin features, sharp corners, cavities,
+disconnected parts and unusual supported scales. Exercise parameter changes,
+repeated operations, state changes, save/reopen and independent export inspection.
+Retain failing cases and prove the user-reported chain works without weakening
+validity checks. Account for cancellation, memory/resource limits and performance.
+
+## Current evidence and gaps
+
+- Grid layout: reconstructed and compared bit-for-bit with original machine code
+  on 10,000 deterministic valid cases.
+- Narrow-band sampling arithmetic: implemented; initial original-code comparison
+  covers 500 updates, including coordinate order, clipping, sentinel handling,
+  distance bits and the requested inside-query ray count and classification mode. Query providers are
+  controlled callbacks in this comparison. Original spatial-query parity is not
+  established by it.
+- Scalar-field evaluation: 10,000 original-code bit comparisons pass.
+- Polygonizer grid layout: 1,000 original-constructor bit comparisons pass;
+  all 72 clockwise edge/face transitions match.
+- Ray-hit interval construction: 8,884 defined comparisons match; 1,116 unseeded
+  synthetic cases are explicitly rejected. This does not establish full ray-query parity.
+- Ray rasterization, distance-field construction/filtering, original surface
+  extraction, culling/repair and mode integration: recovery in progress.
+- Original UI/parameter semantics, all modes and complete project workflow:
+  incomplete/unverified. The current proxy is not this completed implementation.
+
+The active goal remains open until the mathematical and functional requirements
+above have evidence covering their actual scope. See MAKE_SOLID_RECOVERY.md for
+address-indexed findings and local pseudocode locations.

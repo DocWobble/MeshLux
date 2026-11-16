@@ -70,3 +70,70 @@ can be tied to the original evidence; they do not replace that evidence.
 
 The reported alpha failure remains unresolved. No completed Make Solid recovery,
 mathematical equivalence or successful fix is claimed by this work.
+
+## Narrow-band and field evaluation recovery
+
+A subsequent pass exported 49 selected functions successfully. New original-code
+comparisons cover these components, independently of the winding-field proxy:
+
+- `0x140743de0`: narrow-band sampling around a surface cell. Samples are at
+  `origin + (index + 0.5f) * h`. The clipped cubic neighborhood is visited in
+  z/y/x order. Only inside/outside sentinel values or zero-valued cells are
+  updated. Distance is computed from float points using double coordinate
+  differences and a y²+x²+z² sum, then rounded to float and signed.
+- The inside-query call has two explicit configurations: `(rays=1, mode=3)` or
+  `(rays=5, mode=2)`. The fourth argument is absent from the initial decompilation
+  but is explicit in assembly at `0x140743ffe`–`0x140744014`. Both arguments are
+  now checked by the differential test. Five hundred updates match all output
+  float bits, query order and mode/count arguments. Geometric query providers are
+  controlled callbacks; their own spatial mathematics remains unrecovered.
+- `0x1406b9670`, using `0x1406b7120`: cell-centred scalar interpolation. Grid
+  indices use `floorf`, an interior clamp, then a centre-based neighbor choice.
+  The trilinear terms and additions have a specific float operation order.
+  Ten thousand evaluations, including out-of-grid queries, match original bits.
+  This differs from the node-based, coordinate-clamped interpolation in the proxy.
+- `0x1407444f0` / `0x140743d00`: oriented ray-hit interval construction, including
+  adjacent same-orientation hit suppression at the original thresholds and
+  carrying interval state through a negative-count retry. Of 10,000 synthetic
+  cases, 8,884 defined cases matched original endpoint records exactly. Another
+  1,116 reached an unseeded-interval path; the native routine explicitly rejects
+  this path. Assembly loads an uninitialized interval seed at `0x140744550`,
+  `0x14074458f`, `0x14074459f` and `0x1407445af`. Those cases are reported as
+  rejected, not claimed as matching. Their relevance to complete original-tool
+  inputs/preprocessing remains to be established. The reported GUI failure is
+  not attributed to this finding.
+
+These components live in `native/mesh/solid_raster.cpp`; the geometric providers,
+full ray rasterization, complete field construction and product integration are
+still required. They do not change the proxy's actual algorithm or fix its failure.
+
+## Original polygonizer and second-grid mathematics
+
+`0x140744ca0` creates the polygonizer. For extents ex/ey/ez and resolution R,
+its float arithmetic is:
+
+```
+h_mesh = (ey/R + ex/R + ez/R) / 3
+center[i] = extent[i] * 0.5f + minimum[i]
+max_cell[i] = trunc(extent[i] / h_mesh) / 2 + 1  # integer division
+min_cell[i] = -max_cell[i]
+```
+
+This second grid uses mean axis extent rather than the voxel grid's longest
+extent. One thousand original constructors matched cell size, centre bits and
+integer bounds exactly, including anisotropic and flat-axis cases.
+
+The local executable identifies `ImplicitPolygonizer.cpp` and a `nextcwedge`
+function. All 72 edge/face transitions at `0x140746610` match the recovered native
+routine. The same edge numbering and traversal occur in Jules Bloomenthal's
+published 1994 polygonizer, available from the author's page:
+https://www.bloomenthal.com/JBloom/papers.html
+
+The author's source was saved locally from
+https://www.bloomenthal.com/JBloom/code/polygonizer.c with SHA-256
+`a3cbb7262a899e4e97a986ced57b607b5512736fc2a22892132b404c874d1809`.
+Its permission/attribution notice remains intact. This is a concrete source-lineage
+lead, not proof that the entire original extractor is unchanged. Root convergence,
+case triangulation, seed traversal and original modifications still need direct
+comparison before reuse/integration. No replacement extractor was introduced by
+this recovery pass.

@@ -9,6 +9,7 @@ import struct
 
 root = Path(__file__).resolve().parents[1]
 b = (root / 'evidence/installed/meshmixer.exe').read_bytes()
+assert hashlib.sha256(b).hexdigest() == '73a5b989e2b5dfae4577f85a15c2d95668249f4759179bf4717d82fdef69e03b'
 pe = struct.unpack_from('<I', b, 0x3c)[0]
 count = struct.unpack_from('<H', b, pe+6)[0]
 opt = struct.unpack_from('<H', b, pe+20)[0]
@@ -28,7 +29,7 @@ pdata = next(s for s in sections if s['name']=='.pdata')
 ranges = sorted((a,z) for p in range(pdata['raw'],pdata['raw']+pdata['size']-11,12)
                 for a,z,u in [struct.unpack_from('<III',b,p)] if a and z>a)
 starts = [r[0] for r in ranges]
-keys = ('MeshToSolid::','MeshRasterizer::','[MakeSolidTool','solidResolution','solidCellSize','meshResolution','meshCellSize')
+keys = ('MeshToSolid::','MeshRasterizer::','[MakeSolidTool','solidResolution','solidCellSize','meshResolution','meshCellSize','create_polygonizer::','reset_polygonizer:','polygonize::','nextcwedge','init_seed_points::')
 strings = {address(m.start()):m.group().decode() for m in re.finditer(rb'[\x20-\x7e]{6,}',b)
            if any(k.encode() in m.group() for k in keys)}
 text = next(s for s in sections if s['name']=='.text')
@@ -43,5 +44,8 @@ for p in range(text['raw'],text['raw']+text['size']-7):
 output=root/'analysis/make-solid'
 output.mkdir(exist_ok=True)
 (output/'diagnostic-references.json').write_text(json.dumps(dict(image_sha256=hashlib.sha256(b).hexdigest(),references=hits),indent=2)+'\n')
-(output/'targets.txt').write_text(''.join(f'{x:x}\n' for x in sorted({int(h['function'],16) for h in hits})))
+targets = {int(h['function'],16) for h in hits}
+if (output/'targets.txt').exists():
+    targets.update(int(x,16) for x in (output/'targets.txt').read_text().split())
+(output/'targets.txt').write_text(''.join(f'{x:x}\n' for x in sorted(targets)))
 print(json.dumps(hits,indent=2))
