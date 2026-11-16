@@ -114,6 +114,12 @@ inline void Window::remeshDialog() {
     preview->setEnabled(true);
     try {
       auto result = task.get();
+      if (!result.splits && !result.collapses && !result.flips &&
+          !result.moved) {
+        restore();
+        message->setText("No geometry changed under the current constraints.");
+        return;
+      }
       edited = std::shared_ptr<Mesh>(std::move(result.mesh));
       editedSelection = std::move(result.region);
       objects[index].mesh = edited;

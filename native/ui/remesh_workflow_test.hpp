@@ -43,6 +43,30 @@ exerciseRemeshing(const QString &directory,
     });
     window.remeshAction->trigger();
   };
+  QTimer unchanged;
+  QTimer::singleShot(0, [&] {
+    auto dialog = window.activeToolDialog;
+    dialog->findChild<QDoubleSpinBox *>("remeshEdge")->setValue(100);
+    dialog->findChild<QDoubleSpinBox *>("remeshSmoothing")->setValue(0);
+    dialog->findChild<QPushButton *>("remeshPreview")->click();
+    unchanged.start(10);
+  });
+  unsigned unchangedTicks = 0;
+  QObject::connect(&unchanged, &QTimer::timeout, [&] {
+    auto dialog = window.activeToolDialog;
+    if (dialog->findChild<QPushButton *>("remeshPreview")->isEnabled()) {
+      require(!dialog->findChild<QDialogButtonBox *>()
+                   ->button(QDialogButtonBox::Ok)
+                   ->isEnabled(),
+              "Unchanged remesh offered a geometry commit");
+      unchanged.stop();
+      dialog->reject();
+    } else if (++unchangedTicks > 2000)
+      qFatal("Unchanged remesh did not finish");
+  });
+  window.remeshAction->trigger();
+  require(window.objects[0].mesh == mesh && window.history.size() == history,
+          "Unchanged remesh created history or changed geometry");
   run(false);
   require(window.objects[0].mesh == mesh &&
               window.objects[0].selectedFaces == selection &&
