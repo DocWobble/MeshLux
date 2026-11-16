@@ -7,7 +7,8 @@ using FaceSelection = std::set<std::uint32_t>;
 std::unique_ptr<Mesh> copy_mesh(const Mesh &source,
                                 const FaceSelection &omitted = {});
 std::unique_ptr<Mesh> combine_meshes(const std::vector<const Mesh *> &meshes);
-std::vector<FaceSelection> face_components(const Mesh &);
+std::vector<FaceSelection> face_components(const Mesh &,
+                                           const FaceSelection &excluded = {});
 std::vector<std::unique_ptr<Mesh>>
 partition_faces(const Mesh &, const std::vector<FaceSelection> &);
 FaceSelection grow_selection(const Mesh &, const FaceSelection &);

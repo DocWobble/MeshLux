@@ -1,3 +1,4 @@
+#include "boolean.hpp"
 #include "editing.hpp"
 #include "mesh_io.hpp"
 #include "remesh.hpp"
@@ -110,7 +111,67 @@ int remesh_main(int argc, char **argv) {
   return 0;
 }
 
+int boolean_main(int argc, char **argv) {
+  if (argc != 7 && argc != 8)
+    throw std::invalid_argument(
+        "usage: meshmixer-core boolean union|intersection|difference A B "
+        "OUTPUT MAX_EDGE [TOLERANCE]");
+  std::string name = argv[2];
+  BooleanOperation operation;
+  if (name == "union")
+    operation = BooleanOperation::Union;
+  else if (name == "intersection")
+    operation = BooleanOperation::Intersection;
+  else if (name == "difference")
+    operation = BooleanOperation::Difference;
+  else
+    throw std::invalid_argument("Unknown Boolean operation");
+  BooleanOptions options;
+  std::size_t consumed;
+  options.maximum_edge_length = std::stod(argv[6], &consumed);
+  if (consumed != std::strlen(argv[6]))
+    throw std::invalid_argument("Invalid Boolean edge length");
+  options.tolerance = options.maximum_edge_length * .001;
+  if (argc == 8) {
+    options.tolerance = std::stod(argv[7], &consumed);
+    if (consumed != std::strlen(argv[7]))
+      throw std::invalid_argument("Invalid Boolean tolerance");
+  }
+  auto load = [](const char *path) {
+    auto imported = read_mesh_file(path);
+    std::vector<const Mesh *> views;
+    for (const auto &object : imported)
+      views.push_back(object.mesh.get());
+    auto combined = combine_meshes(views);
+    return weld_exact(*combined);
+  };
+  auto first = load(argv[3]), second = load(argv[4]);
+  auto result = mesh_boolean(*first, *second, operation, options);
+  std::ostringstream output(std::ios::binary);
+  auto extension = std::filesystem::path(argv[5]).extension().string();
+  for (auto &c : extension)
+    c = char(std::tolower(static_cast<unsigned char>(c)));
+  if (extension == ".obj")
+    write_obj(output, {{name, result.get()}});
+  else if (extension == ".stl")
+    write_binary_stl(output, {result.get()});
+  else
+    throw std::invalid_argument("Output extension must be OBJ or STL");
+  write_atomic(argv[5], output.str());
+  std::cout << result->vertex_pool().state().live_count << " vertices, "
+            << result->triangle_pool().state().live_count << " triangles\n";
+  return 0;
+}
+
 int main(int argc, char **argv) {
+  if (argc > 1 && std::string(argv[1]) == "boolean") {
+    try {
+      return boolean_main(argc, argv);
+    } catch (const std::exception &error) {
+      std::cerr << error.what() << '\n';
+      return 1;
+    }
+  }
   if (argc > 1 && std::string(argv[1]) == "remesh") {
     try {
       return remesh_main(argc, argv);

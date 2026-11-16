@@ -2,6 +2,7 @@
 #include "viewport.hpp"
 #include "scene_io.hpp"
 #include "inspector_panel.hpp"
+#include "boolean.hpp"
 #include <sstream>
 class Window:public QMainWindow {
 public:
@@ -11,6 +12,7 @@ public:
     bool dirty = false;
     QAction *redoAction, *transformAction, *saveProjectAction;
     QAction *combineAction, *remeshAction;
+    QAction *unionAction,*intersectionAction,*differenceAction;
     QAction *duplicateAction, *separateAction, *separateShellsAction;
     QAction *surfaceAction, *smoothAction, *eraseFacesAction, *weldAction;
     QAction *allFacesAction, *clearFacesAction, *growFacesAction, *shrinkFacesAction, *invertFacesAction;
@@ -47,6 +49,9 @@ public:
         redoAction->setShortcuts({QKeySequence("Ctrl+Shift+Z"),QKeySequence("Ctrl+Y")});
         transformAction=edit->addAction("Transform…",this,[this]{transformDialog();},QKeySequence("T"));
         combineAction=edit->addAction("Combine",this,[this]{combineObjects();});
+        unionAction=edit->addAction("Boolean Union…",this,[this]{booleanDialog(meshmixer::recovered::BooleanOperation::Union);});
+        intersectionAction=edit->addAction("Boolean Intersection…",this,[this]{booleanDialog(meshmixer::recovered::BooleanOperation::Intersection);});
+        differenceAction=edit->addAction("Boolean Difference…",this,[this]{booleanDialog(meshmixer::recovered::BooleanOperation::Difference);});
         duplicateAction=edit->addAction("Duplicate",this,[this]{duplicateObject();});
         separateShellsAction=edit->addAction("Separate shells",this,[this]{separateShells();});
         deleteAction=edit->addAction("Delete objects",this,[this]{deleteObjects();},QKeySequence::Delete);
@@ -241,6 +246,7 @@ public:
         if(importNotice)importNotice->setText(valid?objects[i].importNotices.join("\n"):QString());
         inspectAction->setEnabled(valid);if(inspector)inspector->invalidate(valid?&objects[i]:nullptr);
         combineAction->setEnabled(viewport->selectedObjects.size()>1);
+        for(auto action:{unionAction,intersectionAction,differenceAction})action->setEnabled(viewport->selectedObjects.size()==2);
         duplicateAction->setEnabled(selected);separateShellsAction->setEnabled(valid);
         bool hasFaces=valid && !objects[i].selectedFaces.empty();remeshAction->setEnabled(hasFaces);smoothAction->setEnabled(hasFaces);eraseFacesAction->setEnabled(hasFaces);
         separateAction->setEnabled(hasFaces && objects[i].selectedFaces.size()<objects[i].mesh->triangle_pool().state().live_count);
@@ -536,6 +542,7 @@ public:
         updateProperties();viewport->update();
     }
     void remeshDialog();
+    void booleanDialog(meshmixer::recovered::BooleanOperation);
     void refreshInspection() {
         int index=viewport->selected;
         if(index<0 || index>=int(objects.size()) || viewport->selectedObjects.size()!=1) {inspector->invalidate(nullptr);return;}
@@ -702,3 +709,5 @@ protected:
 };
 
 #include "remesh_tool.hpp"
+
+#include "boolean_tool.hpp"

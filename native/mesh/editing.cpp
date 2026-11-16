@@ -114,12 +114,14 @@ std::unique_ptr<Mesh> combine_meshes(const std::vector<const Mesh *> &meshes) {
   }
   return result;
 }
-std::vector<FaceSelection> face_components(const Mesh &mesh) {
+std::vector<FaceSelection> face_components(const Mesh &mesh,
+                                           const FaceSelection &excluded) {
+  validate(mesh, excluded);
   const auto adjacent = face_adjacency(mesh);
   std::vector<bool> visited(mesh.triangle_pool().extent());
   std::vector<FaceSelection> result;
   for (unsigned seed = 0; seed < visited.size(); ++seed) {
-    if (visited[seed] ||
+    if (visited[seed] || excluded.count(seed) ||
         !live(mesh.triangle_pool().record(seed).reference_count))
       continue;
     FaceSelection component{seed};
@@ -127,7 +129,8 @@ std::vector<FaceSelection> face_components(const Mesh &mesh) {
     std::vector<unsigned> queue{seed};
     for (std::size_t index = 0; index < queue.size(); ++index)
       for (auto neighbor : adjacent[queue[index]])
-        if (neighbor != UINT_MAX && !visited[neighbor]) {
+        if (neighbor != UINT_MAX && !visited[neighbor] &&
+            !excluded.count(neighbor)) {
           visited[neighbor] = true;
           component.insert(neighbor);
           queue.push_back(neighbor);

@@ -5,6 +5,7 @@
 #include "format_workflow_test.hpp"
 #include "asset_workflow.hpp"
 #include "remesh_workflow_test.hpp"
+#include "boolean_workflow_test.hpp"
 #include "assembly_workflow_test.hpp"
 
 int runSmokeTest(QApplication& app, Window& window, const QString& input, const QString& directory) {
@@ -58,6 +59,7 @@ int runSmokeTest(QApplication& app, Window& window, const QString& input, const 
         exerciseAssembly(input, directory, require);
         exerciseMultiObject(input, directory, require);
         exerciseRemeshing(directory,require);
+        exerciseBooleans(directory,require);
         window.viewport->repaint();
         require(window.grab().save(directory + "/workspace.png"), "Screenshot failed");
         QFile receipt(directory + "/gui-smoke.json");
