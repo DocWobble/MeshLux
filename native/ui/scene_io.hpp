@@ -102,9 +102,20 @@ inline void write(const QString& path, const SceneState& scene) {
             {"mesh", encodeMesh(*object.mesh)}, {"selectedFaces", selection}, {"importNotices",notices}
         });
     }
+    QJsonArray selectedObjects;
+    auto selection=scene.selectedObjects;
+    if(selection.empty() && scene.selected>=0)selection.insert(scene.selected);
+    if(scene.selected < -1 || scene.selected >= int(scene.objects.size()) ||
+       ((scene.selected<0)!=selection.empty()) ||
+       (scene.selected>=0 && !selection.count(scene.selected)))
+        throw std::runtime_error("Invalid primary scene selection");
+    for(auto index:selection) {
+        if(index<0 || index>=int(scene.objects.size()))throw std::runtime_error("Invalid scene object selection");
+        selectedObjects.append(scene.objects[index].id.toString(QUuid::WithoutBraces));
+    }
     float camera[] = {scene.yaw, scene.pitch, scene.zoom, float(scene.pan.x()), float(scene.pan.y()), scene.frameCenter.x(), scene.frameCenter.y(), scene.frameCenter.z(), scene.frameExtent};
     QJsonObject root{{"format", "MeshLux"}, {"version", 1}, {"objects", objects},
-                     {"selected", scene.selected}, {"camera", values(camera, 9)},
+                     {"selected", scene.selected}, {"selectedObjects",selectedObjects}, {"camera", values(camera, 9)},
                      {"wireframe", scene.wire}, {"grid", scene.grid}, {"surfaceMode", scene.surfaceMode}};
     const auto bytes = QJsonDocument(root).toJson(QJsonDocument::Compact);
     if(bytes.size() > 512ll * 1024 * 1024)
@@ -163,6 +174,19 @@ inline SceneState read(const QString& path) {
     if (selected < -1 || selected >= double(scene.objects.size()) || std::floor(selected) != selected)
         throw std::runtime_error("Invalid project object selection");
     scene.selected = int(selected);
+    if(root.contains("selectedObjects")) {
+        if(!root["selectedObjects"].isArray())throw std::runtime_error("Invalid project object selection set");
+        for(const auto& value:root["selectedObjects"].toArray()) {
+            if(!value.isString())throw std::runtime_error("Invalid selected object identity");
+            QUuid id(value.toString());
+            auto found=std::find_if(scene.objects.begin(),scene.objects.end(),[&](const Object& object){return object.id==id;});
+            if(found==scene.objects.end() || !scene.selectedObjects.insert(int(found-scene.objects.begin())).second)
+                throw std::runtime_error("Missing or duplicate selected object identity");
+        }
+        if((scene.selected<0)!=scene.selectedObjects.empty() ||
+           (scene.selected>=0 && !scene.selectedObjects.count(scene.selected)))
+            throw std::runtime_error("Inconsistent project primary object selection");
+    } else if(scene.selected>=0)scene.selectedObjects.insert(scene.selected);
     float camera[9];
     floats(root["camera"], camera, 9);
     if (camera[2] < .05f || camera[2] > 50.f || std::abs(camera[1]) > 89 || camera[8] <= 0)
@@ -178,7 +202,11 @@ inline SceneState read(const QString& path) {
 }
 
 inline std::shared_ptr<Mesh> transformedMesh(const Object& object) {
-    auto output = decodeMesh(encodeMesh(*object.mesh));
+    values(object.transform.constData(),16);
+    bool invertible=false;
+    object.transform.inverted(&invertible);
+    if(!object.transform.isAffine() || !invertible)throw std::runtime_error("Invalid object transform");
+    std::shared_ptr<Mesh> output=meshmixer::recovered::copy_mesh(*object.mesh);
     const auto normalMatrix = object.transform.normalMatrix();
     for (unsigned i = 0; i < output->vertex_pool().extent(); ++i) {
         auto& vertex = output->vertex_pool().record(i);
@@ -187,7 +215,10 @@ inline std::shared_ptr<Mesh> transformedMesh(const Object& object) {
         for (int row = 0; row < 3; ++row)
             for (int column = 0; column < 3; ++column) normal[row] += normalMatrix(row, column) * vertex.normal[column];
         normal.normalize();
-        for (int k = 0; k < 3; ++k) { vertex.position[k] = position[k]; vertex.normal[k] = normal[k]; }
+        for (int k = 0; k < 3; ++k) {
+            if(!std::isfinite(position[k]) || !std::isfinite(normal[k]))throw std::runtime_error("Transform produced non-finite geometry");
+            vertex.position[k] = position[k]; vertex.normal[k] = normal[k];
+        }
     }
     if(object.transform.determinant() < 0) {
         for(unsigned i=0;i<output->triangle_pool().extent();++i) {

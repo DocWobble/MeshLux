@@ -197,3 +197,41 @@ These native actions currently commit immediately and support Undo. A whole-obje
 face selection leaves Separate disabled. Unwelded STL faces form individual shells,
 so use Weld exact vertices first when shared topology is intended. Original tool
 preview, naming, activation and shell-connectivity parity still require observation.
+
+## Geometry remeshing
+
+Select faces and use Select → Remesh. Set the target maximum edge length,
+iteration count and smoothing alpha, then Preview and accept or cancel. Borders,
+selection boundaries and feature curves are fixed. The worker supports cancellation.
+Accepted geometry and the resulting face selection support Undo/Redo and project
+save/reopen. Fixed edges can exceed the requested target length.
+
+The kernel follows the split/collapse/flip/smooth sequence in *Adaptive Mesh
+Booleans*, with nearest-source-surface reprojection. It requires consistently
+oriented manifold triangles and rejects invalid inputs or failed topology checks.
+Triangle budgets and finite iteration counts can limit refinement. Global
+self-intersection prevention and original Remesh interaction parity remain pending.
+
+```sh
+./build/meshmixer-core remesh input.obj output.stl 1.5 3
+```
+
+The CLI remeshes all faces of each imported object, preserves named objects in OBJ
+output, and combines them into one standard STL section. It uses smoothing alpha
+of `0.01 * target_length²`. The kernel's default triangle budget is one million.
+
+Multi-object selection uses Shift-click in the viewport or Ctrl/Shift selection
+in the object browser. Edit → Combine bakes selected objects' transforms into one
+editable mesh. Export writes all selected objects, preserving OBJ object names.
+Combine, duplication and deletion support multi-object history and saved selection.
+The first selected browser row supplies the combined identity. Original Combine
+activation and naming parity remain pending.
+
+Independent remesh inspection can be run with optional development dependencies.
+
+```sh
+uv run --with trimesh==4.5.3 --with rtree==1.3.0 --with numpy==2.1.3 --with scipy==1.14.1 python tools/verify_remesh_output.py source.obj remeshed.stl receipt.json
+```
+
+The script checks topology and reports sampled bidirectional surface distances.
+Original-application workflow comparison remains necessary for tool equivalence.

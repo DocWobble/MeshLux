@@ -29,7 +29,7 @@ against the original application's complete project workflow have yet to be reco
 | 1. Workspace | Qt viewport, orbit/pan/zoom/frame, OBJ/binary/ASCII STL import, object picking/list, visibility, rename, native sphere, object transforms | Reference interaction parity, standard viewpoints and complete spatial assembly |
 | 2. Diagnose | Region-associated Inspector findings, components, boundaries, nonmanifold edges/bowties, degenerate/nonfinite/duplicate faces, isolated vertices and transformed metrics | Original Inspector behavior, thin regions, self-intersections and realistic imperfect scan coverage |
 | 3. Local editing | Face painting/subtraction, edge-connected selection, grow/shrink/invert, region smoothing preview/cancel, face erasure and geometry undo/redo | Original selection/tool parity, brush selection, sculpting, further local operations and realistic project coverage |
-| 4. Restructure | Multiple objects, duplication, face/shell separation, object deletion/insertion, translation/rotation/uniform scale with preview and cancel | Reference separation/duplication parity, align/join/combine, CSG, cuts, offsets, extrusions, bridging, integrated remeshing |
+| 4. Restructure | Multiple objects, duplication, face/shell separation, multi-selection/Combine, constrained region remeshing, object deletion/insertion, translation/rotation/uniform scale with preview and cancel | Reference separation/duplication parity, align/join, CSG, cuts, offsets, extrusions, bridging, original remeshing parity |
 | 5. Sculpt | View navigation during object management | Brushes, proportional changes, transition refinement and mode/selection integrity |
 | 6. Fabricate | Planar opening repair with preview/cancel and geometry history, transformed dimensions/signed volume, exported repair independently inspected with ADMesh | General repair, wall thickness, hollowing, escape holes, supports, printing environment and realistic production files |
 | 7. State | Object/geometry undo/redo, Transform/Smooth/planar-fill cancellation and navigable previews, atomic MeshLux save/reopen preserving object/view state | Persistent history, legacy project compatibility and substantial accumulated-state recovery |
@@ -115,3 +115,39 @@ Native splitting currently commits immediately, retains the original identity fo
 the remainder/first shell, and clears face selections. Naming and activation rules,
 preview behavior and edge-versus-vertex shell semantics require original comparison.
 The complete functional anchor and independent examinations remain pending.
+
+## Geometry priority and current remeshing evidence
+
+The owner clarified that the existing UI is sufficient for now. Implementation
+priority is functioning geometry, with basic CSG followed by Make Solid. The
+published algorithms guide implementation. Native regression tests and selected
+original-code tests establish limited results, while the complete original/rebuilt
+functional project and all six independent examinations remain pending.
+
+The native remesher now performs local split, collapse, flip and projected
+inverse-area smoothing. A three-iteration run on the repaired bunny at target
+maximum edge length 1.5 and smoothing alpha 0.0225 performed 551 splits, 320
+collapses, 359 flips and 16,369 vertex moves. It produced 11,558 triangles.
+ADMesh 0.98.5 reported one connected part, zero disconnected or degenerate facets,
+zero backward edges and no reversed facets or corrected normals. Reported volume
+was 27,582.427734 cubic coordinate units, compared with 27,584.535156 before
+remeshing. The local output is `analysis/samples/bunny-remeshed.stl`.
+
+Tests cover planar area and surface preservation, unselected faces, topology,
+flip-to-shorter, invalid parameters, cancellation after work begins, triangle
+budgets, preview/cancel, accept, geometry undo/redo and project persistence.
+Native Combine exports also preserve selected world-space facets byte-for-byte
+and can feed Separate Shells. Multi-selection persists by object identity and
+legacy projects retain their primary selection.
+
+The live original process and UDP listener were observed again, and another
+read-only ListObjects request timed out. Original interaction parity remains
+unestablished. The original error popup was left open.
+
+An independent Trimesh 4.5.3 check loaded and welded only exact duplicate
+coordinates, without mesh repair. It reported watertight geometry, consistent
+winding and Euler characteristic 2 before and after remeshing. Maximum sampled
+source-to-result distance was 0.197712, and result-to-source distance was 0.147338
+in model coordinate units, using vertices and triangle centroids. These sampled
+distances do not bound the continuous Hausdorff distance. The reproducible consumer
+script is `tools/verify_remesh_output.py`; pinned dependencies are development tools.

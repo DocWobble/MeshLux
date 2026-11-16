@@ -52,6 +52,9 @@ hierarchies. [Author-hosted document](https://www.geometrictools.com/Documentati
 
 ## MeshLux implementation order — engineering decisions
 
+The owner prioritizes functioning geometry over further UI work. Complete basic
+CSG first, then prioritize Make Solid above the remaining tools.
+
 1. Keep the working Qt scaffold and connect future operations through document
    commands with preview, cancel, commit and undo; run expensive geometry off the UI thread.
 2. Build validated remove/split/collapse/flip and weld operations on the mutable
@@ -73,3 +76,25 @@ The three downloaded PDFs remain local under `reference/papers/`; their source U
 byte sizes and SHA-256 values are in `reference/papers/manifest.json`. Only that
 manifest and this reference sheet belong in Git; paper files and proprietary
 analysis evidence are excluded. No Boolean implementation was added by this research.
+
+## Native remeshing implementation
+
+`native/mesh/remesh.cpp` implements the section 3.1 pass order with midpoint splits,
+short-edge/acute-opposite-angle collapse candidates, flip-to-shorter, mixed-area
+inverse weighting and source-surface reprojection. The collapse threshold is
+`0.4 * maximum_edge_length`. A static triangle BVH accelerates nearest-point
+projection. Local edge/face adjacency is updated after each topology operation.
+Link-condition, duplicate-face and orientation checks guard local changes.
+
+Current engineering choices fix mesh borders, region boundaries and edges whose
+dihedral exceeds 45 degrees by default. Relaxation weight is capped at 0.5 with
+backtracking on face inversion. Projection uses the selected source triangles.
+These choices limit the current kernel and require comparison with the installed
+application. Input/output manifold checks and component/boundary counts are
+validated before a result is committed. Self-intersections remain outside those
+checks. The kernel supports cancellation and a triangle budget.
+
+This implements a geometric dependency of adaptive Booleans. Intersection-strip
+classification, adaptive zippering, Boolean composition and Make Solid remain
+unfinished. The presence of a functioning remesher does not establish CSG or
+Make Solid acceptance.

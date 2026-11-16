@@ -1,7 +1,9 @@
 #include "editing.hpp"
 #include "mesh_io.hpp"
+#include "remesh.hpp"
 #include "stl.hpp"
 #include <cerrno>
+#include <climits>
 #include <cstring>
 #include <filesystem>
 #include <fstream>
@@ -55,7 +57,68 @@ void write_atomic(const std::string &path, const std::string &data) {
   }
 }
 
+int remesh_main(int argc, char **argv) {
+  if (argc != 5 && argc != 6)
+    throw std::invalid_argument(
+        "usage: meshmixer-core remesh INPUT OUTPUT MAX_EDGE [ITERATIONS]");
+  RemeshOptions options;
+  std::size_t consumed = 0;
+  options.maximum_edge_length = std::stod(argv[4], &consumed);
+  if (consumed != std::strlen(argv[4]))
+    throw std::invalid_argument("Invalid maximum edge length");
+  options.smoothing_alpha =
+      .01 * options.maximum_edge_length * options.maximum_edge_length;
+  if (argc == 6) {
+    auto value = std::stoul(argv[5], &consumed);
+    if (consumed != std::strlen(argv[5]) || value > 100)
+      throw std::invalid_argument("Invalid iteration count");
+    options.iterations = unsigned(value);
+  }
+  auto imported = read_mesh_file(argv[2]);
+  if (imported.empty())
+    throw std::invalid_argument("Input has no mesh objects");
+  std::vector<NamedMeshView> named;
+  std::vector<const Mesh *> views;
+  std::vector<std::unique_ptr<Mesh>> meshes;
+  for (auto &object : imported) {
+    FaceSelection region;
+    for (unsigned id = 0; id < object.mesh->triangle_pool().extent(); ++id) {
+      auto count = object.mesh->triangle_pool().record(id).reference_count;
+      if (count > 0 && count != INT_MAX)
+        region.insert(id);
+    }
+    auto result = remesh_region(*object.mesh, region, options);
+    std::cout << object.name << ": " << result.splits << " splits, "
+              << result.collapses << " collapses, " << result.flips
+              << " flips, " << result.moved << " vertex moves\n";
+    meshes.push_back(std::move(result.mesh));
+    views.push_back(meshes.back().get());
+    named.push_back({object.name, meshes.back().get()});
+  }
+  std::ostringstream output(std::ios::binary);
+  auto extension = std::filesystem::path(argv[3]).extension().string();
+  for (auto &c : extension)
+    c = char(std::tolower(static_cast<unsigned char>(c)));
+  if (extension == ".obj")
+    write_obj(output, named);
+  else if (extension == ".stl") {
+    auto combined = combine_meshes(views);
+    write_binary_stl(output, {combined.get()});
+  } else
+    throw std::invalid_argument("Output extension must be OBJ or STL");
+  write_atomic(argv[3], output.str());
+  return 0;
+}
+
 int main(int argc, char **argv) {
+  if (argc > 1 && std::string(argv[1]) == "remesh") {
+    try {
+      return remesh_main(argc, argv);
+    } catch (const std::exception &error) {
+      std::cerr << error.what() << '\n';
+      return 1;
+    }
+  }
   bool legacy = argc == 5 && std::string(argv[1]) == "convert-stl" &&
                 std::string(argv[4]) == "--no-weld";
   bool generic =

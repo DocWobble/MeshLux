@@ -24,6 +24,7 @@ struct Object {
 struct SceneState {
     std::vector<Object> objects;
     int selected = -1;
+    std::set<int> selectedObjects;
     float yaw = -28;
     float pitch = 22;
     float zoom = 1;

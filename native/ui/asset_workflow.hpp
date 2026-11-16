@@ -213,6 +213,51 @@ inline int runAssetWorkflow(QApplication &app, const QString &input,
                 separation.objects[1].id == copyIdentity &&
                 separation.objects[2].id == capIdentity,
             "Separated asset project lost identities or visibility");
+      Window assembly;
+      check(assembly.openProject(directory + "/edited.meshlux", false),
+            "Assembly source could not reopen");
+      assembly.selectObjects({0, 1}, 0);
+      check(assembly.saveProject(directory + "/assembly-selected.meshlux",
+                                 false) &&
+                assembly.save(directory + "/assembly-selected.stl"),
+            "Selected assembly could not save or export");
+      assembly.combineAction->trigger();
+      check(assembly.objects.size() == 1 &&
+                assembly.objects[0].id == identity &&
+                assembly.objects[0].mesh->triangle_pool().state().live_count ==
+                    edited->triangle_pool().state().live_count +
+                        other->triangle_pool().state().live_count,
+            "Asset combine lost mesh geometry or destination identity");
+      assembly.refreshInspection();
+      check(assembly.inspector->report.components == 2 &&
+                assembly.inspector->report.boundary_count == 0,
+            "Combined asset shell topology differs");
+      auto combinedFaces =
+          assembly.objects[0].mesh->triangle_pool().state().live_count;
+      check(assembly.save(directory + "/combined-assembly.stl") &&
+                assembly.save(directory + "/combined-assembly.obj") &&
+                assembly.saveProject(directory + "/combined-assembly.meshlux",
+                                     false),
+            "Combined asset export or persistence failed");
+      QFile selectedExport(directory + "/assembly-selected.stl"),
+          combinedExport(directory + "/combined-assembly.stl");
+      selectedExport.open(QIODevice::ReadOnly);
+      combinedExport.open(QIODevice::ReadOnly);
+      check(selectedExport.readAll() == combinedExport.readAll(),
+            "Asset combine changed world-space facets");
+      assembly.separateShellsAction->trigger();
+      check(assembly.objects.size() == 2,
+            "Combined asset could not separate into editable shells");
+      assembly.undoAction->trigger();
+      check(assembly.objects.size() == 1,
+            "Combined asset shell-separation undo failed");
+      assembly.undoAction->trigger();
+      check(assembly.objects.size() == 2 &&
+                assembly.viewport->selectedObjects == std::set<int>{0, 1} &&
+                assembly.objects[1].transform == otherTransform,
+            "Asset combine undo lost placement or multi-selection");
+      assembly.redoAction->trigger();
+      check(assembly.objects.size() == 1, "Asset combine redo failed");
       window.refreshInspection();
       window.viewport->home();
       window.viewport->repaint();
@@ -238,6 +283,9 @@ inline int runAssetWorkflow(QApplication &app, const QString &input,
           {"project_reopen_equal", true},
           {"earlier_version_revisited", true},
           {"duplicate_and_cap_separation", true},
+          {"combined_assembly_faces", int(combinedFaces)},
+          {"combined_assembly_shells", 2},
+          {"combined_export_facets_equal", true},
           {"separated_cap_faces", int(cap.size())},
           {"scope", "Native asset workflow. Original Meshmixer workflow "
                     "comparison and complete acceptance remain pending."}};

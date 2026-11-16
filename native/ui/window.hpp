@@ -10,6 +10,7 @@ public:
     QString projectPath;
     bool dirty = false;
     QAction *redoAction, *transformAction, *saveProjectAction;
+    QAction *combineAction, *remeshAction;
     QAction *duplicateAction, *separateAction, *separateShellsAction;
     QAction *surfaceAction, *smoothAction, *eraseFacesAction, *weldAction;
     QAction *allFacesAction, *clearFacesAction, *growFacesAction, *shrinkFacesAction, *invertFacesAction;
@@ -45,9 +46,10 @@ public:
         },QKeySequence::Redo);
         redoAction->setShortcuts({QKeySequence("Ctrl+Shift+Z"),QKeySequence("Ctrl+Y")});
         transformAction=edit->addAction("Transform…",this,[this]{transformDialog();},QKeySequence("T"));
+        combineAction=edit->addAction("Combine",this,[this]{combineObjects();});
         duplicateAction=edit->addAction("Duplicate",this,[this]{duplicateObject();});
         separateShellsAction=edit->addAction("Separate shells",this,[this]{separateShells();});
-        deleteAction=edit->addAction("Delete object",this,[this]{int i=viewport->selected;if(i>=0){checkpoint();objects.erase(objects.begin()+i);refresh(objects.empty()?-1:std::min(i,int(objects.size())-1));}},QKeySequence::Delete);
+        deleteAction=edit->addAction("Delete objects",this,[this]{deleteObjects();},QKeySequence::Delete);
         weldAction=edit->addAction("Weld exact vertices",this,[this]{
             int index=viewport->selected;
             if(index<0) return;
@@ -88,6 +90,7 @@ public:
         });
         selection->addSeparator();
         separateAction=selection->addAction("Separate",this,[this]{separateFaces();},QKeySequence("Y"));
+        remeshAction=selection->addAction("Remesh…",this,[this]{remeshDialog();});
         smoothAction=selection->addAction("Smooth region…",this,[this]{smoothDialog();});
         eraseFacesAction=selection->addAction("Erase selected faces",this,[this]{
             int index=viewport->selected;if(index<0 || objects[index].selectedFaces.empty()) return;
@@ -125,7 +128,7 @@ public:
         }
         railLayout->addStretch();auto exportButton=railButton("↧","Export",true);connect(exportButton,&QPushButton::clicked,exportAction,&QAction::trigger);row->addWidget(rail);
         auto workspace=new QWidget;auto center=new QVBoxLayout(workspace);center->setContentsMargins(0,0,0,0);center->setSpacing(0);auto toolbar=new QToolBar;toolbar->setMovable(false);toolbar->setToolButtonStyle(Qt::ToolButtonTextOnly);toolbar->addAction(open);sphereAction=toolbar->addAction("Insert sphere",this,[this]{insertSphere();});toolbar->addSeparator();toolbar->addAction(surfaceAction);toolbar->addAction(smoothAction);toolbar->addAction(transformAction);toolbar->addAction(frameAction);toolbar->addAction(wireAction);toolbar->addAction(gridAction);center->addWidget(toolbar);
-        viewport=new Viewport;viewport->objects=&objects;viewport->picked=[this](int i){select(i);};
+        viewport=new Viewport;viewport->objects=&objects;viewport->picked=[this](int i,bool extend){pickObject(i,extend);};
         viewport->cancelPreview=[this]{if(activeToolDialog)activeToolDialog->reject();};viewport->strokeStarted=[this]{strokeBefore=state();};
         viewport->facePicked=[this](int index,unsigned face,bool subtract,bool connected){
             if(index<0 || index>=int(objects.size())) return;
@@ -144,7 +147,9 @@ public:
         center->addWidget(viewport,1);row->addWidget(workspace,1);
         auto side=new QWidget;side->setObjectName("sidebar");side->setFixedWidth(248);auto sideLayout=new QVBoxLayout(side);sideLayout->setContentsMargins(16,20,16,16);sideLayout->setSpacing(12);auto title=new QLabel("OBJECT BROWSER");title->setStyleSheet("font-weight:600; letter-spacing:1px;");sideLayout->addWidget(title);
         list=new QListWidget;list->setObjectName("objectList");list->setEditTriggers(QAbstractItemView::DoubleClicked|QAbstractItemView::EditKeyPressed);sideLayout->addWidget(list,1);
-        connect(list,&QListWidget::currentRowChanged,this,[this](int i){viewport->selected=i;updateProperties();viewport->update();});
+        list->setSelectionMode(QAbstractItemView::ExtendedSelection);
+        connect(list,&QListWidget::itemSelectionChanged,this,[this]{browserSelectionChanged();});
+        connect(list,&QListWidget::currentRowChanged,this,[this](int){browserSelectionChanged();});
         connect(list,&QListWidget::itemChanged,this,[this](QListWidgetItem* item){int i=list->row(item);if(i<0 || i>=int(objects.size()))return;checkpoint();objects[i].name=item->text();objects[i].visible=item->checkState()==Qt::Checked;updateProperties();viewport->update();});
         auto remove=new QPushButton("Delete object");connect(remove,&QPushButton::clicked,deleteAction,&QAction::trigger);sideLayout->addWidget(remove);sideLayout->addSpacing(14);auto label=new QLabel("OBJECT DETAILS");label->setStyleSheet("font-weight:600; letter-spacing:1px;");sideLayout->addWidget(label);properties=new QLabel;properties->setTextFormat(Qt::PlainText);properties->setWordWrap(true);properties->setMinimumHeight(144);properties->setAlignment(Qt::AlignTop);sideLayout->addWidget(properties);auto note=new QLabel;importNotice=note;note->setTextFormat(Qt::PlainText);note->setStyleSheet("color:#8a949c; font-size:11px;");note->setWordWrap(true);sideLayout->addWidget(note);row->addWidget(side);
         counts=new QLabel;statusBar()->addWidget(counts,1);statusBar()->addPermanentWidget(new QLabel("LINUX / NATIVE"));
@@ -157,7 +162,7 @@ public:
     }
     SceneState state() const {
         SceneState result;
-        result.objects = objects; result.selected = viewport->selected;
+        result.objects = objects; result.selected = viewport->selected; result.selectedObjects=viewport->selectedObjects;
         result.surfaceMode=viewport->surfaceMode;
         result.yaw = viewport->yaw; result.pitch = viewport->pitch; result.zoom = viewport->zoom;
         result.frameCenter=viewport->frameCenter; result.frameExtent=viewport->frameExtent;
@@ -172,6 +177,7 @@ public:
         viewport->frameCenter=scene.frameCenter; viewport->frameExtent=scene.frameExtent;
         wireAction->setChecked(scene.wire); gridAction->setChecked(scene.grid);
         refresh(scene.selected);
+        selectObjects(scene.selectedObjects.empty() && scene.selected>=0 ? std::set<int>{scene.selected} : scene.selectedObjects,scene.selected);
     }
     void markDirty() {
         dirty = true;
@@ -183,19 +189,66 @@ public:
         if(history.size()>32) history.erase(history.begin());
         markDirty();
     }
-    void select(int i){QSignalBlocker block(list);list->setCurrentRow(i);viewport->selected=i;updateProperties();viewport->update();}
+    void selectObjects(const std::set<int>& selection,int primary) {
+      QSignalBlocker block(list);
+      std::set<int> valid;
+      for (auto index : selection)
+        if (index >= 0 && index < int(objects.size()))
+          valid.insert(index);
+      if (!valid.count(primary))
+        primary = valid.empty() ? -1 : *valid.begin();
+      list->clearSelection();
+      list->setCurrentRow(primary, QItemSelectionModel::NoUpdate);
+      for (auto index : valid)
+        list->item(index)->setSelected(true);
+      viewport->selectedObjects = std::move(valid);
+      viewport->selected = primary;
+      updateProperties();
+      viewport->update();
+    }
+    void select(int index) {
+      selectObjects(index >= 0 ? std::set<int>{index} : std::set<int>{}, index);
+    }
+    void pickObject(int index, bool extend) {
+      if (!extend) {
+        select(index);
+        return;
+      }
+      auto selection = viewport->selectedObjects;
+      if (index >= 0) {
+        if (selection.count(index))
+          selection.erase(index);
+        else
+          selection.insert(index);
+      }
+      selectObjects(selection,
+                    selection.count(index) ? index : viewport->selected);
+    }
+    void browserSelectionChanged() {
+      std::set<int> selection;
+      for (auto item : list->selectedItems())
+        selection.insert(list->row(item));
+      int primary = list->currentRow();
+      if (!selection.count(primary))
+        primary = selection.empty() ? -1 : *selection.begin();
+      viewport->selectedObjects = std::move(selection);
+      viewport->selected = primary;
+      updateProperties();
+      viewport->update();
+    }
     void refresh(int selected){QSignalBlocker block(list);list->clear();for(auto& object:objects){auto item=new QListWidgetItem(object.name,list);item->setFlags(item->flags()|Qt::ItemIsUserCheckable|Qt::ItemIsEditable);item->setCheckState(object.visible?Qt::Checked:Qt::Unchecked);}select(selected);}
-    void updateProperties(){int i=viewport->selected;bool valid=i>=0 && i<int(objects.size());exportAction->setEnabled(valid);deleteAction->setEnabled(valid);undoAction->setEnabled(!history.empty());redoAction->setEnabled(!future.empty());transformAction->setEnabled(valid);weldAction->setEnabled(valid);
+    void updateProperties(){int i=viewport->selected;bool selected=i>=0 && i<int(objects.size());bool valid=selected && viewport->selectedObjects.size()==1;exportAction->setEnabled(selected);deleteAction->setEnabled(selected);undoAction->setEnabled(!history.empty());redoAction->setEnabled(!future.empty());transformAction->setEnabled(valid);weldAction->setEnabled(valid);
         if(importNotice)importNotice->setText(valid?objects[i].importNotices.join("\n"):QString());
         inspectAction->setEnabled(valid);if(inspector)inspector->invalidate(valid?&objects[i]:nullptr);
-        duplicateAction->setEnabled(valid);separateShellsAction->setEnabled(valid);
-        bool hasFaces=valid && !objects[i].selectedFaces.empty();smoothAction->setEnabled(hasFaces);eraseFacesAction->setEnabled(hasFaces);
+        combineAction->setEnabled(viewport->selectedObjects.size()>1);
+        duplicateAction->setEnabled(selected);separateShellsAction->setEnabled(valid);
+        bool hasFaces=valid && !objects[i].selectedFaces.empty();remeshAction->setEnabled(hasFaces);smoothAction->setEnabled(hasFaces);eraseFacesAction->setEnabled(hasFaces);
         separateAction->setEnabled(hasFaces && objects[i].selectedFaces.size()<objects[i].mesh->triangle_pool().state().live_count);
         bool deleteFaces=hasFaces && viewport->surfaceMode;
         eraseFacesAction->setShortcut(deleteFaces ? QKeySequence(QKeySequence::Delete) : QKeySequence());
         deleteAction->setShortcut(deleteFaces ? QKeySequence() : QKeySequence(QKeySequence::Delete));
         for(auto action:{allFacesAction,clearFacesAction,growFacesAction,shrinkFacesAction,invertFacesAction})action->setEnabled(valid);
-        unsigned vertices=0,triangles=0;for(auto& object:objects){vertices+=object.mesh->vertex_pool().state().live_count;triangles+=object.mesh->triangle_pool().state().live_count;}counts->setText(QString("  %1 objects   |   %2 vertices   |   %3 triangles").arg(objects.size()).arg(vertices).arg(triangles));if(!valid){properties->setText("Select an object to inspect it.\n\nClick the model or choose an entry above.");return;}auto& m=*objects[i].mesh;properties->setText(QString("%1\n\n%2 vertices\n%3 triangles\n%4 boundary edges\n%5 nonmanifold edges").arg(objects[i].name).arg(m.vertex_pool().state().live_count).arg(m.triangle_pool().state().live_count).arg(m.boundary_edge_ids().size()).arg(m.nonmanifold_edges().size())+QString("\n%1 selected faces").arg(objects[i].selectedFaces.size()));}
+        unsigned vertices=0,triangles=0;for(auto& object:objects){vertices+=object.mesh->vertex_pool().state().live_count;triangles+=object.mesh->triangle_pool().state().live_count;}counts->setText(QString("  %1 objects   |   %2 vertices   |   %3 triangles").arg(objects.size()).arg(vertices).arg(triangles));if(!valid){properties->setText(selected?QString("%1 selected objects").arg(viewport->selectedObjects.size()):"Select an object to inspect it.\n\nClick the model or choose an entry above.");return;}auto& m=*objects[i].mesh;properties->setText(QString("%1\n\n%2 vertices\n%3 triangles\n%4 boundary edges\n%5 nonmanifold edges").arg(objects[i].name).arg(m.vertex_pool().state().live_count).arg(m.triangle_pool().state().live_count).arg(m.boundary_edge_ids().size()).arg(m.nonmanifold_edges().size())+QString("\n%1 selected faces").arg(objects[i].selectedFaces.size()));}
     bool load(const QString& path,bool report=true) {
         if(activeToolDialog)return false;
         if(path.endsWith(".meshlux",Qt::CaseInsensitive)) {
@@ -225,27 +278,48 @@ public:
     }
     bool save(const QString& path,bool asciiStl=false) {
         int selected=viewport->selected;
-        if(selected<0) return false;
+        if(selected<0 || viewport->selectedObjects.empty()) return false;
         try {
-            auto transformed=scene_io::transformedMesh(objects[selected]);
-            std::ostringstream buffer(std::ios::binary);
-            if(QFileInfo(path).suffix().compare("obj",Qt::CaseInsensitive)==0)
-                meshmixer::recovered::write_obj(buffer,{{objects[selected].name.toStdString(),transformed.get()}});
-            else if(asciiStl)meshmixer::recovered::write_ascii_stl(buffer,{{objects[selected].name.toStdString(),transformed.get()}});
-            else meshmixer::recovered::write_binary_stl(buffer,{transformed.get()});
-            const auto bytes=buffer.str();
-            QSaveFile output(path);
-            return output.open(QIODevice::WriteOnly) &&
-                   output.write(bytes.data(),qint64(bytes.size()))==qint64(bytes.size()) && output.commit();
-        } catch(const std::exception& error) {
-            statusBar()->showMessage(error.what());
-            return false;
+          std::vector<std::shared_ptr<Mesh>> transformed;
+          std::vector<meshmixer::recovered::NamedMeshView> named;
+          std::vector<const Mesh *> meshes;
+          for (auto index : viewport->selectedObjects) {
+            transformed.push_back(scene_io::transformedMesh(objects[index]));
+            meshes.push_back(transformed.back().get());
+            named.push_back(
+                {objects[index].name.toStdString(), transformed.back().get()});
+          }
+          std::ostringstream buffer(std::ios::binary);
+          if (QFileInfo(path).suffix().compare("obj", Qt::CaseInsensitive) == 0)
+            meshmixer::recovered::write_obj(buffer, named);
+          else {
+            std::unique_ptr<Mesh> combined;
+            const Mesh *exported = meshes.front();
+            if (meshes.size() > 1) {
+              combined = meshmixer::recovered::combine_meshes(meshes);
+              exported = combined.get();
+            }
+            if (asciiStl)
+              meshmixer::recovered::write_ascii_stl(
+                  buffer, {{objects[selected].name.toStdString(), exported}});
+            else
+              meshmixer::recovered::write_binary_stl(buffer, {exported});
+          }
+          const auto bytes = buffer.str();
+          QSaveFile output(path);
+          return output.open(QIODevice::WriteOnly) &&
+                 output.write(bytes.data(), qint64(bytes.size())) ==
+                     qint64(bytes.size()) &&
+                 output.commit();
+        } catch (const std::exception &error) {
+          statusBar()->showMessage(error.what());
+          return false;
         }
     }
 
     void exportDialog() {
         if(viewport->selected<0)return;
-        QFileDialog dialog(this,"Export selected object",objects[viewport->selected].name+".stl");
+        QFileDialog dialog(this,"Export selected objects",objects[viewport->selected].name+".stl");
         dialog.setAcceptMode(QFileDialog::AcceptSave);
         dialog.setNameFilters({"Binary STL (*.stl)","ASCII STL (*.stl)","Wavefront OBJ (*.obj)"});
         dialog.setDefaultSuffix("stl");
@@ -257,18 +331,78 @@ public:
         if(!save(path,dialog.selectedNameFilter().startsWith("ASCII")))QMessageBox::warning(this,"Export failed","Could not write the selected mesh.");
         else statusBar()->showMessage("Exported "+QFileInfo(path).fileName(),5000);
     }
-    void duplicateObject() {
-      int index = viewport->selected;
-      if (activeToolDialog || index < 0)
+    void deleteObjects() {
+      if (activeToolDialog || viewport->selectedObjects.empty())
         return;
-      auto copy = objects[index];
-      copy.id = QUuid::createUuid();
-      copy.name += " (copy)";
+      auto selection = viewport->selectedObjects;
       auto next = objects;
-      next.insert(next.begin() + index + 1, std::move(copy));
+      for (auto index = selection.rbegin(); index != selection.rend(); ++index)
+        next.erase(next.begin() + *index);
+      int nextSelected =
+          next.empty() ? -1
+                       : std::min(*selection.begin(), int(next.size()) - 1);
       checkpoint();
       objects = std::move(next);
-      refresh(index + 1);
+      refresh(nextSelected);
+    }
+    void duplicateObject() {
+      if (activeToolDialog || viewport->selectedObjects.empty())
+        return;
+      std::vector<Object> next;
+      std::set<int> copies;
+      int primary = -1;
+      for (int index = 0; index < int(objects.size()); ++index) {
+        next.push_back(objects[index]);
+        if (viewport->selectedObjects.count(index)) {
+          auto copy = objects[index];
+          copy.id = QUuid::createUuid();
+          copy.name += " (copy)";
+          int copied = int(next.size());
+          copies.insert(copied);
+          if (index == viewport->selected)
+            primary = copied;
+          next.push_back(std::move(copy));
+        }
+      }
+      checkpoint();
+      objects = std::move(next);
+      refresh(primary);
+      selectObjects(copies, primary);
+    }
+    void combineObjects() {
+      if (activeToolDialog || viewport->selectedObjects.size() < 2)
+        return;
+      try {
+        const auto selection = viewport->selectedObjects;
+        std::vector<std::shared_ptr<Mesh>> transformed;
+        std::vector<const Mesh *> meshes;
+        auto combined = objects[*selection.begin()];
+        combined.transform.setToIdentity();
+        combined.selectedFaces.clear();
+        combined.visible = false;
+        combined.importNotices.clear();
+        for (auto index : selection) {
+          const auto &object = objects[index];
+          transformed.push_back(scene_io::transformedMesh(object));
+          meshes.push_back(transformed.back().get());
+          combined.visible = combined.visible || object.visible;
+          for (const auto &notice : object.importNotices)
+            if (!combined.importNotices.contains(notice))
+              combined.importNotices.append(notice);
+        }
+        combined.mesh = meshmixer::recovered::combine_meshes(meshes);
+        auto next = objects;
+        for (auto index = selection.rbegin(); index != selection.rend();
+             ++index)
+          next.erase(next.begin() + *index);
+        int destination = *selection.begin();
+        next.insert(next.begin() + destination, std::move(combined));
+        checkpoint();
+        objects = std::move(next);
+        refresh(destination);
+      } catch (const std::exception &error) {
+        QMessageBox::warning(this, "Combine failed", error.what());
+      }
     }
     void applyPartition(
         const std::vector<meshmixer::recovered::FaceSelection> &parts) {
@@ -401,9 +535,10 @@ public:
         if(changed) {checkpoint();objects[index].mesh=edited;}
         updateProperties();viewport->update();
     }
+    void remeshDialog();
     void refreshInspection() {
         int index=viewport->selected;
-        if(index<0 || index>=int(objects.size())) {inspector->invalidate(nullptr);return;}
+        if(index<0 || index>=int(objects.size()) || viewport->selectedObjects.size()!=1) {inspector->invalidate(nullptr);return;}
         try {
             meshmixer::recovered::InspectionTransform matrix;
             for(unsigned i=0;i<16;++i) matrix[i]=objects[index].transform.constData()[i];
@@ -565,3 +700,5 @@ protected:
     void dragEnterEvent(QDragEnterEvent* e)override{if(activeToolDialog)return;if(e->mimeData()->hasUrls())e->acceptProposedAction();}
     void dropEvent(QDropEvent* e)override{if(activeToolDialog)return;for(auto url:e->mimeData()->urls())if(url.isLocalFile())load(url.toLocalFile());e->acceptProposedAction();}
 };
+
+#include "remesh_tool.hpp"
