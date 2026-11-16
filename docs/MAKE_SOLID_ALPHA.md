@@ -1,4 +1,8 @@
-# Make Solid: initial functional implementation
+# Experimental solidification proxy
+
+**This implementation does not recreate Meshmixer's actual Make Solid mathematics.**
+Its winding field and Manifold extraction are an experimental substitution. See
+[direct mathematical recovery](MAKE_SOLID_RECOVERY.md) for the corrected work.
 
 MeshLux's full goal remains native reconstruction of Meshmixer's functionality.
 This implementation supports an initial Accurate-mode workflow; it does not

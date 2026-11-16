@@ -150,7 +150,7 @@ std::unique_ptr<Mesh> make_solid(const Mesh &source,
               " boundaries " + std::to_string(after.boundary_count) +
               " degenerate " + std::to_string(after.degenerate_faces) +
               " winding " + std::to_string(after.winding_edges) +
-              " nonmanifold " + std::to_string(after.nonmanifold_vertices);
+              " nonmanifold " + std::to_string(after.nonmanifold_vertices) + " isolated " + std::to_string(after.isolated_vertices) + " duplicate " + std::to_string(after.duplicate_faces) + " nonmanifold edges " + std::to_string(after.nonmanifold_edges);
   }
   throw std::runtime_error(failure +
                            "; increase Solid Accuracy or Mesh Density");
