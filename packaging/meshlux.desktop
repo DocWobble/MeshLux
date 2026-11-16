@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=MeshLux Alpha
+Comment=Native Linux Meshmixer reconstruction
+Exec=meshmixer-linux %F
+Icon=applications-graphics
+Terminal=false
+Categories=Graphics;3DGraphics;
+MimeType=application/x-meshlux-project;model/stl;model/obj;
+StartupNotify=true

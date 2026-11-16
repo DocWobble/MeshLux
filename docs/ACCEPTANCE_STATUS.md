@@ -151,3 +151,14 @@ source-to-result distance was 0.197712, and result-to-source distance was 0.1473
 in model coordinate units, using vertices and triangle centroids. These sampled
 distances do not bound the continuous Hausdorff distance. The reproducible consumer
 script is `tools/verify_remesh_output.py`; pinned dependencies are development tools.
+
+## Active alpha geometry update
+
+Closed-mesh CSG now uses a pinned native C++ Manifold backend with input/output
+validation and independent convex-volume export checks. The reconstructed adaptive
+sharp-feature failure remains unresolved. An initial Accurate Make Solid path
+handles open/damaged triangle soups through sampled winding/signed-distance fields.
+Its geometry, offsets, density, cancellation, undo/redo, persistence, exported
+round trips and reuse in CSG have bounded tests. Earlier coverage rows above
+pre-date this update; full original-workflow and combined-examiner acceptance
+remain pending. See [CSG](CSG_ALPHA.md) and [Make Solid](MAKE_SOLID_ALPHA.md).

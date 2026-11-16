@@ -4,6 +4,7 @@
 #include <manifold/manifold.h>
 #include <map>
 #include <numeric>
+#include <set>
 #include <stdexcept>
 namespace meshmixer::recovered {
 namespace {
@@ -53,6 +54,10 @@ std::unique_ptr<Mesh> closed_mesh_boolean(const Mesh &first, const Mesh &second,
                 ? manifold::OpType::Intersect
                 : manifold::OpType::Subtract;
   auto solid = a.Boolean(b, op);
+  return mesh_from_solid(solid, options);
+}
+std::unique_ptr<Mesh> mesh_from_solid(const manifold::Manifold &solid,
+                                      const BooleanOptions &options) {
   auto data = solid.GetMeshGL64();
   check_cancel(options);
   if (solid.Status() != manifold::Manifold::Error::NoError)
@@ -73,21 +78,23 @@ std::unique_ptr<Mesh> closed_mesh_boolean(const Mesh &first, const Mesh &second,
     parent[root(data.mergeFromVert[i])] = root(data.mergeToVert[i]);
   auto result = std::make_unique<Mesh>();
   std::map<uint64_t, unsigned> ids;
-  for (uint64_t v = 0; v < data.NumVert(); ++v) {
+  std::set<uint64_t> referenced;
+  for (auto v : data.triVerts)
+    referenced.insert(root(v));
+  for (auto key : referenced) {
     check_cancel(options);
-    auto key = root(v);
-    if (ids.count(key))
-      continue;
     const auto *p = data.vertProperties.data() + key * data.numProp;
     float position[3], normal[3];
-    double length = std::sqrt(p[3] * p[3] + p[4] * p[4] + p[5] * p[5]);
+    double length = data.numProp >= 6
+                        ? std::sqrt(p[3] * p[3] + p[4] * p[4] + p[5] * p[5])
+                        : 0;
     for (unsigned k = 0; k < 3; ++k) {
       position[k] = float(p[k]);
       normal[k] = length > 0 ? float(p[k + 3] / length) : 0;
     }
     auto id = result->append_vertex(position, normal);
     ids[key] = id;
-    for (unsigned k = 0; k < 4; ++k)
+    for (unsigned k = 0; k < 4 && data.numProp >= 10; ++k)
       result->vertex_pool().record(id).auxiliary[k] = float(p[k + 6]);
   }
   for (size_t f = 0; f < data.triVerts.size(); f += 3) {

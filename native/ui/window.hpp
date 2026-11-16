@@ -11,7 +11,7 @@ public:
     QString projectPath;
     bool dirty = false;
     QAction *redoAction, *transformAction, *saveProjectAction;
-    QAction *combineAction, *remeshAction;
+    QAction *combineAction, *remeshAction, *solidAction;
     QAction *unionAction,*intersectionAction,*differenceAction;
     QAction *duplicateAction, *separateAction, *separateShellsAction;
     QAction *surfaceAction, *smoothAction, *eraseFacesAction, *weldAction;
@@ -22,7 +22,7 @@ public:
     QDialog* activeToolDialog=nullptr;
     Viewport* viewport;QListWidget* list;QLabel* properties;QLabel* counts;QLabel* importNotice=nullptr;QAction *exportAction,*deleteAction,*undoAction,*sphereAction,*wireAction,*gridAction,*frameAction;
     Window(){
-        setWindowTitle("MeshLux — Native mesh workspace");resize(1280,820);setMinimumSize(900,600);setAcceptDrops(true);
+        setWindowTitle("MeshLux — Native alpha");resize(1280,820);setMinimumSize(900,600);setAcceptDrops(true);
         menuBar()->setNativeMenuBar(false);menuBar()->setFixedHeight(30);
         auto file=menuBar()->addMenu("&File");auto open=file->addAction("&Open / Import…",this,[this]{
             auto path=QFileDialog::getOpenFileName(this,"Open project or import mesh",{},"MeshLux project or mesh (*.meshlux *.obj *.stl)");
@@ -49,6 +49,7 @@ public:
         redoAction->setShortcuts({QKeySequence("Ctrl+Shift+Z"),QKeySequence("Ctrl+Y")});
         transformAction=edit->addAction("Transform…",this,[this]{transformDialog();},QKeySequence("T"));
         combineAction=edit->addAction("Combine",this,[this]{combineObjects();});
+        solidAction=edit->addAction("Make Solid…",this,[this]{solidDialog();});
         unionAction=edit->addAction("Boolean Union…",this,[this]{booleanDialog(meshmixer::recovered::BooleanOperation::Union);});
         intersectionAction=edit->addAction("Boolean Intersection…",this,[this]{booleanDialog(meshmixer::recovered::BooleanOperation::Intersection);});
         differenceAction=edit->addAction("Boolean Difference…",this,[this]{booleanDialog(meshmixer::recovered::BooleanOperation::Difference);});
@@ -108,7 +109,7 @@ public:
         auto view=menuBar()->addMenu("&View");frameAction=view->addAction("Frame all",this,[this]{viewport->home();},QKeySequence("F"));
         wireAction=view->addAction("Wireframe");wireAction->setCheckable(true);connect(wireAction,&QAction::toggled,this,[this](bool on){viewport->wire=on;viewport->update();});
         gridAction=view->addAction("Grid");gridAction->setCheckable(true);gridAction->setChecked(true);connect(gridAction,&QAction::toggled,this,[this](bool on){viewport->grid=on;viewport->update();});
-        auto help=menuBar()->addMenu("&Help");help->addAction("About this build",this,[this]{QMessageBox::about(this,"MeshLux","MeshLux native reconstruction scaffold\n\nBinary STL import/export, object transforms, project save/reopen and viewport navigation work. Sculpting, selection brushes and geometry editing are still being rebuilt.\n\nSTL import currently uses unwelded mode.");});
+        auto help=menuBar()->addMenu("&Help");help->addAction("About this build",this,[this]{QMessageBox::about(this,"MeshLux","MeshLux native alpha\n\nNative geometry editing, closed-mesh Booleans and initial Make Solid.\n\nIncomplete Meshmixer reconstruction: sculpting, legacy .mix compatibility and many tools remain unfinished.\n\nThird-party geometry: Manifold 3.0.1 (Apache-2.0). Desktop UI: system Qt 5.");});
         auto central=new QWidget;auto row=new QHBoxLayout(central);row->setContentsMargins(0,0,0,0);row->setSpacing(0);setCentralWidget(central);
         auto rail=new QWidget;rail->setObjectName("rail");rail->setFixedWidth(92);auto railLayout=new QVBoxLayout(rail);railLayout->setContentsMargins(8,16,8,12);railLayout->setSpacing(6);
         auto logo=new QLabel("mm");logo->setAlignment(Qt::AlignCenter);logo->setStyleSheet("font-size:28px; font-weight:700; color:#ebae69; padding:4px 0 18px;");railLayout->addWidget(logo);
@@ -127,8 +128,8 @@ public:
                 connect(surfaceAction,&QAction::toggled,button,&QPushButton::setChecked);
             }
             if(tool.second=="Edit") {
-                button->setToolTip("Transform selected object");
-                connect(button,&QPushButton::clicked,transformAction,&QAction::trigger);
+                button->setToolTip("Edit the selected object");
+                connect(button,&QPushButton::clicked,this,[button,edit]{edit->popup(button->mapToGlobal(QPoint(button->width(),0)));});
             }
         }
         railLayout->addStretch();auto exportButton=railButton("↧","Export",true);connect(exportButton,&QPushButton::clicked,exportAction,&QAction::trigger);row->addWidget(rail);
@@ -242,7 +243,7 @@ public:
       viewport->update();
     }
     void refresh(int selected){QSignalBlocker block(list);list->clear();for(auto& object:objects){auto item=new QListWidgetItem(object.name,list);item->setFlags(item->flags()|Qt::ItemIsUserCheckable|Qt::ItemIsEditable);item->setCheckState(object.visible?Qt::Checked:Qt::Unchecked);}select(selected);}
-    void updateProperties(){int i=viewport->selected;bool selected=i>=0 && i<int(objects.size());bool valid=selected && viewport->selectedObjects.size()==1;exportAction->setEnabled(selected);deleteAction->setEnabled(selected);undoAction->setEnabled(!history.empty());redoAction->setEnabled(!future.empty());transformAction->setEnabled(valid);weldAction->setEnabled(valid);
+    void updateProperties(){int i=viewport->selected;bool selected=i>=0 && i<int(objects.size());bool valid=selected && viewport->selectedObjects.size()==1;exportAction->setEnabled(selected);deleteAction->setEnabled(selected);undoAction->setEnabled(!history.empty());redoAction->setEnabled(!future.empty());transformAction->setEnabled(valid);weldAction->setEnabled(valid);solidAction->setEnabled(valid);
         if(importNotice)importNotice->setText(valid?objects[i].importNotices.join("\n"):QString());
         inspectAction->setEnabled(valid);if(inspector)inspector->invalidate(valid?&objects[i]:nullptr);
         combineAction->setEnabled(viewport->selectedObjects.size()>1);
@@ -541,6 +542,7 @@ public:
         if(changed) {checkpoint();objects[index].mesh=edited;}
         updateProperties();viewport->update();
     }
+    void solidDialog();
     void remeshDialog();
     void booleanDialog(meshmixer::recovered::BooleanOperation);
     void refreshInspection() {
@@ -711,3 +713,5 @@ protected:
 #include "remesh_tool.hpp"
 
 #include "boolean_tool.hpp"
+
+#include "solid_tool.hpp"

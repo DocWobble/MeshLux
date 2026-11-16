@@ -3,7 +3,8 @@
 The project remains a decompile and rebuild of Meshmixer for native Linux. This
 integration supplies real closed-mesh geometry operations while the reconstructed
 adaptive zipper remains incomplete. It does not establish complete tool parity or
-complete the working-alpha goal; Make Solid is still the next priority.
+complete the working-alpha goal. The initial Make Solid path is now described in
+[MAKE_SOLID_ALPHA.md](MAKE_SOLID_ALPHA.md).
 
 ## Implementation and provenance
 

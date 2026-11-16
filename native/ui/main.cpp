@@ -6,6 +6,7 @@
 #include "asset_workflow.hpp"
 #include "remesh_workflow_test.hpp"
 #include "boolean_workflow_test.hpp"
+#include "solid_workflow_test.hpp"
 #include "assembly_workflow_test.hpp"
 
 int runSmokeTest(QApplication& app, Window& window, const QString& input, const QString& directory) {
@@ -60,6 +61,7 @@ int runSmokeTest(QApplication& app, Window& window, const QString& input, const 
         exerciseMultiObject(input, directory, require);
         exerciseRemeshing(directory,require);
         exerciseBooleans(directory,require);
+        exerciseSolid(directory,require);
         window.viewport->repaint();
         require(window.grab().save(directory + "/workspace.png"), "Screenshot failed");
         QFile receipt(directory + "/gui-smoke.json");
@@ -87,19 +89,23 @@ int main(int argc, char** argv) {
     }
     bool repairCheck=arguments.contains("--check-repaired-project");
     bool surfaceCheck=arguments.contains("--check-surface-project");
-    if (repairCheck || surfaceCheck || arguments.contains("--check-project")) {
-        int index = arguments.indexOf(repairCheck ? "--check-repaired-project" : surfaceCheck ? "--check-surface-project" : "--check-project");
+    bool solidCheck=arguments.contains("--check-solid-project");
+    if (solidCheck || repairCheck || surfaceCheck || arguments.contains("--check-project")) {
+        int index = arguments.indexOf(solidCheck ? "--check-solid-project" : repairCheck ? "--check-repaired-project" : surfaceCheck ? "--check-surface-project" : "--check-project");
         if (arguments.size() < index + 3) return 2;
         if (!window.openProject(arguments[index + 1], false) || window.objects.size() != 2 ||
             window.objects[1].visible ||
             !window.save(arguments[index + 2])) return 1;
-        if(repairCheck) {
+        if(solidCheck) {
+            auto report=meshmixer::recovered::inspect_mesh(*window.objects[0].mesh);
+            if(!report.volume_reliable || !window.objects[0].transform.isIdentity()) return 1;
+        } else if(repairCheck) {
             window.refreshInspection();
             if(!window.inspector->report.volume_reliable || window.inspector->report.boundary_count) return 1;
         } else if(surfaceCheck) {
             if(window.objects[0].selectedFaces!=meshmixer::recovered::FaceSelection{0} || !window.viewport->surfaceMode) return 1;
         } else if(window.objects[0].name!="Saved tetrahedron") return 1;
-        QFile expected(QFileInfo(arguments[index + 1]).dir().filePath(repairCheck ? "repaired.stl" : surfaceCheck ? "surface-edited.stl" : "transformed.stl"));
+        QFile expected(QFileInfo(arguments[index + 1]).dir().filePath(solidCheck ? "solid-gui.stl" : repairCheck ? "repaired.stl" : surfaceCheck ? "surface-edited.stl" : "transformed.stl"));
         QFile actual(arguments[index + 2]);
         if (!expected.open(QIODevice::ReadOnly) || !actual.open(QIODevice::ReadOnly) ||
             expected.readAll() != actual.readAll()) return 1;

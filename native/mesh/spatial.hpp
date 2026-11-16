@@ -30,6 +30,8 @@ public:
   MeshSpatial &operator=(MeshSpatial &&) noexcept;
   NearestSurface nearest(const SpatialPoint &) const;
   SurfaceSide side(const SpatialPoint &, double surface_tolerance) const;
+  // Generalized winding number; opening=0 evaluates every solid angle exactly.
+  double winding_number(const SpatialPoint &, double opening = .25) const;
   SurfaceIntersections
   intersections(const MeshSpatial &, double tolerance = 0,
                 const std::function<bool()> &cancelled = {}) const;

@@ -5,7 +5,9 @@ recreate its functionality and workflows in a native Linux application. The inst
 original executable is the behavioral reference. The current C++/Qt implementation
 is an incomplete reconstruction and does not yet satisfy that goal.
 
-See [project scope and stopping checkpoint](docs/PROJECT_SCOPE.md) and the
+Try the [native alpha workflow](docs/ALPHA_USAGE.md).
+
+See [project scope and checkpoint](docs/PROJECT_SCOPE.md) and the
 [owner-provided acceptance anchors](docs/ACCEPTANCE_ANCHORS.md).
 
 ## Build and run
@@ -43,7 +45,7 @@ CTest uses Qt offscreen, so tests do not flash a window on the desktop.
 - Reconstructed storage, mesh insertion, adjacency, STL conversion and the first
   boundary-repair stages, with optional comparisons against original machine code.
 
-Sculpting, radius-based selection brushes, CSG, shader tools and many editing
+Sculpting, radius-based selection brushes, shader tools and many editing
 functions remain unfinished. Their UI entries are disabled. The software-rendered
 viewport uses depth-sorted triangles, not a depth buffer; intersecting surfaces and
 large meshes still need renderer work. The new scaffold and sphere generator are
@@ -239,3 +241,25 @@ uv run --with trimesh==4.5.3 --with rtree==1.3.0 --with numpy==2.1.3 --with scip
 
 The script checks topology and reports sampled bidirectional surface distances.
 Original-application workflow comparison remains necessary for tool equivalence.
+
+## Booleans and Make Solid
+
+Select two objects and use Edit → Boolean Union, Intersection or Difference.
+Closed meshes use a pinned native C++ Manifold kernel. The experimental adaptive
+path remains available for open meshes; its sharp-feature failures remain open.
+Target edge length and join tolerance apply to that adaptive path.
+
+Select one object and use Edit → Make Solid. Set Solid Accuracy, Mesh Density and
+signed Offset Distance, then Update and Accept or Cancel. The initial Accurate
+mode generates new watertight geometry, supports Undo/Redo, save/reopen and export,
+and can pass its result to subsequent Booleans. Other original solid modes and
+advanced options remain unfinished. Parameters have not been proven numerically
+equivalent to the original application.
+
+[CSG implementation and verification](docs/CSG_ALPHA.md) ·
+[Make Solid implementation and limits](docs/MAKE_SOLID_ALPHA.md)
+
+```sh
+./build/meshmixer-core boolean difference a.stl b.stl result.stl 1 .001
+./build/meshmixer-core make-solid input.obj solid.stl 64 64 0
+```

@@ -12,6 +12,17 @@ int main() {
   try {
     auto cube = fixtures::cube();
     MeshSpatial spatial(*cube);
+    require(std::abs(spatial.winding_number({.5, .5, .5}, 0) - 1) < 1e-12,
+            "Exact interior winding is incorrect");
+    require(std::abs(spatial.winding_number({2, .5, .5}, 0)) < 1e-12,
+            "Exact exterior winding is incorrect");
+    for (unsigned i = 0; i < 50; ++i) {
+      SpatialPoint p{.11 + i * .061, .23 + i * .023, .37 - i * .017};
+      require(
+          std::abs(spatial.winding_number(p) - spatial.winding_number(p, 0)) <
+              .03,
+          "Hierarchical winding differs materially from exact solid angles");
+    }
     require(spatial.side({.5, .5, .5}, 1e-8) == SurfaceSide::Inside,
             "Cube inside classification failed");
     require(spatial.side({1, 1, 1}, 1e-8) == SurfaceSide::OnSurface,

@@ -1,0 +1,124 @@
+#include "solid.hpp"
+#include "boolean.hpp"
+#include "inspection.hpp"
+#include "mesh_fixtures.hpp"
+#include "stl.hpp"
+#include <cmath>
+#include <filesystem>
+#include <fstream>
+#include <iostream>
+using namespace meshmixer::recovered;
+void require(bool value, const char *message) {
+  if (!value)
+    throw std::runtime_error(message);
+}
+int main(int argc, char **argv) {
+  try {
+    auto cube = fixtures::cube();
+    // A missing side is a real open scan defect, not an unwelded closed
+    // fixture.
+    auto open = copy_mesh(*cube, {4, 5});
+    require(inspect_mesh(*open).boundary_count > 0,
+            "Damaged fixture is closed");
+    SolidOptions options;
+    options.solid_accuracy = 24;
+    options.mesh_density = 24;
+    auto repaired = make_solid(*open, options);
+    auto report = inspect_mesh(*repaired);
+    require(report.volume_reliable && report.components == 1 &&
+                report.signed_volume > .65 && report.signed_volume < 1.05,
+            "Open cube was not reconstructed into a meaningful closed volume");
+    require(inspect_mesh(*open).boundary_count > 0 &&
+                open->triangle_pool().state().live_count == 10,
+            "Make Solid altered its source");
+    auto original = make_solid(*cube, options);
+    double volume = inspect_mesh(*original).signed_volume;
+    require(std::abs(volume - 1) < .03,
+            "Closed cube dimensional accuracy failed");
+    options.offset_distance = .1;
+    auto outside = make_solid(*cube, options);
+    auto outer = inspect_mesh(*outside);
+    require(outer.minimum[0] < -.08 && outer.maximum[0] > 1.08 &&
+                outer.signed_volume > volume * 1.5,
+            "Positive offset did not expand the surface");
+    options.offset_distance = -.1;
+    auto inside = make_solid(*cube, options);
+    auto inner = inspect_mesh(*inside);
+    require(inner.minimum[0] > .08 && inner.maximum[0] < .92 &&
+                std::abs(inner.signed_volume - .512) < .03,
+            "Negative offset did not inset the surface");
+    options.offset_distance = 0;
+    options.mesh_density = 12;
+    auto coarse = make_solid(*cube, options);
+    require(coarse->triangle_pool().state().live_count <
+                original->triangle_pool().state().live_count,
+            "Mesh Density has no effect on tessellation");
+    auto cutter = fixtures::cube(.5f);
+    BooleanOptions booleans;
+    auto edited = mesh_boolean(*repaired, *cutter, BooleanOperation::Difference,
+                               booleans);
+    require(inspect_mesh(*edited).volume_reliable,
+            "Solid result cannot be used by CSG");
+    auto overlap = combine_meshes({cube.get(), cutter.get()});
+    auto merged = make_solid(*overlap, options);
+    require(std::abs(inspect_mesh(*merged).signed_volume - 1.5) < .08,
+            "Make Solid did not resolve overlapping shells");
+    auto remote = fixtures::cube(3);
+    auto pieces = combine_meshes({cube.get(), remote.get()});
+    auto multiple = make_solid(*pieces, options);
+    require(inspect_mesh(*multiple).components == 2,
+            "Make Solid discarded a disconnected component");
+    bool cancelled = false;
+    unsigned checks = 0;
+    options.cancelled = [&] { return ++checks > 50; };
+    try {
+      make_solid(*open, options);
+    } catch (const std::runtime_error &) {
+      cancelled = true;
+    }
+    require(cancelled, "Make Solid ignored cancellation");
+    options.cancelled = {};
+    options.maximum_field_samples = 100;
+    bool limited = false;
+    try {
+      make_solid(*cube, options);
+    } catch (const std::runtime_error &) {
+      limited = true;
+    }
+    require(limited, "Make Solid ignored the field budget");
+    SolidOptions scaledOptions;
+    scaledOptions.solid_accuracy = scaledOptions.mesh_density = 16;
+    auto tiny = fixtures::cube(0, 0, 0, 1e-6f);
+    auto tinySolid = make_solid(*tiny, scaledOptions);
+    require(std::abs(inspect_mesh(*tinySolid).signed_volume / 1e-18 - 1) < .04,
+            "Make Solid is not scale consistent");
+    auto distant = fixtures::cube(1e6f, 1e6f, 1e6f);
+    bool precisionRejected = false;
+    try {
+      make_solid(*distant, scaledOptions);
+    } catch (const std::invalid_argument &) {
+      precisionRejected = true;
+    }
+    require(precisionRejected,
+            "Insufficient coordinate precision was not reported");
+    if (argc > 1) {
+      std::filesystem::create_directories(argv[1]);
+      for (auto item : {std::make_pair("repaired", repaired.get()),
+                        std::make_pair("original", original.get()),
+                        std::make_pair("outside", outside.get()),
+                        std::make_pair("inside", inside.get()),
+                        std::make_pair("edited", edited.get())}) {
+        std::ofstream out(std::filesystem::path(argv[1]) /
+                              (std::string(item.first) + ".stl"),
+                          std::ios::binary);
+        write_binary_stl(out, {item.second});
+      }
+    }
+    std::cout << "open volume " << report.signed_volume << " original "
+              << volume << " offset " << outer.signed_volume << '/'
+              << inner.signed_volume << '\n';
+  } catch (const std::exception &e) {
+    std::cerr << e.what() << '\n';
+    return 1;
+  }
+}

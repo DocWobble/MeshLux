@@ -2,6 +2,7 @@
 #include "editing.hpp"
 #include "mesh_io.hpp"
 #include "remesh.hpp"
+#include "solid.hpp"
 #include "stl.hpp"
 #include <cerrno>
 #include <climits>
@@ -111,6 +112,49 @@ int remesh_main(int argc, char **argv) {
   return 0;
 }
 
+int solid_main(int argc, char **argv) {
+  if (argc < 5 || argc > 7)
+    throw std::invalid_argument("usage: meshmixer-core make-solid INPUT OUTPUT "
+                                "ACCURACY [DENSITY] [OFFSET]");
+  auto resolution = [](const char *text) {
+    size_t consumed;
+    auto value = std::stoul(text, &consumed);
+    if (consumed != std::strlen(text) || value < 8 || value > 256)
+      throw std::invalid_argument(
+          "Make Solid resolution must be 8 through 256");
+    return unsigned(value);
+  };
+  SolidOptions options;
+  options.solid_accuracy = resolution(argv[4]);
+  options.mesh_density =
+      argc >= 6 ? resolution(argv[5]) : options.solid_accuracy;
+  if (argc == 7) {
+    size_t consumed;
+    options.offset_distance = std::stod(argv[6], &consumed);
+    if (consumed != std::strlen(argv[6]))
+      throw std::invalid_argument("Invalid solid offset");
+  }
+  auto imported = read_mesh_file(argv[2]);
+  std::vector<const Mesh *> views;
+  for (const auto &object : imported)
+    views.push_back(object.mesh.get());
+  auto source = combine_meshes(views);
+  auto result = make_solid(*source, options);
+  std::ostringstream output(std::ios::binary);
+  auto extension = std::filesystem::path(argv[3]).extension().string();
+  for (auto &c : extension)
+    c = char(std::tolower(static_cast<unsigned char>(c)));
+  if (extension == ".obj")
+    write_obj(output, {{"Solid", result.get()}});
+  else if (extension == ".stl")
+    write_binary_stl(output, {result.get()});
+  else
+    throw std::invalid_argument("Output extension must be OBJ or STL");
+  write_atomic(argv[3], output.str());
+  std::cout << result->vertex_pool().state().live_count << " vertices, "
+            << result->triangle_pool().state().live_count << " triangles\n";
+  return 0;
+}
 int boolean_main(int argc, char **argv) {
   if (argc != 7 && argc != 8)
     throw std::invalid_argument(
@@ -164,6 +208,14 @@ int boolean_main(int argc, char **argv) {
 }
 
 int main(int argc, char **argv) {
+  if (argc > 1 && std::string(argv[1]) == "make-solid") {
+    try {
+      return solid_main(argc, argv);
+    } catch (const std::exception &error) {
+      std::cerr << error.what() << '\n';
+      return 1;
+    }
+  }
   if (argc > 1 && std::string(argv[1]) == "boolean") {
     try {
       return boolean_main(argc, argv);

@@ -1,0 +1,68 @@
+# Running the native alpha checkpoint
+
+This is an incomplete Meshmixer reconstruction. The current alpha work includes
+native scene editing, local surface edits, planar repair, remeshing, closed-mesh
+Booleans and an initial Make Solid operation. Full original functionality,
+legacy `.mix` compatibility and the owner acceptance anchors remain unfinished.
+
+## Install and launch
+
+The initial binary target is x86-64 Linux on Ubuntu 24.04 and Pop!_OS 24.04.
+The workstation runs Pop!_OS 24.04; GitHub build checks use Ubuntu 24.04. This is
+not a claim that a clean-machine installation matrix has passed.
+
+The archive contains native binaries, documentation and third-party notices.
+It requires the system Qt 5 Widgets runtime and its desktop platform plugin:
+`libqt5widgets5t64` and `qtwayland5` on Ubuntu 24.04 (X11 can use Qt's xcb plugin).
+It does not require Wine, Windows components, Python or network access at runtime.
+
+After unpacking the archive:
+
+```sh
+./bin/meshmixer-linux
+./bin/meshmixer-linux /path/to/model.stl
+```
+
+From source, build normally and install without root:
+
+```sh
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build build -j4
+ctest --test-dir build --output-on-failure
+cmake --install build --prefix "$HOME/.local"
+```
+
+This installs `meshmixer-linux`, `meshmixer-core`, the desktop entry, project MIME
+metadata, and documentation/notices. Ensure `$HOME/.local/bin` is on PATH. To
+remove this installation, remove those two executables,
+`share/applications/meshlux.desktop`, `share/mime/packages/meshlux-mime.xml`,
+`share/doc/MeshLux/` and `share/licenses/MeshLux/` under the same prefix.
+Do not remove your `.meshlux` documents or exported meshes.
+
+## Useful project workflow
+
+1. Import STL/OBJ. Import further meshes into the scene and use object-browser
+   selection, visibility and Transform to position them. Shift/Ctrl selects
+   multiple objects; Combine assembles selected meshes without a Boolean.
+2. Use Analysis → Inspector to locate boundaries and defects. Selection mode
+   supports local face edits and Select → Remesh. Unwelded STL needs exact welding
+   for topology-based local editing; Booleans reconnect exact seams privately.
+3. Select two objects and choose Boolean Union, Intersection or Difference from
+   Edit. The first selected browser row is operand A; Difference computes A−B.
+   Preview, inspect by navigating, then accept or cancel. Closed meshes preserve
+   their surfaces; the open-mesh adaptive path remains experimental.
+4. Select one object and choose Edit → Make Solid. Start at 64/64. Update creates
+   a preview, Solid Accuracy controls the sampled field, Mesh Density controls
+   output tessellation, and Offset Distance expands/contracts in world units.
+   Accept commits; Cancel preserves the source. Other original solid modes and
+   advanced options remain unfinished. Inspect the result before further work.
+5. Undo/redo edits, save a `.meshlux` intermediate, reopen it and continue editing.
+   History currently resets on reopen. Export selected geometry to STL/OBJ and
+   inspect the exported artifact in an independent application before fabrication.
+6. Reopen an earlier intermediate to change a design decision. Save under a new
+   name to retain both designs.
+
+The renderer and tool coverage remain limited. Sculpting, hollowing, supports,
+wall-thickness analysis and many other original functions are unfinished.
+[Make Solid details](MAKE_SOLID_ALPHA.md), [CSG details](CSG_ALPHA.md) and the
+[acceptance status](ACCEPTANCE_STATUS.md) distinguish implementation from parity.

@@ -170,6 +170,7 @@ struct MeshSpatial::Impl {
   struct Node {
     Point low, high;
     unsigned begin, end, left = UINT_MAX, right = UINT_MAX;
+    Point oriented_area{};
   };
   std::vector<Triangle> triangles;
   std::vector<unsigned> ids, order;
@@ -209,6 +210,12 @@ struct MeshSpatial::Impl {
         }
     unsigned index = nodes.size();
     nodes.push_back({low, high, begin, end});
+    for (unsigned i = begin; i < end; ++i) {
+      const auto &t = triangles[order[i]];
+      nodes[index].oriented_area =
+          add(nodes[index].oriented_area,
+              mul(cross(sub(t[1], t[0]), sub(t[2], t[0])), .5));
+    }
     if (end - begin > 8) {
       unsigned axis = 0;
       for (unsigned k = 1; k < 3; ++k)
@@ -360,6 +367,41 @@ SurfaceSide MeshSpatial::side(const Point &p, double tolerance) const {
       ++inside;
   }
   return inside > count / 2 ? SurfaceSide::Inside : SurfaceSide::Outside;
+}
+double MeshSpatial::winding_number(const Point &p, double opening) const {
+  validate(p);
+  if (!std::isfinite(opening) || opening < 0 || opening > .5)
+    throw std::invalid_argument("Invalid winding approximation opening");
+  if (impl->nodes.empty())
+    return 0;
+  std::vector<unsigned> stack{0};
+  double angle = 0;
+  while (!stack.empty()) {
+    auto index = stack.back();
+    stack.pop_back();
+    const auto &node = impl->nodes[index];
+    auto center = mul(add(node.low, node.high), .5);
+    auto r = sub(center, p);
+    double distance2 = length2(r),
+           radius2 = .25 * length2(sub(node.high, node.low));
+    if (opening > 0 && radius2 < opening * opening * distance2) {
+      angle += dot(node.oriented_area, r) / (distance2 * std::sqrt(distance2));
+    } else if (node.left != UINT_MAX) {
+      stack.push_back(node.left);
+      stack.push_back(node.right);
+    } else {
+      for (unsigned i = node.begin; i < node.end; ++i) {
+        const auto &t = impl->triangles[impl->order[i]];
+        auto a = sub(t[0], p), b = sub(t[1], p), c = sub(t[2], p);
+        double x = std::sqrt(length2(a)), y = std::sqrt(length2(b)),
+               z = std::sqrt(length2(c));
+        angle += 2 * std::atan2(dot(a, cross(b, c)), x * y * z + dot(a, b) * z +
+                                                         dot(b, c) * x +
+                                                         dot(c, a) * y);
+      }
+    }
+  }
+  return angle / (4 * 3.14159265358979323846);
 }
 SurfaceIntersections
 MeshSpatial::intersections(const MeshSpatial &other, double tolerance,
