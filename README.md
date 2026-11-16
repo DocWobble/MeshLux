@@ -1,8 +1,12 @@
 # MeshLux
 
-A native Linux mesh-editing workspace, rebuilding the classic Meshmixer workflow
-on a C++ geometry core and Qt Widgets UI. This is a work in progress, not a complete
-Meshmixer replacement.
+MeshLux is a decompile and rebuild project for classic Meshmixer: the goal is to
+recreate its functionality and workflows in a native Linux application. The installed
+original executable is the behavioral reference. The current C++/Qt implementation
+is an incomplete reconstruction and does not yet satisfy that goal.
+
+See [project scope and stopping checkpoint](docs/PROJECT_SCOPE.md) and the
+[owner-provided acceptance anchors](docs/ACCEPTANCE_ANCHORS.md).
 
 ## Build and run
 
