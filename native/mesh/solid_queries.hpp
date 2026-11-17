@@ -39,4 +39,21 @@ struct SolidNearestTriangle {
 };
 bool solid_update_nearest(const SolidPoint &, const SolidDoubleTriangle &,
                           unsigned triangle, SolidNearestTriangle &);
+using SolidRandomQuery = std::function<unsigned()>;
+using SolidDirectedRayQuery = std::function<std::vector<SolidRayHit>(
+    const SolidPoint &, const SolidPoint &)>;
+using SolidFirstRayQuery = std::function<std::optional<SolidRayHit>(
+    const SolidPoint &, const SolidPoint &)>;
+using SolidTriangleQuery = std::function<SolidDoubleTriangle(unsigned)>;
+// Original three-dimensional random direction math; source yields CRT-range
+// integers [0,32767]. Original runtime angle is 2 * (4 * atan(1)).
+SolidDoublePoint solid_random_direction(const SolidRandomQuery &);
+// Original 0x1406766d0. Modes 0 parity, 1 first-hit normal, 2 all-hit normals,
+// 3 fixed-axis all-hit normals (ray count capped at three).
+bool solid_classify_inside(const SolidPoint &, unsigned rays, unsigned mode,
+                           const SolidAxisRayQuery &,
+                           const SolidDirectedRayQuery &,
+                           const SolidFirstRayQuery &,
+                           const SolidTriangleQuery &,
+                           const SolidRandomQuery &);
 } // namespace meshmixer::recovered

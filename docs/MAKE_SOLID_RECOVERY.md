@@ -299,3 +299,66 @@ production Make Solid integration. Inside direction generation also references a
 runtime-initialized angle constant (`0x1417c2508`), which is zero in the raw PE image.
 Its initializer at `0x140011240` doubles `0x1417c2500`; raw-image tests must recover
 that prerequisite before claiming original random-direction behavior.
+
+
+## Inside voting, recovered octree and real-mesh signed fields
+
+`solid_random_direction` reconstructs the three-dimensional path at `0x140a3f2c0`:
+two CRT-range integer draws, azimuth in `[0,2*pi]`, X component in `[-1,1]`,
+and the remaining radius `sqrt(abs(1-x*x))` times cosine/sine. The raw PE angle
+prerequisite was recovered: `0x1400111b0` stores `4*atan(1)` at `0x1417c2500`,
+then `0x140011240` doubles it at `0x1417c2508`. The test executes those two
+original initializers; it does not silently use the raw zero angle.
+
+`solid_classify_inside` reconstructs `0x1406766d0` for all four internal query
+modes: parity of all random-ray hits (0), first-hit normal direction (1), signed
+votes from all random-ray hit normals (2), and positive-axis ray normal votes
+with the ray count capped at three (3). Random directions are normalized in
+double, rounded to float for the ray provider, but retained in double for the
+normal-dot vote. Zero/tangent normal dots vote negative; an inside result needs
+strictly more than half of the float-divided votes. Ten thousand direction
+samples and ten thousand classifications matched original results, complete ray
+and triangle query sequences, and random draw consumption. Controlled integer
+and hit providers establish the math, not Windows CRT random-state equivalence.
+
+`native/mesh/solid_octree.cpp` implements immutable construction and nearest/axis
+traversal from `IMeshOctree`:
+
+- The original default constructor at `0x14066d320` uses padding factor 4 and
+  maximum depth 12. Root bounds use the original center/longest-extent helpers;
+  root width is `(4*2)*longest_extent`, independently of rounded root corners.
+- `0x140674dd0` determines each triangle's centroid and three max-component
+  vertex radii, updates visited node bounds, then uses the recovered clearance
+  test to keep it in the node or descend. Child XYZ bits follow the signs of
+  the centroid's offsets from its indexed cell center.
+- `0x140673e50` establishes child depth/indices and initial cell bounds.
+  Native ownership and membership containers replace the original pools/sets.
+- `0x1406726f0` visits children by the original float point-to-box distance,
+  prunes against current float nearest distance squared, then processes the
+  node's own triangles. The native eight-child insertion ordering uses stack
+  storage without per-node query allocations.
+- `0x140670a40` uses the original positive-axis box test, processes a node's
+  triangles, then its children in index order. Axis hit records can be returned
+  in traversal order or sorted along the ray.
+
+One hundred original root/insertion layouts matched all node bounds, depths,
+indices and memberships. Root setup used original center/extent helpers and
+constructor defaults; node allocation/insertion executed unchanged original
+code. Ten thousand queries over those hierarchies matched original nearest
+float points/distances/IDs and both raw and sorted axis-hit records.
+
+Nine **real-mesh signed fields** now match bit for bit across three translated,
+anisotropic box scales and three resolutions. The original side executes its
+own tree insertion, nearest/axis traversal, float normals, internal mode-3
+inside classifier, serial ray rasterization and narrow-band sampling on actual
+triangle geometry. The native side assembles the corresponding recovered
+components. Spatial callbacks are no longer fabricated hit/nearest/inside
+results in this comparison. These are field-stage comparisons, not complete
+Make Solid tool runs, curved/damaged scan coverage or evidence of all-mode parity.
+
+General directed-ray octree traversal, production driver/seed setup and mode/UI
+integration remain incomplete. The original serial field driver at
+`0x1406b6d40` and polygonizer wrappers at `0x140744c00`/`0x140744f30` have now been
+located for the next integration step. The polygonizer wrapper supplies ten
+edge-convergence iterations. The existing product proxy and reported failure
+remain unchanged.

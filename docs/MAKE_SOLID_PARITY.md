@@ -62,9 +62,16 @@ validity checks. Account for cancellation, memory/resource limits and performanc
   still unproven.
 - Spatial primitives/leaf processing: 20,000 double ray/point triangle queries,
   40 ray boundary cases, 10,000 float/double normal pairs and 10,000 original
-  leaf invocations match recovered native results. Full octree behavior and
-  robust inside direction generation/voting remain unproven. Degenerate point
-  distance inputs are explicitly rejected rather than claimed equivalent.
+  leaf invocations match recovered native results. Recovered immutable octree
+  insertion layouts match on 100 mesh sets and its nearest/raw/sorted axis
+  traversal matches on 10,000 queries. Internal inside direction/voting math
+  matches on 10,000 directions and 10,000 all-mode classifier runs; directed
+  octree traversal and CRT random-state equivalence remain unproven. Degenerate
+  point distance inputs are explicitly rejected rather than claimed equivalent.
+- Assembled real-mesh field stage: nine translated anisotropic box cases across
+  three scales and resolutions match original signed grid bits using actual
+  original/native spatial queries. Curved/damaged meshes and complete Make
+  Solid mode/driver/UI behavior remain unverified.
 - Triangle-box field construction/filtering, culling/repair, attribute transfer
   and mode/application integration: recovery in progress.
 - Original UI/parameter semantics, all modes and complete project workflow:

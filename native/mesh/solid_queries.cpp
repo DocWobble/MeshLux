@@ -283,4 +283,82 @@ bool solid_update_nearest(const SolidPoint &point,
           float(result.barycentric[vertex] * triangle[vertex][axis]);
   return true;
 }
+SolidDoublePoint solid_random_direction(const SolidRandomQuery &random) {
+  if (!random)
+    throw std::invalid_argument("Missing inside random source");
+  unsigned azimuth = random(), height = random();
+  if (azimuth > 32767 || height > 32767)
+    throw std::invalid_argument("Inside random source exceeds original range");
+  double angle =
+      (double(azimuth) / 32767.) * ((std::atan(1.) * 4.) * 2. - 0.) + 0.;
+  double cosine = std::cos(angle), sine = std::sin(angle);
+  double x = (double(height) / 32767.) * 2. - 1.;
+  double radius = std::sqrt(std::abs(1. - x * x));
+  return {x, radius * cosine * 1., radius * sine * 1.};
+}
+bool solid_classify_inside(const SolidPoint &point, unsigned rays,
+                           unsigned mode, const SolidAxisRayQuery &axis_ray,
+                           const SolidDirectedRayQuery &ray,
+                           const SolidFirstRayQuery &first,
+                           const SolidTriangleQuery &triangle,
+                           const SolidRandomQuery &random) {
+  if (mode > 3)
+    throw std::invalid_argument("Unknown original inside mode");
+  if (mode == 3)
+    rays = std::min(rays, 3u);
+  if (rays == 0)
+    return false;
+  unsigned votes = 0;
+  for (unsigned i = 0; i < rays; ++i) {
+    SolidDoublePoint direction{};
+    SolidPoint floatDirection{};
+    if (mode == 3)
+      direction[i] = 1.;
+    else {
+      direction = solid_random_direction(random);
+      double length = std::sqrt(
+          (direction[0] * direction[0] + direction[1] * direction[1]) +
+          direction[2] * direction[2]);
+      if (length <= 1e-12)
+        direction = {0, 0, 0};
+      else {
+        double inverse = 1. / length;
+        for (double &v : direction)
+          v *= inverse;
+      }
+    }
+    for (unsigned a = 0; a < 3; ++a)
+      floatDirection[a] = float(direction[a]);
+    auto positive = [&](unsigned id) {
+      auto normal = solid_triangle_normal(triangle(id));
+      return (normal[0] * direction[0] + normal[1] * direction[1]) +
+                 normal[2] * direction[2] >
+             0;
+    };
+    if (mode == 1) {
+      if (!first || !triangle)
+        throw std::invalid_argument("Missing first-hit classifier provider");
+      if (auto hit = first(point, floatDirection);
+          hit && positive(hit->triangle))
+        ++votes;
+    } else {
+      if ((mode == 3 && !axis_ray) || (mode != 3 && !ray))
+        throw std::invalid_argument("Missing inside ray provider");
+      auto hits = mode == 3 ? axis_ray(point, i) : ray(point, floatDirection);
+      if (mode == 0) {
+        if (hits.size() % 2)
+          ++votes;
+      } else {
+        if (!triangle)
+          throw std::invalid_argument("Missing classifier triangles");
+        int oriented = 0;
+        for (const auto &hit : hits)
+          oriented += positive(hit.triangle) ? 1 : -1;
+        if (oriented > 0)
+          ++votes;
+      }
+    }
+  }
+  return float(votes) / float(rays) > .5f;
+}
 } // namespace meshmixer::recovered
