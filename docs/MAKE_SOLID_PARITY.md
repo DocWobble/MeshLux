@@ -49,8 +49,14 @@ validity checks. Account for cancellation, memory/resource limits and performanc
   all 72 clockwise edge/face transitions match.
 - Ray-hit interval construction: 8,884 defined comparisons match; 1,116 unseeded
   synthetic cases are explicitly rejected. This does not establish full ray-query parity.
-- Ray rasterization, distance-field construction/filtering, original surface
-  extraction, culling/repair and mode integration: recovery in progress.
+- Seeded surface extraction: portable implementation matches 54 original complete
+  extractor invocations using controlled sphere, ellipsoid and disconnected-sphere
+  fields; vertex bits, triangle order and query traces match. Output edge/winding
+  and Euler topology checks pass. Seed/bracket, cube and traversal differentials
+  provide further component evidence. This does not establish the original
+  mesh-to-field providers, attributes or complete tool behavior.
+- Ray rasterization, distance-field construction/filtering, culling/repair,
+  attribute transfer and mode/application integration: recovery in progress.
 - Original UI/parameter semantics, all modes and complete project workflow:
   incomplete/unverified. The current proxy is not this completed implementation.
 

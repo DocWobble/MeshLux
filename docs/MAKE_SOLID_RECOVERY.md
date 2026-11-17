@@ -157,3 +157,51 @@ edge matched in order. These tests establish these two components, not complete
 Make Solid parity. Seed traversal, vertex attributes, full field generation and
 application integration remain outstanding; the reported proxy failure remains
 unresolved.
+
+
+## Seeded surface extraction
+
+`native/mesh/solid_polygonizer.cpp` now assembles the recovered extractor:
+
+- `0x140745a70`: normalize the seed gradient, step by `cell_size / 1.1f`
+  towards the opposite sign, then take at most ten gradient-following steps.
+  The first normalization sums x/y/z squared terms; subsequent normalizations
+  sum y/x/z, with a double square root converted to float and a `1e-6f`
+  length cutoff. Brackets require strictly negative and positive endpoints.
+- `0x140745950`: convert world coordinates to cell indices using
+  `sign(delta) * ceil(floor(abs(delta)/(h*0.5f))*0.5f)`, preserving float
+  arithmetic and the original zero/sign branch.
+- `0x140746f50`: cache lattice corners; evaluate at
+  `(float(index)-0.5f)*h + center`, subtracting the implicit isovalue.
+- `0x1407474e0`, `0x140745ef0`, `0x140747120`: share edge vertices by the
+  lexicographically ordered endpoint lattice indices, converging each new edge
+  once. Native storage uses keyed containers rather than original memory pools.
+- `0x140745600`: emit the recovered ordered polygon loops as triangle fans,
+  respecting the orientation flag.
+- `0x140747220`, `0x140746790`: follow sign-changing faces in -X,+X,-Y,+Y,-Z,+Z
+  push order using a stack, cache corner values, skip visited cells and locate
+  further components from remaining surface seeds.
+
+Observed original-code comparisons:
+
+- 10,000 seed searches and cell mappings matched, including 7,938 successful
+  brackets, failed searches and all gradient-query traces.
+- 512 single-cube cases (256 signs in both orientations) matched vertex bits,
+  triangle order and repeated-edge reuse.
+- 18 traversals driven from explicit starting cells matched vertices,
+  triangles and the complete scalar-query sequence.
+- 54 **complete seeded extractor** invocations matched the unmodified original
+  `0x140746790`, with controlled implicit providers for a sphere, an ellipsoid
+  and two disconnected spheres. Three resolutions, three convergence counts,
+  both orientations, duplicate-component seeds, zero-gradient seeds and an
+  out-of-bounds seed were exercised. Result vertex bits, ordered triangle
+  indices and scalar/gradient query sequences matched. Separate output checks
+  found two incident, oppositely directed triangles per edge and the expected
+  Euler characteristic (2 or 4).
+
+These comparisons do not establish original mesh-to-field provider mathematics,
+attributes/colors, sharp-feature processing, mode semantics, resource/cancel
+behavior or complete Make Solid tool parity. The production tool still uses the
+experimental proxy and its reported failure remains unresolved. Native seeded
+extraction is available for integrating the recovered field stages; it has not
+been substituted for those stages or installed as a finished tool.

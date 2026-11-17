@@ -1,5 +1,7 @@
 #pragma once
 #include "solid_raster.hpp"
+#include <map>
+#include <optional>
 #include <vector>
 namespace meshmixer::recovered {
 using SolidCubeLoops = std::vector<std::vector<unsigned>>;
@@ -11,4 +13,55 @@ using SolidFieldQuery = std::function<float(const SolidPoint &)>;
 SolidPoint solid_edge_root(const SolidPoint &, const SolidPoint &, float, float,
                            float isovalue, int iterations,
                            const SolidFieldQuery &);
+struct SolidFieldGradient {
+  SolidPoint gradient;
+  float shifted_value;
+};
+using SolidGradientQuery =
+    std::function<SolidFieldGradient(const SolidPoint &)>;
+struct SolidSeedBracket {
+  SolidPoint negative, positive;
+  float negative_value, positive_value;
+};
+std::optional<SolidSeedBracket> solid_seed_bracket(float cell_size,
+                                                   const SolidPoint &,
+                                                   const SolidGradientQuery &);
+using SolidCellIndex = std::array<int, 3>;
+struct SolidPolygonizerMesh {
+  std::vector<SolidPoint> vertices;
+  std::vector<std::array<unsigned, 3>> triangles;
+};
+// Incremental original cube emission with shared lattice-edge vertex identity.
+class SolidCubeEmitter {
+public:
+  SolidCubeEmitter(float isovalue, int iterations, SolidFieldQuery field,
+                   bool flip = false);
+  void add_cell(const SolidCellIndex &, const std::array<SolidPoint, 8> &,
+                const std::array<float, 8> &shifted_values);
+  const SolidPolygonizerMesh &mesh() const { return mesh_; }
+
+private:
+  float level_;
+  int iterations_;
+  SolidFieldQuery field_;
+  bool flip_;
+  std::map<std::array<SolidCellIndex, 2>, unsigned> edges_;
+  SolidPolygonizerMesh mesh_;
+};
+SolidCellIndex solid_polygonizer_cell(const SolidPolygonizerLayout &,
+                                      const SolidPoint &);
+// Original surface-following flood from already located starting cells.
+// Finding these cells from the implicit function's surface seeds is separate.
+SolidPolygonizerMesh
+solid_polygonize_cells(const SolidPolygonizerLayout &,
+                       const std::vector<SolidCellIndex> &starting_cells,
+                       float isovalue, int iterations, const SolidFieldQuery &,
+                       bool flip = false);
+// Original seeded surface extraction, including bracket/refinement and
+// traversal.
+SolidPolygonizerMesh
+solid_polygonize(const SolidPolygonizerLayout &,
+                 const std::vector<SolidPoint> &surface_seeds, float isovalue,
+                 int iterations, const SolidFieldQuery &,
+                 const SolidGradientQuery &, bool flip = false);
 } // namespace meshmixer::recovered
