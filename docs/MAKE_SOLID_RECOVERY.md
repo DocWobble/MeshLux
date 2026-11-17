@@ -133,7 +133,27 @@ The author's source was saved locally from
 https://www.bloomenthal.com/JBloom/code/polygonizer.c with SHA-256
 `a3cbb7262a899e4e97a986ced57b607b5512736fc2a22892132b404c874d1809`.
 Its permission/attribution notice remains intact. This is a concrete source-lineage
-lead, not proof that the entire original extractor is unchanged. Root convergence,
-case triangulation, seed traversal and original modifications still need direct
-comparison before reuse/integration. No replacement extractor was introduced by
-this recovery pass.
+lead, not proof that the entire original extractor is unchanged. Seed traversal and original modifications still need direct comparison before
+integration. The recovered pieces below are not yet the product extractor.
+
+
+## Edge convergence and complete cube topology
+
+The portable `solid_edge_root` in `native/mesh/solid_polygonizer.cpp` reconstructs
+`0x140745360`. It orders the endpoints by scalar value and uses the secant
+fraction `(0 - low)/(high - low)`, followed by float coordinate interpolation.
+After each field evaluation it replaces the endpoint of the same sign. The
+original checks the previous residual against `1e-5f` before another iteration;
+this evaluation order is preserved. This is not midpoint bisection.
+Ten thousand deterministic nonlinear-field cases matched the original machine
+code bit for bit, including output coordinates and the complete query trace,
+with reversed endpoints, shifted isovalues and varied iteration counts.
+
+`solid_cube_topology` reconstructs table builder `0x140746210` using the recovered
+corner, incident-face and clockwise-edge tables. It preserves linked-list
+prepending order for both loops and their edges. All 256 sign configurations
+were compared with tables allocated by the original function; every loop and
+edge matched in order. These tests establish these two components, not complete
+Make Solid parity. Seed traversal, vertex attributes, full field generation and
+application integration remain outstanding; the reported proxy failure remains
+unresolved.

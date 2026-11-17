@@ -1,5 +1,6 @@
 #include "original_image.hpp"
 #include "solid_grid.hpp"
+#include "solid_polygonizer.hpp"
 #include <iostream>
 #include <random>
 void *__attribute__((ms_abi)) allocate_zero(std::size_t n, std::size_t width) {
@@ -50,6 +51,37 @@ int main(int argc, char **argv) {
             meshmixer::recovered::solid_next_cube_edge(edge, face))
           throw std::runtime_error(
               "Original/native polygonizer edge traversal differs");
+    struct Edge {
+      int id;
+      int padding;
+      Edge *next;
+    };
+    struct Loop {
+      Edge *edges;
+      Loop *next;
+    };
+    std::array<Loop *, 256> heads{};
+    using Build = void(__attribute__((ms_abi)) *)(Loop **);
+    image.function<Build>(0x746210)(heads.data());
+    const auto topology = meshmixer::recovered::solid_cube_topology();
+    for (unsigned mask = 0; mask < 256; ++mask) {
+      meshmixer::recovered::SolidCubeLoops loops;
+      for (auto *loop = heads[mask]; loop; loop = loop->next) {
+        std::vector<unsigned> edges;
+        for (auto *edge = loop->edges; edge; edge = edge->next)
+          edges.push_back(edge->id);
+        loops.push_back(std::move(edges));
+      }
+      if (loops != topology[mask])
+        throw std::runtime_error(
+            "Original/native cube topology differs for case " +
+            std::to_string(mask));
+    }
+    for (void *memory : original_test::allocations)
+      std::free(memory);
+    original_test::allocations.clear();
+    std::cout << "256 original/native cube topology cases matched in loop and "
+                 "edge order\n";
     std::cout << "1000 original/native polygonizer layouts and 72 edge/face "
                  "transitions matched exactly\n";
   } catch (const std::exception &e) {
