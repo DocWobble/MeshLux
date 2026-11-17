@@ -71,7 +71,10 @@ validity checks. Account for cancellation, memory/resource limits and performanc
 - Assembled real-mesh field stage: nine translated anisotropic box cases across
   three scales and resolutions match original signed grid bits using actual
   original/native spatial queries. Curved/damaged meshes and complete Make
-  Solid mode/driver/UI behavior remain unverified.
+  Solid mode/UI behavior remain unverified. Another 108 original driver runs
+  match layout/band policy and scalar buffers across signed offsets, densities
+  and distance/occupancy fields. Input component/offset seed ordering matches
+  nine original seed preparations, including components larger than 1000 faces.
 - Triangle-box field construction/filtering, culling/repair, attribute transfer
   and mode/application integration: recovery in progress.
 - Original UI/parameter semantics, all modes and complete project workflow:

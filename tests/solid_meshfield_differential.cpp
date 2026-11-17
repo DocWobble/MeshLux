@@ -1,4 +1,5 @@
 #include "original_solid_scene.hpp"
+#include "solid_driver.hpp"
 #include <iostream>
 using namespace meshmixer::recovered;
 std::vector<std::array<SolidPoint, 3>> cube(float scale) {
@@ -37,7 +38,7 @@ int main(int argc, char **argv) {
     return 2;
   try {
     original_test::Image image(argv[1]);
-    unsigned count = 0;
+    unsigned count = 0, driverCount = 0;
     for (float scale : {.01f, 1.f, 100.f})
       for (unsigned resolution : {8u, 13u, 20u}) {
         auto triangles = cube(scale);
@@ -96,13 +97,55 @@ int main(int argc, char **argv) {
                 std::to_string(resolution));
           }
         }
+        for (unsigned density : {8u, 40u})
+          for (float offset : {0.f, .7f * scale, -.7f * scale})
+            for (bool distance : {false, true}) {
+              solid_test::OriginalSolidScene original(image, triangles);
+              auto policy = solid_driver_grid(bounds, resolution, density,
+                                              offset, distance, -1, 1, true);
+              auto reference = original.driver(bounds, resolution, density,
+                                               offset, distance, -1, 1);
+              if (std::memcmp(policy.layout.origin.data(),
+                              reference.layout.origin.data(), 12) ||
+                  std::memcmp(&policy.layout.cell_size,
+                              &reference.layout.cell_size, 4) ||
+                  policy.layout.dimensions != reference.layout.dimensions ||
+                  policy.band.radius != reference.radius)
+                throw std::runtime_error(
+                    "Original/native driver layout or band policy differs");
+              float bandDistance =
+                  float(policy.band.radius - 1) * policy.layout.cell_size;
+              if (std::memcmp(&bandDistance, &reference.band_distance, 4))
+                throw std::runtime_error(
+                    "Original/native driver band extent differs");
+              auto axis = [&](const SolidPoint &p, unsigned a) {
+                return tree.axis_hits(p, a);
+              };
+              auto triangle = [&](unsigned id) { return doubles.at(id); };
+              auto inside = [&](const SolidPoint &p, unsigned n,
+                                unsigned mode) {
+                return solid_classify_inside(p, n, mode, axis, {}, {}, triangle,
+                                             {});
+              };
+              auto actual = solid_rasterize_rays(
+                  policy.layout, policy.band, policy.compute_band, axis,
+                  [&](unsigned id) { return normals.at(id); },
+                  [&](const SolidPoint &p) { return tree.nearest(p).point; },
+                  inside);
+              if (reference.values.size() != actual.size() ||
+                  std::memcmp(reference.values.data(), actual.data(),
+                              actual.size() * 4))
+                throw std::runtime_error(
+                    "Original/native driver signed-field bits differ");
+              ++driverCount;
+            }
         for (void *p : original_test::allocations)
           std::free(p);
         original_test::allocations.clear();
         ++count;
       }
-    std::cout << count
-              << " original/native real-mesh signed fields match bit-for-bit "
+    std::cout << count << " real-mesh fields and " << driverCount
+              << " original/native driver runs match bit-for-bit "
                  "using recovered octree, intersection, nearest, normals, "
                  "inside voting and band sampling\n";
   } catch (const std::exception &e) {

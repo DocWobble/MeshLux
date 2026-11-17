@@ -362,3 +362,51 @@ integration remain incomplete. The original serial field driver at
 located for the next integration step. The polygonizer wrapper supplies ten
 edge-convergence iterations. The existing product proxy and reported failure
 remain unchanged.
+
+
+## Driver layout/band policy and extraction seed preparation
+
+`solid_driver_grid` in `native/mesh/solid_driver.cpp` reconstructs the policy
+in `0x1406b6d40` and `0x1406b6fb0`. The distance-field path expands input bounds
+only for positive offsets, then uses the recovered five-cell padded grid.
+The narrow-band radius is `clamp(solid_resolution / mesh_resolution + 1, 2, 10)`
+with unsigned integer division. If the offset magnitude exceeds `(radius-1)*h`,
+raise the radius to `ceil(abs(offset)/h)+1`. The reported band extent is
+`float(radius-1)*h`. Internal mode zero enables distance sampling; nonzero modes
+retain occupancy sentinels at this stage. These are internal field modes, not a
+claim that all four user-visible modes have been integrated.
+
+The real-mesh field differential now also executes **108 original driver calls**
+on the nine box cases, varying two mesh densities, zero/positive/negative offsets,
+and distance versus occupancy mode. Layout bits, dimensions, radius, band extent
+and the complete resulting scalar buffers match the native policy plus recovered
+field stages. The original constructor at `0x1406b5c50` establishes inside=-1,
+outside=+1, solid/mesh resolution 128, zero offset and quick/closed-input flag true.
+
+`solid_surface_seeds` reconstructs the input ordering used at `0x1406b9bc0`:
+collect live face components with a stack traversal, using the three edge-neighbor
+slots in order; choose each component's face ordinals 0, 500, 1000, ...; compute
+its centroid and optionally move it by the signed offset along the normal from
+`0x140581f30` (exact double edge normalization, then float normal).
+Assembly at `0x1406b9d09` through `0x1406b9d40` establishes the centroid grouping
+`vertex2 + (vertex0 + vertex1)` before multiplying by float one-third. An initial
+one-bit mismatch from flattened pseudocode grouping was corrected at this point.
+Nine component-ordered seed sets matched original point bits on two disconnected
+curved grids at each of three sizes and three offsets; the larger components
+exercise sampling beyond the 500th and 1000th faces.
+
+The extraction driver at `0x1406b7d80` derives polygonizer bounds from the padded
+field origin through `origin + dimensions*h`, supplies mesh resolution and ten
+root iterations, seeds with the input mesh, and uses offset only for distance
+mode. It passes `0x101` to the polygonizer wrapper, then reverses result orientation
+and normals via `0x1405d06f0`. Boundary preparation (`0x1406b75d0`), optional field
+filter/thickness stages and post-extraction culling are still separate requirements.
+The default boundary option does close input holes on a copy before fast queries;
+its general patch mathematics is not established by the planar MeshLux patcher.
+
+`tools/trace_solid_calls.py` now locates direct-call leads from the hash-verified
+original PE and follows chained x64 unwind records to the parent function. This
+corrected misleading fragment owners such as `0x1406b6d7b` to `0x1406b6d40`.
+It is a read-only locator, not runtime proof of the discovered call chains.
+The production proxy has not been replaced in this pass; complete Make Solid
+parity and the reported cut-bunny failure remain unresolved.

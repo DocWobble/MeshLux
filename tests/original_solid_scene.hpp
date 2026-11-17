@@ -18,6 +18,9 @@ inline float __attribute__((ms_abi)) sqrt_float(float v) {
 inline float __attribute__((ms_abi)) floor_float(float v) {
   return std::floor(v);
 }
+inline float __attribute__((ms_abi)) ceil_float(float x) {
+  return std::ceil(x);
+}
 inline int __attribute__((ms_abi)) timer(long long *v) {
   *v = 1;
   return 1;
@@ -76,6 +79,7 @@ public:
     image.bind_import("sqrt", &sqrt_double);
     image.bind_import("sqrtf", &sqrt_float);
     image.bind_import("floorf", &floor_float);
+    image.bind_import("ceilf", &ceil_float);
     image.bind_import("QueryPerformanceCounter", &timer);
     image.bind_import("QueryPerformanceFrequency", &timer);
     image.bind_import("OutputDebugStringA", &debug);
@@ -130,6 +134,41 @@ public:
     std::memcpy(tree + 0xf0, &root, 8);
     for (unsigned id = 0; id < triangles.size(); ++id)
       image.function<Insert>(0x674dd0)(tree, id, false);
+  }
+  struct DriverResult {
+    SolidGridLayout layout;
+    int radius;
+    float band_distance;
+    std::vector<float> values;
+  };
+  DriverResult driver(const std::array<float, 6> &bounds, unsigned solid,
+                      unsigned density, float offset, bool distance,
+                      float inside, float outside, bool quick = true) {
+    alignas(8) std::array<std::byte, 0xe0> object{};
+    void *scene = scene_.data();
+    std::memcpy(object.data() + 0x30, &scene, 8);
+    std::memcpy(object.data() + 0x38, bounds.data(), 24);
+    object[0x50] = std::byte(quick);
+    int mode = distance ? 0 : 1;
+    std::memcpy(object.data() + 0x54, &mode, 4);
+    std::memcpy(object.data() + 0xac, &solid, 4);
+    std::memcpy(object.data() + 0xd0, &density, 4);
+    std::memcpy(object.data() + 0xb0, &inside, 4);
+    std::memcpy(object.data() + 0xb4, &outside, 4);
+    std::memcpy(object.data() + 0xb8, &offset, 4);
+    using Driver = void(__attribute__((ms_abi)) *)(void *);
+    image_.function<Driver>(0x6b6d40)(object.data());
+    DriverResult result;
+    std::memcpy(result.layout.origin.data(), object.data() + 0x60, 12);
+    std::memcpy(&result.layout.cell_size, object.data() + 0x6c, 4);
+    std::memcpy(result.layout.dimensions.data(), object.data() + 0x70, 12);
+    std::memcpy(&result.radius, object.data() + 0xc0, 4);
+    std::memcpy(&result.band_distance, object.data() + 0xbc, 4);
+    float *begin, *end;
+    std::memcpy(&begin, object.data() + 0x80, 8);
+    std::memcpy(&end, object.data() + 0x88, 8);
+    result.values.assign(begin, end);
+    return result;
   }
   std::vector<float> raster(const SolidGridLayout &layout,
                             const SolidBandOptions &options, bool band = true) {
