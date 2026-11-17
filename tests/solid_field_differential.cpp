@@ -23,6 +23,9 @@ int main(int argc, char **argv) {
     using Evaluate =
         float(__attribute__((ms_abi)) *)(const void *, const float *);
     auto original = image.function<Evaluate>(0x6b9670);
+    using Gradient =
+        void(__attribute__((ms_abi)) *)(const void *, const float *, float *);
+    auto original_gradient = image.function<Gradient>(0x6b8400);
     auto layout =
         solid_grid_layout({-2.3f, -1.7f, -.4f, 2.8f, 3.2f, 1.6f}, 17, 5);
     std::vector<float> values(size_t(layout.dimensions[0]) *
@@ -45,6 +48,13 @@ int main(int argc, char **argv) {
       for (unsigned k = 0; k < 3; ++k)
         p[k] = layout.origin[k] +
                unit(random) * layout.cell_size * layout.dimensions[k];
+      SolidPoint reference_gradient;
+      original_gradient(&grid, p.data(), reference_gradient.data());
+      auto gradient = solid_grid_gradient(layout, values, p);
+      if (std::memcmp(gradient.data(), reference_gradient.data(), 12))
+        throw std::runtime_error(
+            "Original/native interpolation gradient differs at trial " +
+            std::to_string(i));
       float reference = original(implicit.data(), p.data());
       float native = solid_grid_value(layout, values, p);
       if (std::memcmp(&reference, &native, 4)) {
@@ -54,8 +64,8 @@ int main(int argc, char **argv) {
             "Original/native scalar interpolation differs");
       }
     }
-    std::cout
-        << "10000 original/native field evaluations matched bit-for-bit\n";
+    std::cout << "10000 original/native field and gradient evaluations matched "
+                 "bit-for-bit\n";
   } catch (const std::exception &e) {
     std::cerr << e.what() << '\n';
     return 1;

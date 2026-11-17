@@ -44,7 +44,8 @@ validity checks. Account for cancellation, memory/resource limits and performanc
   distance bits and the requested inside-query ray count and classification mode. Query providers are
   controlled callbacks in this comparison. Original spatial-query parity is not
   established by it.
-- Scalar-field evaluation: 10,000 original-code bit comparisons pass.
+- Scalar-field evaluation and analytic cell-weight gradients: 10,000 original-code
+  bit comparisons pass for each.
 - Polygonizer grid layout: 1,000 original-constructor bit comparisons pass;
   all 72 clockwise edge/face transitions match.
 - Ray-hit interval construction: 8,884 defined comparisons match; 1,116 unseeded
@@ -55,8 +56,13 @@ validity checks. Account for cancellation, memory/resource limits and performanc
   and Euler topology checks pass. Seed/bracket, cube and traversal differentials
   provide further component evidence. This does not establish the original
   mesh-to-field providers, attributes or complete tool behavior.
-- Ray rasterization, distance-field construction/filtering, culling/repair,
-  attribute transfer and mode/application integration: recovery in progress.
+- Serial raycast field construction: 100 interior-fill grids and 40 complete
+  raycast rasterization runs match original field bits and provider queries.
+  Controlled ray/nearest/inside callbacks mean original spatial-query parity is
+  still unproven.
+- Original spatial queries, triangle-box field construction/filtering,
+  culling/repair, attribute transfer and mode/application integration:
+  recovery in progress.
 - Original UI/parameter semantics, all modes and complete project workflow:
   incomplete/unverified. The current proxy is not this completed implementation.
 

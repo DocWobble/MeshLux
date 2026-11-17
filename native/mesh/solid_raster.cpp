@@ -5,6 +5,88 @@
 #include <optional>
 #include <stdexcept>
 namespace meshmixer::recovered {
+void solid_fill_rays(const SolidGridLayout &grid, std::vector<float> &values,
+                     float inside, const SolidAxisRayQuery &ray,
+                     const SolidTriangleNormalQuery &normal) {
+  if (!ray || !normal || !(grid.cell_size > 0) ||
+      !std::isfinite(grid.cell_size))
+    throw std::invalid_argument("Invalid ray rasterizer arguments");
+  size_t count = 1;
+  for (int n : grid.dimensions) {
+    if (n <= 0 || size_t(n) > values.size() / count)
+      throw std::invalid_argument("Invalid ray grid");
+    count *= n;
+  }
+  if (count != values.size())
+    throw std::invalid_argument("Ray grid storage differs");
+  for (int z = 0; z < grid.dimensions[2]; ++z)
+    for (int y = 0; y < grid.dimensions[1]; ++y) {
+      SolidPoint origin{grid.origin[0] - grid.cell_size * 100.f,
+                        (float(y) + .5f) * grid.cell_size + grid.origin[1],
+                        grid.cell_size * (float(z) + .5f) + grid.origin[2]};
+      auto hits = ray(origin, 0);
+      std::vector<float> dots;
+      for (const auto &hit : hits) {
+        auto n = normal(hit.triangle);
+        dots.push_back((0.f * n[1] + 1.f * n[0]) + 0.f * n[2]);
+      }
+      auto intervals = solid_ray_intervals(hits, dots);
+      for (size_t i = 0; i < intervals.size(); i += 2) {
+        auto first = intervals[i].point, last = intervals[i + 1].point;
+        int begin =
+            int(std::floor((first[0] - grid.origin[0]) / grid.cell_size));
+        int end = int(std::floor((last[0] - grid.origin[0]) / grid.cell_size));
+        int row = int(std::floor((first[1] - grid.origin[1]) / grid.cell_size));
+        int slice =
+            int(std::floor((first[2] - grid.origin[2]) / grid.cell_size));
+        if (begin < 0 || end >= grid.dimensions[0] || row < 0 ||
+            row >= grid.dimensions[1] || slice < 0 ||
+            slice >= grid.dimensions[2])
+          throw std::domain_error("Ray interval falls outside grid");
+        for (int x = begin; x <= end; ++x)
+          values[(size_t(slice) * grid.dimensions[1] + row) *
+                     grid.dimensions[0] +
+                 x] = inside;
+      }
+    }
+}
+std::vector<float> solid_rasterize_rays(const SolidGridLayout &grid,
+                                        const SolidBandOptions &options,
+                                        bool compute_band,
+                                        const SolidAxisRayQuery &ray,
+                                        const SolidTriangleNormalQuery &normal,
+                                        const SolidNearestQuery &nearest,
+                                        const SolidInsideQuery &inside) {
+  size_t count = 1;
+  for (int n : grid.dimensions) {
+    if (n <= 0 || size_t(n) > std::numeric_limits<size_t>::max() / count)
+      throw std::invalid_argument("Invalid raster dimensions");
+    count *= n;
+  }
+  std::vector<float> values(count, options.outside_fill);
+  solid_fill_rays(grid, values, options.inside_fill, ray, normal);
+  if (!compute_band)
+    return values;
+  std::vector<std::array<int, 3>> surface;
+  const int nx = grid.dimensions[0], ny = grid.dimensions[1],
+            nz = grid.dimensions[2];
+  for (int z = 1; z < nz - 1; ++z)
+    for (int y = 1; y < ny - 1; ++y)
+      for (int x = 1; x < nx - 1; ++x) {
+        size_t i = (size_t(z) * ny + y) * nx + x;
+        float v = values[i];
+        if (v == options.outside_fill)
+          continue;
+        if (v * values[i - 1] < 0 || v * values[i + 1] < 0 ||
+            v * values[i - nx] < 0 || v * values[i + nx] < 0 ||
+            v * values[i - size_t(nx) * ny] < 0 ||
+            v * values[i + size_t(nx) * ny] < 0)
+          surface.push_back({x, y, z});
+      }
+  for (const auto &cell : surface)
+    solid_sample_band_cell(grid, values, cell, options, nearest, inside);
+  return values;
+}
 void solid_sample_band_cell(const SolidGridLayout &grid,
                             std::vector<float> &values,
                             const std::array<int, 3> &center,
@@ -56,9 +138,14 @@ void solid_sample_band_cell(const SolidGridLayout &grid,
 } // namespace meshmixer::recovered
 
 namespace meshmixer::recovered {
-float solid_grid_value(const SolidGridLayout &grid,
-                       const std::vector<float> &values,
-                       const SolidPoint &point) {
+namespace {
+struct InterpolationCell {
+  std::array<int, 3> low, high;
+  SolidPoint t;
+};
+InterpolationCell interpolation_cell(const SolidGridLayout &grid,
+                                     const std::vector<float> &values,
+                                     const SolidPoint &point) {
   if (!(grid.cell_size > 0) || !std::isfinite(grid.cell_size))
     throw std::invalid_argument("Invalid solid scalar grid");
   size_t count = 1;
@@ -88,6 +175,42 @@ float solid_grid_value(const SolidGridLayout &grid,
   }
   if (count != values.size())
     throw std::invalid_argument("Solid scalar grid storage differs");
+  return {low, high, t};
+}
+} // namespace
+SolidPoint solid_grid_gradient(const SolidGridLayout &grid,
+                               const std::vector<float> &values,
+                               const SolidPoint &point) {
+  auto [low, high, t] = interpolation_cell(grid, values, point);
+  auto get = [&](unsigned x, unsigned y, unsigned z) {
+    return values[(size_t(z ? high[2] : low[2]) * grid.dimensions[1] +
+                   (y ? high[1] : low[1])) *
+                      grid.dimensions[0] +
+                  (x ? high[0] : low[0])];
+  };
+  float v000 = get(0, 0, 0), v001 = get(0, 0, 1), v010 = get(0, 1, 0),
+        v011 = get(0, 1, 1), v100 = get(1, 0, 0), v101 = get(1, 0, 1),
+        v110 = get(1, 1, 0), v111 = get(1, 1, 1);
+  float x = t[0], y = t[1], z = t[2], ix = 1.f - x, iy = 1.f - y, iz = 1.f - z;
+  float m000 = v000 * ix, m001 = v001 * ix, m010 = v010 * ix, m011 = v011 * ix,
+        m100 = v100 * x, m101 = v101 * x, m110 = v110 * x, m111 = v111 * x;
+  float a000 = iy * m000, a010 = m010 * y, a011 = m011 * y, a100 = m100 * iy,
+        a101 = m101 * iy, a110 = m110 * y, a111 = m111 * y;
+  SolidPoint result;
+  result[2] =
+      ((((((m001 * iy - a000) - a010) + a011) - a100) + a101) - a110) + a111;
+  result[1] = ((((m010 * iz - (iz * m000 + m001 * z)) + m011 * z) - m100 * iz) -
+               m101 * z) +
+              m110 * iz + m111 * z;
+  result[0] = (v100 * iy * iz - (v001 * iy * z + v000 * iy * iz +
+                                 v010 * y * iz + v011 * y * z)) +
+              v101 * iy * z + v110 * y * iz + v111 * y * z;
+  return result;
+}
+float solid_grid_value(const SolidGridLayout &grid,
+                       const std::vector<float> &values,
+                       const SolidPoint &point) {
+  auto [low, high, t] = interpolation_cell(grid, values, point);
   auto value = [&](int x, int y, int z) {
     return values[(size_t(z) * grid.dimensions[1] + y) * grid.dimensions[0] +
                   x];

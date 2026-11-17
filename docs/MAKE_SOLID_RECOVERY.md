@@ -205,3 +205,44 @@ behavior or complete Make Solid tool parity. The production tool still uses the
 experimental proxy and its reported failure remains unresolved. Native seeded
 extraction is available for integrating the recovered field stages; it has not
 been substituted for those stages or installed as a finished tool.
+
+
+## Serial raycast field construction and interpolant gradient
+
+`solid_fill_rays` reconstructs `0x140743140`: scan z then y, with X-ray
+origins `(origin.x - 100*h, (y+0.5f)*h+origin.y,
+h*(z+0.5f)+origin.z)`. Compute the oriented normal dot and recovered hit
+intervals, floor their endpoint/grid coordinates and fill the inclusive X-cell
+range with the inside sentinel. Untouched cells remain unchanged. The native
+routine explicitly rejects intervals outside storage rather than performing
+unchecked writes.
+
+`solid_rasterize_rays` reconstructs the serial `0x140742450` path. It initializes
+the entire grid to the outside sentinel, performs the above ray fill, then
+optionally gathers interior surface cells in z/y/x order. A cell qualifies when
+it differs from the outside sentinel and its value times any of its six face
+neighbors is strictly negative. The complete surface list is built before any
+narrow-band updates, then processed in order through `solid_sample_band_cell`.
+
+One hundred original/native ray-fill grids and ray-origin sequences matched bit
+for bit. Forty complete original serial rasterization calls matched grid bits,
+ray queries, nearest-point queries and requested inside-classification ray counts
+and modes, exercising band on/off, both sentinel signs, three band radii and
+robust classification. The original computed triangle normals from supplied
+mesh storage; its ray, nearest and inside providers were controlled callbacks.
+Only timing/debug/CRT imports were supplied by the test host. This does not
+establish original spatial-query or full mesh-to-field parity.
+
+`solid_grid_gradient` reconstructs `0x1406b8400`. It uses the same cell-centered
+interpolation neighborhood as the scalar evaluator and analytically differentiates
+the trilinear weights, preserving the original float operation order. The
+returned vector is **not divided by h**. Ten thousand interior/extrapolated
+queries matched all three gradient components bit for bit; the existing 10,000
+scalar-value comparisons still pass after sharing the neighborhood calculation.
+The implicit wrapper at `0x1406b7470` obtains its scalar value from its Value
+method and subtracts the isovalue separately, then requests this gradient.
+
+Spatial-query recovery continues through original octree routines
+`0x140670a40` (axis rays), `0x1406726f0` (nearest triangle), and their double
+precision triangle intersection/distance kernels. The current production proxy
+and its reported failure are unchanged.

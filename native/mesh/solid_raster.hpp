@@ -12,6 +12,14 @@ struct SolidRayHit {
 std::vector<SolidRayHit>
 solid_ray_intervals(const std::vector<SolidRayHit> &,
                     const std::vector<float> &normal_dot);
+using SolidAxisRayQuery =
+    std::function<std::vector<SolidRayHit>(const SolidPoint &, unsigned)>;
+using SolidTriangleNormalQuery = std::function<SolidPoint(unsigned)>;
+// Original 0x140743140: X-axis oriented ray interval fill. Does not initialize
+// untouched cells; the caller supplies the outside-filled grid.
+void solid_fill_rays(const SolidGridLayout &, std::vector<float> &,
+                     float inside_fill, const SolidAxisRayQuery &,
+                     const SolidTriangleNormalQuery &);
 struct SolidBandOptions {
   float inside_fill = -1;
   float outside_fill = 1;
@@ -21,10 +29,21 @@ struct SolidBandOptions {
 using SolidNearestQuery = std::function<SolidPoint(const SolidPoint &)>;
 using SolidInsideQuery =
     std::function<bool(const SolidPoint &, unsigned, unsigned)>;
+// Serial original raycast rasterization orchestration (0x140742450).
+std::vector<float>
+solid_rasterize_rays(const SolidGridLayout &, const SolidBandOptions &,
+                     bool compute_band, const SolidAxisRayQuery &,
+                     const SolidTriangleNormalQuery &,
+                     const SolidNearestQuery &, const SolidInsideQuery &);
 // M2SGridImplicit scalar evaluation at 0x1406b9670, including cell-centred
 // coordinates and the original interpolation operation order.
 float solid_grid_value(const SolidGridLayout &, const std::vector<float> &,
                        const SolidPoint &);
+// Analytic derivative of the original cell interpolation (0x1406b8400).
+// Components are derivatives with respect to cell weights, without division by
+// h.
+SolidPoint solid_grid_gradient(const SolidGridLayout &,
+                               const std::vector<float> &, const SolidPoint &);
 // Original 0x140743de0: update the clipped neighborhood around one surface
 // cell. The geometric query providers are explicit: their implementation is a
 // separate part of recovery, not established by the sampling arithmetic oracle.
