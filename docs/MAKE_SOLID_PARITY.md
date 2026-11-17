@@ -60,9 +60,13 @@ validity checks. Account for cancellation, memory/resource limits and performanc
   raycast rasterization runs match original field bits and provider queries.
   Controlled ray/nearest/inside callbacks mean original spatial-query parity is
   still unproven.
-- Original spatial queries, triangle-box field construction/filtering,
-  culling/repair, attribute transfer and mode/application integration:
-  recovery in progress.
+- Spatial primitives/leaf processing: 20,000 double ray/point triangle queries,
+  40 ray boundary cases, 10,000 float/double normal pairs and 10,000 original
+  leaf invocations match recovered native results. Full octree behavior and
+  robust inside direction generation/voting remain unproven. Degenerate point
+  distance inputs are explicitly rejected rather than claimed equivalent.
+- Triangle-box field construction/filtering, culling/repair, attribute transfer
+  and mode/application integration: recovery in progress.
 - Original UI/parameter semantics, all modes and complete project workflow:
   incomplete/unverified. The current proxy is not this completed implementation.
 

@@ -246,3 +246,56 @@ Spatial-query recovery continues through original octree routines
 `0x140670a40` (axis rays), `0x1406726f0` (nearest triangle), and their double
 precision triangle intersection/distance kernels. The current production proxy
 and its reported failure are unchanged.
+
+
+## Original spatial primitive and leaf mathematics
+
+`native/mesh/solid_queries.cpp` reconstructs these original stages:
+
+- `0x140a3b520`: double-sided forward ray/triangle intersection. The signed
+  normal/direction denominator uses the original `1e-12` parallel threshold;
+  unnormalized barycentrics and the forward parameter are tested before reciprocal
+  scaling. Edge inclusion and signed zero behavior are retained.
+- `0x140a6b550`: double point/triangle distance using its original region branches
+  and expression order, returning squared distance, barycentrics and closest point.
+  The native entry point explicitly rejects a zero/nonfinite determinant. These
+  rejected degenerate distance cases are not claimed equivalent to the original's
+  unchecked arithmetic; their complete mesh-query handling remains to establish.
+- `0x14067a4c0` and the triangle processing in `0x140670a40`: axis-ray triangle
+  bounds filtering, double intersection, conversion of the parameter to float,
+  then float hit coordinates. The result retains the triangle ID.
+- Triangle processing in `0x1406726f0`: compare the distance after conversion to
+  float against the current float distance squared; compute `sqrtf`; accumulate
+  barycentric vertex products after individually converting each to float. Merely
+  casting the double closest point would give a different numerical contract.
+- `0x1405d82f0`: float-input rasterizer normals. Each double edge is normalized
+  with `0x140a30460`, the bit seed `0x5fe6ec85e7de30da` followed by one Newton
+  inverse-square-root step. Cross the already normalized edges, normalize the
+  result with double sqrt, then convert to float.
+- `0x140582220`: separate double-input classification normals. Normalize edges
+  with reciprocal double sqrt before crossing and normalizing the result. Both
+  normal paths return zero when the final length is nonfinite or below float
+  epsilon. Assembly, rather than the decompiler's flattened product expressions,
+  established that each edge component is multiplied by its inverse length
+  **before** the cross-product multiplication. An initial double-normal mismatch
+  was corrected using this evidence.
+
+Observed comparisons against unchanged original machine code:
+
+- 20,000 ray and point queries: exact squared-distance, closest-point, barycentric
+  and hit-parameter bits, with 2,079 ray hits.
+- 40 ray parallel-threshold and edge/vertex boundary cases, including adjacent
+  representable directions around +/-`1e-12` and signed zero.
+- 10,000 float and double normal pairs matched bit for bit, including repeated
+  vertices and float coordinate scales from `1e-8` through `1e8`.
+- 10,000 original spatial leaf invocations using supplied leaf membership and
+  triangle geometry: all float nearest-point/distance/triangle results and 2,167
+  axis-ray hit records matched. These calls execute the original leaf routines,
+  not a synthetic replacement for their geometry kernels.
+
+This proves primitive and leaf processing for the exercised inputs, not complete
+original octree construction/traversal, robust inside voting, performance or
+production Make Solid integration. Inside direction generation also references a
+runtime-initialized angle constant (`0x1417c2508`), which is zero in the raw PE image.
+Its initializer at `0x140011240` doubles `0x1417c2500`; raw-image tests must recover
+that prerequisite before claiming original random-direction behavior.
