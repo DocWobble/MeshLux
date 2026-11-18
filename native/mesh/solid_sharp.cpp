@@ -1,8 +1,50 @@
 #include "solid_sharp.hpp"
 #include <cmath>
+#include <cstring>
 #include <limits>
 #include <stdexcept>
 namespace meshmixer::recovered {
+namespace {
+double sharp_inverse_sqrt(double x) {
+  uint64_t bits;
+  std::memcpy(&bits, &x, 8);
+  bits = 0x5fe6ec85e7de30daULL - (bits >> 1);
+  double estimate;
+  std::memcpy(&estimate, &bits, 8);
+  return (1.5 - x * .5 * estimate * estimate) * estimate;
+}
+} // namespace
+SolidPoint
+solid_sharp_triangle_normal(const std::array<SolidPoint, 3> &triangle) {
+  SolidDoublePoint a, b;
+  for (unsigned i = 0; i < 3; ++i) {
+    a[i] = double(triangle[1][i]) - double(triangle[0][i]);
+    b[i] = double(triangle[2][i]) - double(triangle[0][i]);
+  }
+  double ia = sharp_inverse_sqrt((a[1] * a[1] + a[0] * a[0]) + a[2] * a[2]);
+  double ib = sharp_inverse_sqrt((b[1] * b[1] + b[0] * b[0]) + b[2] * b[2]);
+  SolidDoublePoint n{((b[2] * ib) * a[1]) * ia - ((b[1] * ib) * a[2]) * ia,
+                     ((b[0] * ib) * a[2]) * ia - ((b[2] * ib) * a[0]) * ia,
+                     ((b[1] * ib) * a[0]) * ia - ((b[0] * ib) * a[1]) * ia};
+  double length = std::sqrt((n[1] * n[1] + n[0] * n[0]) + n[2] * n[2]);
+  if (!std::isfinite(length) ||
+      length < double(std::numeric_limits<float>::epsilon()))
+    return {};
+  double inverse = 1. / length;
+  return {float(inverse * n[0]), float(inverse * n[1]), float(inverse * n[2])};
+}
+SolidSharpSurface::SolidSharpSurface(
+    std::vector<std::array<SolidPoint, 3>> triangles)
+    : tree_(std::move(triangles)) {
+  for (const auto &t : tree_.triangles())
+    normals_.push_back(solid_sharp_triangle_normal(t));
+}
+SolidSharpTarget SolidSharpSurface::operator()(const SolidPoint &point) const {
+  auto nearest = tree_.nearest(point);
+  if (nearest.triangle == ~0u)
+    throw std::runtime_error("Sharp target has no usable source triangle");
+  return {nearest.point, normals_.at(nearest.triangle)};
+}
 SolidSharpPass solid_sharp_project(Mesh &mesh, float radius, float offset,
                                    bool lock_boundary,
                                    const SolidSharpQuery &query,

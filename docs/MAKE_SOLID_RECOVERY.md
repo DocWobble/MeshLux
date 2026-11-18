@@ -9,6 +9,43 @@ Likewise the closed-mesh Manifold Boolean backend is a temporary fallback, not
 recovery of Meshmixer's adaptive Boolean mathematics.
 
 
+## Sharp source-surface provider — 2026-11-18
+
+`SolidSharpSurface` now reconstructs the provider reached through original
+`0x14058a010`: recover the nearest point and winning triangle through the original
+immutable octree, then supply that source triangle's flat normal. The source is
+immutable and normals are cached. This is not interpolated vertex-normal
+projection.
+
+`solid_sharp_triangle_normal` implements original `0x1405cb1f0`. Its double edge
+inverse-square-root approximation uses `0x5fe6ec85e7de30da` and one refinement.
+The original cross-product calculation interleaves each component with those
+normalization factors, then normalizes and converts to float. Its arithmetic is
+distinct from simply selecting the rasterizer normal helper or an ordinary
+normalized cross product. Degenerate/nonfinite normal lengths return zero as in
+the original; a source with no usable nearest triangle is rejected explicitly.
+
+New original-code evidence:
+
+- 10,000 deterministic triangle-normal cases, including degenerate edges and
+  scales from 1e-6 through 1e6, match original float bits.
+- 10,000 nearest-point/normal queries on a 100-triangle collection and another
+  10,000 on the original bunny match the actual original provider's point and
+  normal bits. Queries span each source's bounds plus an outside margin.
+- Projection passes now run with the actual original target wrapper and the
+  reconstructed provider. Sixty editing fixtures receive three successive
+  passes each (180 per source), with signed offsets and boundary locking. The
+  triangle-collection tests edit boxes; bunny tests edit selected 12-face source
+  patches. Position and finite error-statistic bits match after each pass; NaN
+  classification agrees when no face participates. The tests also require
+  actual vertex movement, preventing empty/no-op comparisons from passing.
+
+This establishes the provider and its connection to the recovered projection
+pass. It does **not** establish the complete Sharp Edge Preserve tool: interleaved
+`0x1406d38d0` topology processing, final context passes, original culling/repair,
+and complete application workflows remain unfinished. No Sharp mode is exposed
+in the production UI yet.
+
 ## Sharp projection/accumulation pass — 2026-11-18
 
 `native/mesh/solid_sharp.cpp` now reconstructs the numerical mesh projection pass

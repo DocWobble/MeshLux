@@ -123,3 +123,10 @@ against 320 original executions with controlled planar/curved target providers.
 Query order, positions and finite error metrics match. The actual source target
 provider and interleaved topology processing are not yet verified, so Sharp Edge
 Preserve remains disabled; this is component evidence, not complete mode parity.
+
+Sharp's actual source provider is now reconstructed: source-octree nearest point
+plus the original flat triangle-normal arithmetic. Ten thousand normal cases and
+20,000 real-provider queries across two sources match bits. Three successive
+projection passes across 60 fixtures per source also match original positions
+and finite error metrics. The interleaved topology-changing stage remains absent,
+so this strengthens component evidence without completing or enabling Sharp.

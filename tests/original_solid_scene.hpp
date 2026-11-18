@@ -4,6 +4,7 @@
 #include "original_mesh.hpp"
 #include "solid_octree.hpp"
 #include "solid_polygonizer.hpp"
+#include "solid_sharp.hpp"
 #include <cmath>
 namespace solid_test {
 using namespace meshmixer::recovered;
@@ -217,6 +218,35 @@ public:
         read_triangle(*view, id, f.data());
         result.triangles.push_back(f);
       }
+    return result;
+  }
+  SolidSharpTarget sharp_target(const SolidPoint &point) {
+    void *wrapper[2] = {nullptr, scene_.data()};
+    using Query = bool(__attribute__((ms_abi)) *)(void *, const float *,
+                                                  float *, float *);
+    SolidSharpTarget result;
+    if (!image_.function<Query>(0x58a010)(
+            wrapper, point.data(), result.point.data(), result.normal.data()))
+      throw std::runtime_error("Original sharp target query failed");
+    return result;
+  }
+  SolidSharpPass sharp_project(original_test::Mesh &mesh, float radius,
+                               float offset, bool lock) {
+    alignas(8) std::array<std::byte, 0xc0> object{};
+    using Construct = void(__attribute__((ms_abi)) *)(void *);
+    image_.function<Construct>(0xbc2e10)(object.data());
+    void *input = mesh.data();
+    std::memcpy(object.data() + 8, &input, 8);
+    void *wrapper[2] = {image_.function<void *>(0x1330818), scene_.data()};
+    void *target = wrapper;
+    std::memcpy(object.data() + 0x10, &target, 8);
+    object[0x20] = std::byte(lock);
+    std::memcpy(object.data() + 0x2c, &offset, 4);
+    using Run = void(__attribute__((ms_abi)) *)(void *, float, bool);
+    image_.function<Run>(0xbc3830)(object.data(), radius, false);
+    SolidSharpPass result;
+    std::memcpy(&result.total_distance, object.data() + 0x28, 4);
+    std::memcpy(&result.mean_distance, object.data() + 0x24, 4);
     return result;
   }
   void smooth_project(original_test::Mesh &mesh) {

@@ -67,6 +67,13 @@ if(BUILD_TESTING AND BUILD_ORIGINAL_CODE_TESTS AND CMAKE_SYSTEM_PROCESSOR MATCHE
   add_executable(solid-field-differential tests/solid_field_differential.cpp)
   add_executable(solid-intervals-differential tests/solid_intervals_differential.cpp)
   add_executable(solid-polygonizer-differential tests/solid_polygonizer_differential.cpp)
+  add_executable(solid-sharp-surface-differential tests/solid_sharp_surface_differential.cpp)
+  target_link_libraries(solid-sharp-surface-differential PRIVATE mm-recovered-mesh)
+  add_dependencies(solid-sharp-surface-differential image-oracle-fixture)
+  add_test(NAME solid-sharp-surface-original-differential COMMAND solid-sharp-surface-differential "${CMAKE_CURRENT_BINARY_DIR}/image-oracle")
+  add_test(NAME solid-sharp-bunny-surface-original-differential COMMAND solid-sharp-surface-differential
+    "${CMAKE_CURRENT_BINARY_DIR}/image-oracle"
+    "${CMAKE_CURRENT_SOURCE_DIR}/evidence/installed/meshmixer/models/bunnyr.obj")
   add_executable(solid-sharp-differential tests/solid_sharp_differential.cpp)
   target_link_libraries(solid-sharp-differential PRIVATE mm-recovered-mesh)
   add_dependencies(solid-sharp-differential image-oracle-fixture)
