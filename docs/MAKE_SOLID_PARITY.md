@@ -102,3 +102,11 @@ bits/order. Both modes on the cut-bunny also match exactly, including its tiny
 island; removal by full original postprocessing has not been established. Two
 original symmetric-box seed failures are tested as explicit native fixes rather
 than equivalence cases. Blocky and Sharp Edge Preserve remain missing.
+
+Blocky now uses recovered `0x140747f90` voxel-face emission and is available in
+the UI. Three hundred raw grid comparisons match bits/identity/order; eleven
+box core operations across three modes match. The bunny and cut-bunny raw
+Blocky results also match but contain original nonmanifold contacts; production
+rejects those invalid outputs. This verifies the core and honest failure path,
+not complete Blocky repair parity. See the latest recovery section for counts
+and independent export evidence. Sharp Edge Preserve remains unavailable.

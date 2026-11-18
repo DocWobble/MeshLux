@@ -9,6 +9,39 @@ Likewise the closed-mesh Manifold Boolean backend is a temporary fallback, not
 recovery of Meshmixer's adaptive Boolean mathematics.
 
 
+## Blocky voxel mesher — 2026-11-18
+
+`native/mesh/solid_blocky.cpp` reconstructs `0x140747f90`, invoked by the
+original dispatcher `0x1406b93b0` for core mode 2. It uses the occupancy field,
+not the implicit-function polygonizer. In z/y/x order it tests six axis neighbors
+in -X,+X,-Y,+Y,-Z,+Z order. The Make Solid predicate `0x1406ba8a0` is strict
+`current < 0 && neighbor > 0`; zero does not satisfy either side. Each crossing
+emits four corners with keys `2*cell + cornerSign`, shared globally, then
+triangles `(0,2,1)` and `(0,3,2)`. Cell-center multiplication and origin addition
+precede the half-cell corner offset on every axis. Original assembly corrected
+an apparent reassociation in the decompiler's Y/Z expressions.
+
+A new differential executes original `0x140747f90` on 300 occupancy grids:
+vertex bits, shared identity, counts and triangle order match. Single-voxel
+geometry, cancellation during traversal, cell and triangle budgets are checked.
+Full-operation comparisons now cover eleven bit-identical box operations across
+Accurate/Fast/Blocky, plus the two explicitly corrected original seed failures.
+Blocky is connected to the UI; its unused Mesh Density and Accurate-only Offset
+Distance controls are disabled. A GUI test computes and cancels its preview.
+The exported unit-cube fixture has 7,104 faces, consistent winding, one watertight
+component and volume 1.04166664 according to independent trimesh inspection.
+This quantization is not an assertion of exact original-source dimensions.
+
+The original Blocky core emits 27,180 faces on the identically planar-prepared
+bunny, with one nonmanifold edge. On the cut-bunny it emits 31,204 faces with
+nineteen nonmanifold edges. Recovered field buffers and raw Blocky geometry
+match exactly. Production `make_solid` rejects these invalid results and leaves
+the source intact; the differential verifies that rejection instead of relaxing
+the validity contract. These are retained limitations requiring repair work,
+not successful complete tool runs. Original full-tool repair behavior remains
+unverified. Sharp Edge Preserve, original general patching and postprocessing
+remain incomplete.
+
 ## Fast mode and curved-mesh original comparison — 2026-11-18
 
 Fast is now exposed in the native tool and selected by default. Accurate remains
@@ -85,7 +118,7 @@ an unwanted eight-face island of volume 0.17042; the input has one component.
 This is an unresolved topology artifact, not a complete parity pass. No island
 was silently deleted to make the result appear correct.
 
-Still missing: Blocky and Sharp Edge Preserve modes, original general boundary patching,
+Still missing: Sharp Edge Preserve mode, original general boundary patching,
 minimum thickness, field smoothing, edge culling, repair/attribute transfer,
 robust directed-ray traversal, full original GUI comparisons and broad damaged
 scan coverage. These remain requirements of the active goal.

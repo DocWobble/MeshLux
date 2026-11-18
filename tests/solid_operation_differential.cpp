@@ -3,6 +3,8 @@
 #include "mesh_io.hpp"
 #include "original_solid_scene.hpp"
 #include "solid.hpp"
+#include "solid_blocky.hpp"
+#include "solid_driver.hpp"
 #include <iostream>
 using namespace meshmixer::recovered;
 int main(int argc, char **argv) {
@@ -11,14 +13,17 @@ int main(int argc, char **argv) {
   try {
     original_test::Image image(argv[1]);
     unsigned cases = 0, corrected = 0;
-    for (bool distance : {true, false})
+    for (SolidType type :
+         {SolidType::Accurate, SolidType::Fast, SolidType::Blocky})
       for (unsigned resolution :
            (argc == 3 ? std::vector<unsigned>{64}
                       : std::vector<unsigned>{13, 21, 16}))
         for (float offset : (argc == 3 ? std::vector<float>{0}
                                        : std::vector<float>{0, .07f, -.07f})) {
-          if ((resolution == 16 && offset != 0) || (!distance && offset != 0))
+          if ((resolution == 16 && offset != 0) ||
+              (type != SolidType::Accurate && offset != 0))
             continue;
+          bool distance = type == SolidType::Accurate;
           unsigned density = argc == 3 ? 64 : resolution == 16 ? 16 : 17;
           auto source = resolution == 16
                             ? fixtures::cube(3, 0, 0, 2)
@@ -73,8 +78,10 @@ int main(int argc, char **argv) {
           solid_test::OriginalSolidScene original(image, triangles);
           auto field = original.driver(box, resolution, density, offset,
                                        distance, -1, 1);
-          auto geometry = original.extract(originalSource, field, offset,
-                                           density, distance);
+          auto geometry = type == SolidType::Blocky
+                              ? original.blocky(field)
+                              : original.extract(originalSource, field, offset,
+                                                 density, distance);
           Mesh referenceRaw;
           for (const auto &p : geometry.vertices)
             referenceRaw.append_vertex(p.data());
@@ -88,12 +95,67 @@ int main(int argc, char **argv) {
                     << " components, volume " << referenceReport.signed_volume
                     << std::endl;
           SolidOptions options;
-          options.solid_type = distance ? SolidType::Accurate : SolidType::Fast;
+          options.solid_type = type;
           options.solid_accuracy = resolution;
           options.mesh_density = density;
           options.offset_distance = offset;
-          auto native = make_solid(*source, options);
-          if (resolution == 16) {
+          std::unique_ptr<Mesh> native;
+          if (type == SolidType::Blocky && !referenceReport.volume_reliable) {
+            // Keep original invalid voxel topology visible in the comparison;
+            // production must reject it rather than weaken its solid contract.
+            auto policy = solid_driver_grid(box, resolution, density, 0, false,
+                                            -1, 1, true);
+            SolidQueryTree tree(triangles);
+            std::vector<SolidPoint> normals;
+            std::vector<SolidDoubleTriangle> doubles;
+            for (const auto &t : triangles) {
+              normals.push_back(solid_triangle_normal(t));
+              SolidDoubleTriangle d;
+              for (unsigned v = 0; v < 3; ++v)
+                for (unsigned a = 0; a < 3; ++a)
+                  d[v][a] = t[v][a];
+              doubles.push_back(d);
+            }
+            auto axis = [&](const SolidPoint &p, unsigned a) {
+              return tree.axis_hits(p, a);
+            };
+            auto inside = [&](const SolidPoint &p, unsigned n, unsigned mode) {
+              return solid_classify_inside(
+                  p, n, mode, axis, {}, {},
+                  [&](unsigned id) { return doubles.at(id); }, {});
+            };
+            auto values = solid_rasterize_rays(
+                policy.layout, policy.band, false, axis,
+                [&](unsigned id) { return normals.at(id); },
+                [&](const SolidPoint &p) { return tree.nearest(p).point; },
+                inside);
+            if (values != field.values)
+              throw std::runtime_error(
+                  "Blocky original/native field bits differ");
+            auto raw = solid_blocky(policy.layout, values);
+            Mesh candidate;
+            for (const auto &p : raw.vertices)
+              candidate.append_vertex(p.data());
+            for (const auto &f : raw.triangles)
+              candidate.append_triangle(f[0], f[1], f[2]);
+            native = weld_exact(candidate);
+            bool rejected = false;
+            try {
+              make_solid(*source, options);
+            } catch (const std::runtime_error &e) {
+              rejected = std::string(e.what()).find("nonmanifold edges") !=
+                         std::string::npos;
+            }
+            if (!rejected)
+              throw std::runtime_error(
+                  "Invalid Blocky result was not rejected");
+            std::cout << "Original Blocky has "
+                      << referenceReport.nonmanifold_edges
+                      << " nonmanifold edges; native core compared and "
+                         "production rejection verified\n";
+          } else
+            native = make_solid(*source, options);
+          if (resolution == 16 && type != SolidType::Blocky) {
             ++corrected;
             if (!geometry.triangles.empty())
               throw std::runtime_error(

@@ -8,9 +8,10 @@ is an incomplete reconstruction and does not yet satisfy that goal.
 Try the [native alpha workflow](docs/ALPHA_USAGE.md).
 
 Make Solid now runs recovered original Fast/Accurate fields and seeded extraction.
-Eight box driver comparisons and both modes on curved meshes match original
-geometry bits/order. This is still incomplete: Blocky, Sharp Edge Preserve and
-postprocessing remain. The cut-bunny core has a small unwanted component also
+Blocky now uses the recovered voxel-face mesher. Eleven box driver comparisons
+match original geometry bits/order. Curved-mesh Blocky results also match the
+original core but can be nonmanifold and are rejected. Sharp Edge Preserve and
+postprocessing remain unfinished. The cut-bunny core has a small unwanted component also
 produced by the original core. See [recovery evidence](docs/MAKE_SOLID_RECOVERY.md).
 
 See [project scope and checkpoint](docs/PROJECT_SCOPE.md) and the
@@ -259,9 +260,10 @@ Select one object and use Edit → Make Solid. Set Solid Accuracy, Mesh Density 
 Solid Type (Fast by default), and signed Offset Distance in Accurate mode, then
 Update and Accept or Cancel. Accept adds a new solid
 object and hides/preserves the source. Both recovered cores support Undo/Redo,
-save/reopen and export, and can pass their results to subsequent Booleans. Blocky,
+save/reopen and export, and can pass their results to subsequent Booleans. Blocky
+is available with voxel-face geometry; Mesh Density is unused in this mode.
 Sharp Edge Preserve and advanced options remain unfinished. Original-code
-comparisons cover eight box core operations and both modes on curved meshes with
+comparisons cover eleven box core operations and three modes on curved meshes with
 shared input preparation; broad model and full tool parity remain unverified.
 
 [CSG implementation and verification](docs/CSG_ALPHA.md) ·

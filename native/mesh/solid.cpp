@@ -1,5 +1,6 @@
 #include "solid.hpp"
 #include "inspection.hpp"
+#include "solid_blocky.hpp"
 #include "solid_driver.hpp"
 #include "solid_octree.hpp"
 #include "solid_polygonizer.hpp"
@@ -21,7 +22,8 @@ std::unique_ptr<Mesh> make_solid(const Mesh &source,
       !options.maximum_field_samples || !options.maximum_triangles)
     throw std::invalid_argument("Invalid Make Solid parameters");
   if (options.solid_type != SolidType::Accurate &&
-      options.solid_type != SolidType::Fast)
+      options.solid_type != SolidType::Fast &&
+      options.solid_type != SolidType::Blocky)
     throw std::invalid_argument("Unsupported Solid Type");
   const bool distance = options.solid_type == SolidType::Accurate;
   if (!distance && options.offset_distance != 0)
@@ -151,69 +153,78 @@ std::unique_ptr<Mesh> make_solid(const Mesh &source,
       policy.layout, policy.band, policy.compute_band, axis,
       [&](unsigned id) { return normals.at(id); }, nearest, inside);
   cancel();
-  std::array<float, 6> extractionBounds;
-  for (unsigned a = 0; a < 3; ++a) {
-    extractionBounds[a] = policy.layout.origin[a];
-    extractionBounds[a + 3] =
-        float(policy.layout.dimensions[a]) * policy.layout.cell_size +
-        policy.layout.origin[a];
-  }
-  auto layout =
-      solid_polygonizer_layout(extractionBounds, options.mesh_density);
-  size_t cells = 1;
-  for (unsigned a = 0; a < 3; ++a) {
-    size_t n = size_t(layout.maximum_cell[a] - layout.minimum_cell[a]) + 1;
-    if (n > options.maximum_field_samples / cells)
-      throw std::runtime_error("Make Solid extraction sample budget exceeded");
-    cells *= n;
-  }
-  auto value = [&](const SolidPoint &point) {
-    cancel();
-    return solid_grid_value(policy.layout, field, point);
-  };
-  auto gradient = [&](const SolidPoint &point) {
-    return SolidFieldGradient{solid_grid_gradient(policy.layout, field, point),
-                              value(point) - offset};
-  };
-  auto seeds = solid_surface_seeds(*clean, distance ? offset : 0.f);
-  // Strict sign brackets cannot start on an exactly represented isosurface.
-  // Retry only these contacts from the original positive gradient step.
-  auto originalSeeds = seeds;
-  for (const auto &seed : originalSeeds)
-    if (value(seed) - offset == 0.f) {
-      auto g = solid_grid_gradient(policy.layout, field, seed);
-      float length =
-          float(std::sqrt(double((g[0] * g[0] + g[1] * g[1]) + g[2] * g[2])));
-      if (length > 1e-6f) {
-        SolidPoint shifted;
-        float inverse = 1.f / length, step = layout.cell_size / 1.1f;
-        for (unsigned a = 0; a < 3; ++a)
-          shifted[a] = (g[a] * inverse) * step + seed[a];
-        seeds.push_back(shifted);
+  SolidPolygonizerMesh extracted;
+  if (options.solid_type == SolidType::Blocky) {
+    SolidExtractionLimits limits{options.maximum_field_samples,
+                                 options.maximum_triangles, options.cancelled};
+    extracted = solid_blocky(policy.layout, field, limits);
+  } else {
+    std::array<float, 6> extractionBounds;
+    for (unsigned a = 0; a < 3; ++a) {
+      extractionBounds[a] = policy.layout.origin[a];
+      extractionBounds[a + 3] =
+          float(policy.layout.dimensions[a]) * policy.layout.cell_size +
+          policy.layout.origin[a];
+    }
+    auto layout =
+        solid_polygonizer_layout(extractionBounds, options.mesh_density);
+    size_t cells = 1;
+    for (unsigned a = 0; a < 3; ++a) {
+      size_t n = size_t(layout.maximum_cell[a] - layout.minimum_cell[a]) + 1;
+      if (n > options.maximum_field_samples / cells)
+        throw std::runtime_error(
+            "Make Solid extraction sample budget exceeded");
+      cells *= n;
+    }
+    auto value = [&](const SolidPoint &point) {
+      cancel();
+      return solid_grid_value(policy.layout, field, point);
+    };
+    auto gradient = [&](const SolidPoint &point) {
+      return SolidFieldGradient{
+          solid_grid_gradient(policy.layout, field, point),
+          value(point) - offset};
+    };
+    auto seeds = solid_surface_seeds(*clean, distance ? offset : 0.f);
+    // Strict sign brackets cannot start on an exactly represented isosurface.
+    // Retry only these contacts from the original positive gradient step.
+    auto originalSeeds = seeds;
+    for (const auto &seed : originalSeeds)
+      if (value(seed) - offset == 0.f) {
+        auto g = solid_grid_gradient(policy.layout, field, seed);
+        float length =
+            float(std::sqrt(double((g[0] * g[0] + g[1] * g[1]) + g[2] * g[2])));
+        if (length > 1e-6f) {
+          SolidPoint shifted;
+          float inverse = 1.f / length, step = layout.cell_size / 1.1f;
+          for (unsigned a = 0; a < 3; ++a)
+            shifted[a] = (g[a] * inverse) * step + seed[a];
+          seeds.push_back(shifted);
+        }
       }
-    }
 
-  SolidExtractionLimits limits{options.maximum_field_samples,
-                               options.maximum_triangles, options.cancelled,
-                               true};
-  // Wrapper flips during emission and reverses the finished mesh: the two
-  // orientation reversals cancel. Keep the original ordered final triangles.
-  auto extracted = solid_polygonize(layout, seeds, offset, 10, value, gradient,
-                                    false, limits);
-  if (extracted.triangles.empty()) {
-    // Occupancy plateaus can leave every original surface seed with zero
-    // gradient. Visit adjacent cells directly only after original bracketing
-    // fails completely; ordinary original traversal/order stays unchanged.
-    std::vector<SolidCellIndex> starts;
-    for (const auto &seed : originalSeeds) {
-      auto cell = solid_polygonizer_cell(layout, seed);
-      for (int z = -1; z <= 1; ++z)
-        for (int y = -1; y <= 1; ++y)
-          for (int x = -1; x <= 1; ++x)
-            starts.push_back({cell[0] + x, cell[1] + y, cell[2] + z});
+    SolidExtractionLimits limits{options.maximum_field_samples,
+                                 options.maximum_triangles, options.cancelled,
+                                 true};
+    // Wrapper flips during emission and reverses the finished mesh: the two
+    // orientation reversals cancel. Keep the original ordered final triangles.
+    extracted = solid_polygonize(layout, seeds, offset, 10, value, gradient,
+                                 false, limits);
+    if (extracted.triangles.empty()) {
+      // Occupancy plateaus can leave every original surface seed with zero
+      // gradient. Visit adjacent cells directly only after original bracketing
+      // fails completely; ordinary original traversal/order stays unchanged.
+      std::vector<SolidCellIndex> starts;
+      for (const auto &seed : originalSeeds) {
+        auto cell = solid_polygonizer_cell(layout, seed);
+        for (int z = -1; z <= 1; ++z)
+          for (int y = -1; y <= 1; ++y)
+            for (int x = -1; x <= 1; ++x)
+              starts.push_back({cell[0] + x, cell[1] + y, cell[2] + z});
+      }
+      extracted = solid_polygonize_cells(layout, starts, offset, 10, value,
+                                         false, limits);
     }
-    extracted = solid_polygonize_cells(layout, starts, offset, 10, value, false,
-                                       limits);
   }
   cancel();
   auto result = std::make_unique<Mesh>();

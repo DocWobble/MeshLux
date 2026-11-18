@@ -2,7 +2,7 @@
 #include "editing.hpp"
 #include <functional>
 namespace meshmixer::recovered {
-enum class SolidType { Accurate, Fast };
+enum class SolidType { Accurate, Fast, Blocky };
 struct SolidOptions {
   SolidType solid_type = SolidType::Accurate;
   unsigned solid_accuracy = 64;

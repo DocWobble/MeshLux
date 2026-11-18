@@ -219,6 +219,37 @@ public:
       }
     return result;
   }
+  SolidPolygonizerMesh blocky(const DriverResult &field) {
+    original_test::Mesh output(image_);
+    alignas(8) std::array<std::byte, 0x40> grid{};
+    std::memcpy(grid.data() + 8, field.layout.origin.data(), 12);
+    std::memcpy(grid.data() + 0x14, &field.layout.cell_size, 4);
+    std::memcpy(grid.data() + 0x18, field.layout.dimensions.data(), 12);
+    const float *data = field.values.data();
+    std::memcpy(grid.data() + 0x28, &data, 8);
+    using Code = void (*)();
+    uintptr_t table[2] = {
+        0, reinterpret_cast<uintptr_t>(image_.function<Code>(0x6ba880))};
+    uintptr_t callback[4] = {
+        reinterpret_cast<uintptr_t>(table) | 1,
+        reinterpret_cast<uintptr_t>(image_.function<Code>(0x6ba8a0)), 0, 0};
+    using Emit = void(__attribute__((ms_abi)) *)(void *, void *, void *);
+    image_.function<Emit>(0x747f90)(grid.data(), callback, output.data());
+    const auto &view =
+        *reinterpret_cast<const VertexStorageHeader *>(output.data());
+    SolidPolygonizerMesh result;
+    for (unsigned id = 0; id < vertex_storage_extent(view); ++id) {
+      SolidPoint p;
+      read_vertex(view, id, p.data(), nullptr);
+      result.vertices.push_back(p);
+    }
+    for (unsigned id = 0; id < triangle_storage_extent(view); ++id) {
+      std::array<unsigned, 3> f;
+      read_triangle(view, id, f.data());
+      result.triangles.push_back(f);
+    }
+    return result;
+  }
   std::vector<float> raster(const SolidGridLayout &layout,
                             const SolidBandOptions &options, bool band = true) {
     std::vector<float> values(size_t(layout.dimensions[0]) *

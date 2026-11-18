@@ -132,6 +132,22 @@ int main(int argc, char **argv) {
     }
     require(fastOffsetRejected,
             "Fast mode silently accepted an Accurate-only offset");
+    options.solid_type = SolidType::Blocky;
+    options.offset_distance = 0;
+    auto blocky = make_solid(*cube, options);
+    require(inspect_mesh(*blocky).volume_reliable,
+            "Blocky cube is not a valid solid");
+    options.mesh_density = 12;
+    auto sameBlocky = make_solid(*cube, options);
+    require(blocky->vertex_pool().extent() ==
+                    sameBlocky->vertex_pool().extent() &&
+                blocky->triangle_pool().extent() ==
+                    sameBlocky->triangle_pool().extent(),
+            "Blocky incorrectly used Mesh Density");
+    for (unsigned id = 0; id < blocky->vertex_pool().extent(); ++id)
+      require(blocky->vertex_pool().record(id).position ==
+                  sameBlocky->vertex_pool().record(id).position,
+              "Mesh Density moved Blocky vertices");
     SolidOptions scaledOptions;
     scaledOptions.solid_accuracy = scaledOptions.mesh_density = 16;
     auto tiny = fixtures::cube(0, 0, 0, 1e-6f);
@@ -149,7 +165,8 @@ int main(int argc, char **argv) {
             "Insufficient coordinate precision was not reported");
     if (argc > 1) {
       std::filesystem::create_directories(argv[1]);
-      for (auto item : {std::make_pair("repaired", repaired.get()),
+      for (auto item : {std::make_pair("blocky", blocky.get()),
+                        std::make_pair("repaired", repaired.get()),
                         std::make_pair("original", original.get()),
                         std::make_pair("outside", outside.get()),
                         std::make_pair("inside", inside.get()),

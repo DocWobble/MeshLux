@@ -17,6 +17,7 @@ inline void Window::solidDialog() {
   type->setObjectName("solidType");
   type->addItem("Fast");
   type->addItem("Accurate");
+  type->addItem("Blocky");
   layout->addRow("Solid Type", type);
   auto accuracy = new QSpinBox;
   accuracy->setObjectName("solidAccuracy");
@@ -74,11 +75,12 @@ inline void Window::solidDialog() {
           [&](int mode) {
             invalidate();
             offset->setEnabled(mode == 1);
+            density->setEnabled(mode != 2);
           });
   auto controls = [&](bool enabled) {
     type->setEnabled(enabled);
     accuracy->setEnabled(enabled);
-    density->setEnabled(enabled);
+    density->setEnabled(enabled && type->currentIndex() != 2);
     offset->setEnabled(enabled && type->currentIndex() == 1);
     update->setEnabled(enabled);
   };
@@ -89,8 +91,9 @@ inline void Window::solidDialog() {
     controls(false);
     message->setText("Computing solid…");
     SolidOptions options;
-    options.solid_type =
-        type->currentIndex() == 0 ? SolidType::Fast : SolidType::Accurate;
+    options.solid_type = type->currentIndex() == 0   ? SolidType::Fast
+                         : type->currentIndex() == 1 ? SolidType::Accurate
+                                                     : SolidType::Blocky;
     options.solid_accuracy = accuracy->value();
     options.mesh_density = density->value();
     options.offset_distance = type->currentIndex() == 1 ? offset->value() : 0;

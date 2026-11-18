@@ -54,7 +54,9 @@ Do not remove your `.meshlux` documents or exported meshes.
 4. Select one object and choose Edit → Make Solid. Start at 64/64. Update creates
    a preview, Solid Accuracy controls the sampled field, Mesh Density controls
    output tessellation. Fast uses an occupancy field; Accurate enables Offset
-   Distance to expand/contract in world units.
+   Distance to expand/contract in world units. Blocky emits voxel faces and uses
+   Solid Accuracy; Mesh Density is disabled. Diagonal voxel contacts may be
+   rejected as nonmanifold until repair is implemented.
    Accept creates a new object and hides/preserves its source; Cancel restores
    the source. Other original solid modes and
    advanced options remain unfinished. Inspect the result before further work.

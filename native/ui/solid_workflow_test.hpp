@@ -24,7 +24,7 @@ exerciseSolid(const QString &directory,
           "Solid intermediate save failed");
   auto run = [&](bool accept, bool immediateCancel = false,
                  bool invalidate = false, double worldOffset = 0,
-                 bool fast = false) {
+                 bool fast = false, bool blocky = false) {
     QTimer automation;
     unsigned ticks = 0;
     QTimer::singleShot(0, [&] {
@@ -34,10 +34,13 @@ exerciseSolid(const QString &directory,
       auto type = dialog->findChild<QComboBox *>("solidType");
       require(type && type->currentText() == "Fast",
               "Make Solid default is not Fast");
-      type->setCurrentIndex(fast ? 0 : 1);
+      type->setCurrentIndex(blocky ? 2 : fast ? 0 : 1);
       require(dialog->findChild<QDoubleSpinBox *>("solidOffset")->isEnabled() ==
-                  !fast,
+                  (!fast && !blocky),
               "Solid Type did not control Accurate-only offset");
+      require(dialog->findChild<QSpinBox *>("solidDensity")->isEnabled() ==
+                  !blocky,
+              "Blocky enabled an unused Mesh Density parameter");
       dialog->findChild<QSpinBox *>("solidAccuracy")->setValue(16);
       dialog->findChild<QSpinBox *>("solidDensity")->setValue(16);
       dialog->findChild<QDoubleSpinBox *>("solidOffset")->setValue(worldOffset);
@@ -78,6 +81,7 @@ exerciseSolid(const QString &directory,
   run(false, true);
   run(false);
   run(false, false, false, 0, true);
+  run(false, false, false, 0, false, true);
   run(false, false, true);
   require(window.objects[0].mesh == original.objects[0].mesh &&
               window.history.size() == history,
