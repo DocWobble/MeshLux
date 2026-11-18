@@ -219,6 +219,15 @@ public:
       }
     return result;
   }
+  void smooth_project(original_test::Mesh &mesh) {
+    using Run = void(__attribute__((ms_abi)) *)(void *, void *, unsigned, float,
+                                                void *);
+    image_.bind_import("_time64", &fixed_time);
+    image_.bind_import("srand", &fixed_seed);
+    image_.function<Run>(0x9d0150)(mesh.data(), scene_.data(), 3, .3f, nullptr);
+  }
+  static long long __attribute__((ms_abi)) fixed_time(void *) { return 0; }
+  static void __attribute__((ms_abi)) fixed_seed(unsigned) {}
   SolidPolygonizerMesh blocky(const DriverResult &field) {
     original_test::Mesh output(image_);
     alignas(8) std::array<std::byte, 0x40> grid{};

@@ -4,6 +4,7 @@
 #include "solid_driver.hpp"
 #include "solid_octree.hpp"
 #include "solid_polygonizer.hpp"
+#include "solid_relax.hpp"
 #include <algorithm>
 #include <cmath>
 #include <limits>
@@ -229,13 +230,22 @@ std::unique_ptr<Mesh> make_solid(const Mesh &source,
   cancel();
   auto result = std::make_unique<Mesh>();
   for (const auto &p : extracted.vertices) {
-    SolidPoint world;
-    for (unsigned a = 0; a < 3; ++a)
-      world[a] = p[a] / scale;
-    result->append_vertex(world.data());
+    result->append_vertex(p.data());
   }
   for (const auto &f : extracted.triangles)
     result->append_triangle(f[0], f[1], f[2]);
+  if (options.solid_type == SolidType::Fast) {
+    solid_uniform_relax(*result, 3, .3f, options.cancelled);
+    for (unsigned id = 0; id < result->vertex_pool().extent(); ++id) {
+      cancel();
+      auto &position = result->vertex_pool().record(id).position;
+      position = nearest(position);
+    }
+  }
+  if (scale != 1)
+    for (unsigned id = 0; id < result->vertex_pool().extent(); ++id)
+      for (float &v : result->vertex_pool().record(id).position)
+        v /= scale;
   // Validate the actual float positions that STL consumers will weld.
   result = weld_exact(*result);
   auto after = inspect_mesh(*result);

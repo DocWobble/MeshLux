@@ -165,7 +165,8 @@ int main(int argc, char **argv) {
             "Insufficient coordinate precision was not reported");
     if (argc > 1) {
       std::filesystem::create_directories(argv[1]);
-      for (auto item : {std::make_pair("blocky", blocky.get()),
+      for (auto item : {std::make_pair("fast", fast.get()),
+                        std::make_pair("blocky", blocky.get()),
                         std::make_pair("repaired", repaired.get()),
                         std::make_pair("original", original.get()),
                         std::make_pair("outside", outside.get()),

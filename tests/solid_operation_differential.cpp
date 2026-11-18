@@ -87,9 +87,24 @@ int main(int argc, char **argv) {
             referenceRaw.append_vertex(p.data());
           for (const auto &f : geometry.triangles)
             referenceRaw.append_triangle(f[0], f[1], f[2]);
+          if (type == SolidType::Fast && !geometry.triangles.empty()) {
+            original_test::Mesh post(image);
+            for (const auto &p : geometry.vertices)
+              post.vertex(p.data());
+            for (const auto &f : geometry.triangles)
+              post.triangle(f[0], f[1], f[2]);
+            original.smooth_project(post);
+            const auto &view =
+                *reinterpret_cast<const VertexStorageHeader *>(post.data());
+            for (unsigned id = 0; id < geometry.vertices.size(); ++id) {
+              SolidPoint p;
+              read_vertex(view, id, p.data(), nullptr);
+              referenceRaw.vertex_pool().record(id).position = p;
+            }
+          }
           auto reference = weld_exact(referenceRaw);
           auto referenceReport = inspect_mesh(*reference);
-          std::cout << "Original core: "
+          std::cout << "Original stage result: "
                     << reference->triangle_pool().state().live_count
                     << " faces, " << referenceReport.components
                     << " components, volume " << referenceReport.signed_volume

@@ -110,3 +110,10 @@ Blocky results also match but contain original nonmanifold contacts; production
 rejects those invalid outputs. This verifies the core and honest failure path,
 not complete Blocky repair parity. See the latest recovery section for counts
 and independent export evidence. Sharp Edge Preserve remains unavailable.
+
+Fast now includes the original wrapper's three uniform smoothing passes at 0.3
+and projection onto the prepared source surface. Forty-eight original smoother
+runs match every position bit, including boundary locking and adjacency overflow.
+The box/bunny operation comparisons now execute original smoothing/projection,
+not just the field/extraction drivers. Sharp Edge Preserve shares this prerequisite
+but its additional ten-iteration context/interleaved processing remains unrecovered.

@@ -8,6 +8,7 @@ is an incomplete reconstruction and does not yet satisfy that goal.
 Try the [native alpha workflow](docs/ALPHA_USAGE.md).
 
 Make Solid now runs recovered original Fast/Accurate fields and seeded extraction.
+Fast also applies the recovered three-pass smoothing and source-surface projection.
 Blocky now uses the recovered voxel-face mesher. Eleven box driver comparisons
 match original geometry bits/order. Curved-mesh Blocky results also match the
 original core but can be nonmanifold and are rejected. Sharp Edge Preserve and

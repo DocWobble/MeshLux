@@ -9,6 +9,56 @@ Likewise the closed-mesh Manifold Boolean backend is a temporary fallback, not
 recovery of Meshmixer's adaptive Boolean mathematics.
 
 
+## Fast smoothing/projection and Sharp Edge Preserve trace — 2026-11-18
+
+The wrapper `0x1409cfb30` performs additional processing after core extraction:
+Fast (frontend mode 1) calls `0x1409d0150` with three iterations and strength
+0.3. Sharp Edge Preserve (frontend mode 3) invokes `0x1409cf990`, which begins
+with the same step. Previous core-only matches did not cover this processing.
+Fast production now includes it.
+
+`0x1409d0150` constructs the smoother (`0x14075e740`), assigns the mesh through
+`0x14075f420`, invokes `0x14075ea60`, then projects vertices with `0x140b33f30`.
+The default weighting mode is zero: `0x1405f5290` gives each edge-neighbor a
+normalized uniform weight. Boundary vertices are locked. `0x14075f470` snapshots
+neighbor displacements before each simultaneous update:
+
+```
+delta[v] = ordered_sum((neighborPosition - position[v]) / neighborCount)
+next[v] = position[v] + 0.3f * delta[v]
+```
+
+The native implementation preserves the original multiplication/addition order
+and adjacency order, including overflow neighbors. It does not mutate global
+random state: the original update calls time/srand, but the recovered uniform
+weight/displacement path consumes no random draws. `0x140b33850`, reached through
+`0x140b33f30`, projects each live vertex using the source octree nearest-surface
+query; the native path uses the already recovered query implementation. Tiny-unit
+normalization is reversed after smoothing/projection, so queries use one
+coordinate system throughout.
+
+The new differential executes the original smoother initialization and update
+routines on 48 cases: closed/open boxes and irregular closed/open bipyramids
+with 24-neighbor poles, iteration counts 0/1/3/7 and strengths 0.3/-0.2/1.
+Every resulting position bit matches. The existing original/native operation
+comparison now executes original `0x1409d0150` for Fast as well. Eleven box
+operations still match, and Fast matches on the identically prepared bunny and
+cut-bunny after projection (cut-bunny volume approximately 20,967.8, 27,160 faces).
+This does not incorporate unrecovered edge culling or original cleanup before
+the wrapper, and it does not establish full original UI output equivalence.
+
+Independent trimesh inspection of the exported Fast cube reports 3,580 faces,
+one watertight consistently wound component, and volume 0.99651684. All 44
+CTest cases pass after this integration.
+
+Sharp Edge Preserve is **not enabled**. Its remaining wrapper sequence obtains
+source state with `0x14058a290`, configures `0x140bc2e10`/`0x140bc50d0`, and runs
+`0x140bc4f90` with ten iterations. That routine interleaves a separate mesh
+processing context (`0x1406d38d0`) with `0x140bc3830`, then performs three final
+context passes. The mathematics and full behavior of these stages still need
+reconstruction and original-code comparisons. Reusing Fast under the Sharp
+Edge Preserve label would not implement this contract.
+
 ## Blocky voxel mesher — 2026-11-18
 
 `native/mesh/solid_blocky.cpp` reconstructs `0x140747f90`, invoked by the
