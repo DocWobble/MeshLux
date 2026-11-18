@@ -9,6 +9,47 @@ Likewise the closed-mesh Manifold Boolean backend is a temporary fallback, not
 recovery of Meshmixer's adaptive Boolean mathematics.
 
 
+## Edge split connectivity and linear placement — 2026-11-18
+
+`solid_remesh_apply_split` reconstructs the manifold geometry/attribute path of
+original `0x1405d14c0`, its interior routine `0x1405d1550` and single-face boundary
+routine `0x1405d0f20`. Boundary splitting requires an explicit option, matching
+the wrapper gate. Nonmanifold edges are explicitly rejected by this native
+subset; the original interior routine's broader incident-face handling is not
+claimed reconstructed.
+
+The new vertex uses the core split's endpoint midpoint and normalized sum of
+endpoint normals. Each incident face retains its ID correspondence, rotates to
+its opposite corner, and becomes `(opposite, nextEndpoint, newVertex)`; a child
+`(opposite, newVertex, previousEndpoint)` is appended in sorted incident-face
+order. Original face metadata is retained on the replaced face and copied to
+the new child as in the original append path. Endpoint attribute averages and
+the boundary flag are preserved. The immutable native rebuild returns vertex,
+retained-face and child-face correspondence maps; it does not reproduce original
+pool/free-list or edge-cache identities and costs a mesh rebuild per operation.
+A production performance claim requires a full, appropriately efficient driver.
+
+Separately, `solid_remesh_linear_sample` reconstructs original `0x1406da490`,
+which the Sharp split-placement helper `0x1406da570` uses in mode zero. It computes
+`(1-t)*a + t*b` for positions and normals, normalizes above the float 1e-6 cutoff,
+and returns the original pre-normalization length. The remesher overrides the
+core split position/normal with this placement. These stages remain separate;
+nonlinear placement and cached-position overlays are not implemented.
+
+Original-code comparisons now cover 10,000 linear placements (including cancelling
+normals and extrapolation weights) and 2,000 manifold split attempts on closed
+meshes and open patches. All 1,467 applied cases match vertex position/normal,
+vertex attributes/flags, ordered triangles and face metadata; all 533 boundary
+rejections agree. Eight successive closed-cube splits match original positions
+and triangle order after each edit. Independent trimesh inspection of the
+exported result reports 16 vertices, 28 faces, one watertight consistently wound
+component, volume 1, area 6 and Euler characteristic 2. All 49 tests pass.
+
+This adds working geometry dependencies for Sharp, not the complete mode.
+Sizing/constraint-aware split scheduling, collapse, context smoothing, remesher
+constraint providers and the full phase driver remain unfinished. Sharp remains
+unavailable in the application UI.
+
 ## Remesher phase trace and edge flips — 2026-11-18
 
 The Sharp remesher dispatcher `0x1406d38d0` is now traced against constructor

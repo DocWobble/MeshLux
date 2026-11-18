@@ -138,3 +138,11 @@ executions. Four successive closed-cube flips also match ordered triangles and
 retain valid geometry. Native rebuilds return ID maps rather than matching
 original pool/cache identities. Full collapse/split/smoothing, constraint and
 phase integration remain unfinished, so Sharp is still disabled.
+
+Manifold split connectivity/default attributes and mode-zero linear placement
+are now reconstructed. Ten thousand placement calculations and 2,000 split
+attempts match original scoped behavior, including 1,467 applications and 533
+boundary rejections. Eight successive splits preserve independently verified
+closed-cube geometry. Split scheduling, collapse, context smoothing and full
+Sharp driver/constraint integration still need implementation; no mode-completion
+claim follows from these component results.

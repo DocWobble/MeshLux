@@ -24,4 +24,23 @@ struct SolidRemeshFlipResult {
 // native rebuild. Maps preserve correspondence across compacted storage slots.
 SolidRemeshFlipResult solid_remesh_apply_flip(const Mesh &, unsigned edge);
 
+struct SolidRemeshSample {
+  SolidPoint position, normal;
+  float normal_length;
+};
+// Original 0x1406da490 linear split placement (mode 0).
+SolidRemeshSample solid_remesh_linear_sample(const SolidPoint &,
+                                             const SolidPoint &,
+                                             const SolidPoint &,
+                                             const SolidPoint &, float t = .5f);
+struct SolidRemeshSplitResult {
+  std::unique_ptr<Mesh> mesh;
+  std::map<unsigned, unsigned> vertex_ids, face_ids, child_faces;
+  unsigned new_vertex;
+};
+// Original mesh split connectivity/default attributes, rebuilt immutably.
+// Manifold interior edges and optionally single-face boundaries are supported.
+SolidRemeshSplitResult solid_remesh_apply_split(const Mesh &, unsigned edge,
+                                                bool allow_boundary = false);
+
 } // namespace meshmixer::recovered

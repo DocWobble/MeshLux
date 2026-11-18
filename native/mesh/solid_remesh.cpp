@@ -1,5 +1,7 @@
 #include "solid_remesh.hpp"
+#include <algorithm>
 #include <cmath>
+#include <cstring>
 #include <stdexcept>
 namespace meshmixer::recovered {
 namespace {
@@ -146,6 +148,124 @@ SolidRemeshFlipResult solid_remesh_apply_flip(const Mesh &source,
     result.mesh->triangle_pool().record(out).unknown_tail =
         source.triangle_pool().record(id).unknown_tail;
     result.face_ids.emplace(id, out);
+  }
+  return result;
+}
+
+namespace {
+float normalize_split(SolidPoint &n) {
+  float length =
+      float(std::sqrt(double((n[0] * n[0] + n[1] * n[1]) + n[2] * n[2])));
+  if (length <= 1e-6f) {
+    n = {};
+    return 0;
+  }
+  float inverse = 1.f / length;
+  for (float &v : n)
+    v *= inverse;
+  return length;
+}
+} // namespace
+SolidRemeshSample solid_remesh_linear_sample(const SolidPoint &a,
+                                             const SolidPoint &b,
+                                             const SolidPoint &na,
+                                             const SolidPoint &nb, float t) {
+  if (!std::isfinite(t))
+    throw std::invalid_argument("Nonfinite split interpolation");
+  SolidRemeshSample sample;
+  float left = 1.f - t;
+  for (unsigned i = 0; i < 3; ++i) {
+    sample.position[i] = left * a[i] + t * b[i];
+    sample.normal[i] = left * na[i] + t * nb[i];
+  }
+  sample.normal_length = normalize_split(sample.normal);
+  return sample;
+}
+SolidRemeshSplitResult solid_remesh_apply_split(const Mesh &source,
+                                                unsigned edge,
+                                                bool allow_boundary) {
+  if (edge >= source.edge_pool().extent() ||
+      source.nonmanifold_edges().count(edge))
+    throw std::invalid_argument("Invalid split edge");
+  const auto &e = source.edge_pool().record(edge);
+  if (e.reference_count <= 0 || e.reference_count == 0x7fffffff ||
+      e.triangles[0] == ~0u || (e.triangles[1] == ~0u && !allow_boundary))
+    throw std::invalid_argument("Split requires an allowed manifold edge");
+  std::vector<unsigned> incident{e.triangles[0]};
+  if (e.triangles[1] != ~0u)
+    incident.push_back(e.triangles[1]);
+  std::sort(incident.begin(), incident.end());
+  const auto &a = source.vertex_pool().record(e.vertices[0]);
+  const auto &b = source.vertex_pool().record(e.vertices[1]);
+  SolidPoint point, normal;
+  for (unsigned i = 0; i < 3; ++i) {
+    point[i] = (b.position[i] + a.position[i]) * .5f;
+    normal[i] = a.normal[i] + b.normal[i];
+  }
+  normalize_split(normal);
+  SolidRemeshSplitResult result;
+  result.mesh = std::make_unique<Mesh>();
+  const auto view = source.view();
+  for (unsigned id = 0; id < source.vertex_pool().extent(); ++id) {
+    if (!vertex_slot_is_live(view, id))
+      continue;
+    const auto &v = source.vertex_pool().record(id);
+    auto out = result.mesh->append_vertex(v.position.data(), v.normal.data());
+    auto &copy = result.mesh->vertex_pool().record(out);
+    copy.auxiliary = v.auxiliary;
+    copy.flags = v.flags;
+    copy.unknown32 = v.unknown32;
+    result.vertex_ids.emplace(id, out);
+  }
+  result.new_vertex = result.mesh->append_vertex(point.data(), normal.data());
+  auto &added = result.mesh->vertex_pool().record(result.new_vertex);
+  for (unsigned i = 0; i < 4; ++i)
+    added.auxiliary[i] = (a.auxiliary[i] + b.auxiliary[i]) * .5f;
+  for (unsigned i = 0; i < 2; ++i) {
+    float va, vb;
+    std::memcpy(&va, a.unknown32.data() + 4 * i, 4);
+    std::memcpy(&vb, b.unknown32.data() + 4 * i, 4);
+    float mean = (va + vb) * .5f;
+    std::memcpy(added.unknown32.data() + 4 * i, &mean, 4);
+  }
+  if (e.triangles[1] == ~0u)
+    added.flags |= 2;
+  std::map<unsigned, std::array<unsigned, 3>> retained, children;
+  for (unsigned id : incident) {
+    const auto &f = source.triangle_pool().record(id).vertices;
+    unsigned i = 0;
+    while (i < 3 && (f[i] == e.vertices[0] || f[i] == e.vertices[1]))
+      ++i;
+    if (i == 3)
+      throw std::invalid_argument("Invalid split face");
+    retained[id] = {result.vertex_ids.at(f[i]),
+                    result.vertex_ids.at(f[(i + 1) % 3]), result.new_vertex};
+    children[id] = {result.vertex_ids.at(f[i]), result.new_vertex,
+                    result.vertex_ids.at(f[(i + 2) % 3])};
+  }
+  for (unsigned id = 0; id < source.triangle_pool().extent(); ++id) {
+    if (!triangle_slot_is_live(view, id))
+      continue;
+    std::array<unsigned, 3> f;
+    if (retained.count(id))
+      f = retained.at(id);
+    else
+      for (unsigned i = 0; i < 3; ++i)
+        f[i] =
+            result.vertex_ids.at(source.triangle_pool().record(id).vertices[i]);
+    auto out = result.mesh->append_triangle(f[0], f[1], f[2]);
+    result.mesh->triangle_pool().record(out).unknown_tail =
+        source.triangle_pool().record(id).unknown_tail;
+    result.face_ids.emplace(id, out);
+  }
+  for (unsigned id : incident) {
+    const auto &f = children.at(id);
+    auto out = result.mesh->append_triangle(f[0], f[1], f[2]);
+    auto &tail = result.mesh->triangle_pool().record(out).unknown_tail;
+    std::copy(source.triangle_pool().record(id).unknown_tail.begin() + 4,
+              source.triangle_pool().record(id).unknown_tail.end(),
+              tail.begin() + 4);
+    result.child_faces.emplace(id, out);
   }
   return result;
 }
