@@ -117,3 +117,9 @@ runs match every position bit, including boundary locking and adjacency overflow
 The box/bunny operation comparisons now execute original smoothing/projection,
 not just the field/extraction drivers. Sharp Edge Preserve shares this prerequisite
 but its additional ten-iteration context/interleaved processing remains unrecovered.
+
+Sharp's numerical projection pass `0x140bc3830` is reconstructed and compared
+against 320 original executions with controlled planar/curved target providers.
+Query order, positions and finite error metrics match. The actual source target
+provider and interleaved topology processing are not yet verified, so Sharp Edge
+Preserve remains disabled; this is component evidence, not complete mode parity.

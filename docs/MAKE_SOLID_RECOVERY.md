@@ -9,6 +9,47 @@ Likewise the closed-mesh Manifold Boolean backend is a temporary fallback, not
 recovery of Meshmixer's adaptive Boolean mathematics.
 
 
+## Sharp projection/accumulation pass — 2026-11-18
+
+`native/mesh/solid_sharp.cpp` now reconstructs the numerical mesh projection pass
+`0x140bc3830` used by the Sharp wrapper. This is a kernel, **not an enabled Sharp
+Edge Preserve tool**. Its target query is explicit and the interleaved topology
+processing remains unrecovered.
+
+For each live face, it computes `v2 + (v0 + v1)` times float 1/3, queries a target
+point/normal, and offsets the target along that normal. Faces participate only
+when their center is within the supplied radius. Each corner is projected onto
+the target tangent plane. The computed displacement is normalized only above
+`1e-6f`, capped at radius/3, weighted by its uncapped length/radius, and accumulated
+in triangle order. Vertices receive the weighted average, subject to optional
+boundary locking and a strict final displacement limit. Distance accumulation
+and mean error are exposed; no participating corners gives NaN mean as in the
+original (the diagnostic is not a success flag).
+
+The distance used to admit a face uses float squared differences before sqrt;
+the final vertex displacement gate uses double subtraction/squared distance.
+Assembly corrected the decompiler's apparent centroid association, and the
+original target-query ABI has separate point/normal output pointers. These
+numerical details are retained; contraction is disabled for this source.
+
+`tests/solid_sharp_differential.cpp` executes original `0x140bc3830` on 320 cases
+with identical controlled target callbacks: planar and curved targets, closed
+and open inputs, boundary locking, signed target offsets, and cases immediately
+below/at/above the displacement cutoff and radius boundary. Query traces and
+position bits match; finite total/mean error bits match and no-participation NaN
+classification agrees. A separate known-plane case verifies that all three
+vertices reach the expected plane. This establishes the projection kernel with
+those providers, not the original mesh target provider or full mode behavior.
+
+Further source-query tracing: `0x14058a290` constructs a wrapper with vtable
+`0x141330818`; its slot +0x10 is `0x14058a010`. That function requests the nearest
+source triangle from the scene octree, then obtains its normal via `0x1405cb1f0`.
+The latter uses approximate double inverse-square-root edge normalization before
+cross-product normalization and float conversion. Exact provider reconstruction
+and comparisons remain necessary; substituting a generic interpolated vertex
+normal would not establish equivalence. The `0x1406d38d0` topology-changing stage
+and complete ten-iteration workflow also remain open.
+
 ## Fast smoothing/projection and Sharp Edge Preserve trace — 2026-11-18
 
 The wrapper `0x1409cfb30` performs additional processing after core extraction:
