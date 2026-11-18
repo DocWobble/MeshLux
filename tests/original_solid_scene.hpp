@@ -182,7 +182,7 @@ public:
   }
   SolidPolygonizerMesh extract(original_test::Mesh &source,
                                const DriverResult &field, float offset,
-                               unsigned density) {
+                               unsigned density, bool distance = true) {
     void *input = source.data();
     std::memcpy(scene_.data() + 0x38, &input, 8);
     alignas(8) std::array<std::byte, 0xe0> object{};
@@ -197,6 +197,8 @@ public:
     std::memcpy(object.data() + 0x88, &end, 8);
     std::memcpy(object.data() + 0x90, &end, 8);
     std::memcpy(object.data() + 0xb8, &offset, 4);
+    int mode = distance ? 0 : 1;
+    std::memcpy(object.data() + 0x54, &mode, 4);
     std::memcpy(object.data() + 0xd0, &density, 4);
     using Extract = void(__attribute__((ms_abi)) *)(void *);
     image_.function<Extract>(0x6b7d80)(object.data());

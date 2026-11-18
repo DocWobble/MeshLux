@@ -1,6 +1,7 @@
 #pragma once
 #include "solid.hpp"
 #include "window.hpp"
+#include <QComboBox>
 #include <atomic>
 #include <future>
 inline void Window::solidDialog() {
@@ -12,7 +13,11 @@ inline void Window::solidDialog() {
   QDialog dialog(this);
   dialog.setWindowTitle("Make Solid");
   auto layout = new QFormLayout(&dialog);
-  layout->addRow("Solid Type", new QLabel("Accurate"));
+  auto type = new QComboBox;
+  type->setObjectName("solidType");
+  type->addItem("Fast");
+  type->addItem("Accurate");
+  layout->addRow("Solid Type", type);
   auto accuracy = new QSpinBox;
   accuracy->setObjectName("solidAccuracy");
   accuracy->setRange(8, 128);
@@ -27,6 +32,7 @@ inline void Window::solidDialog() {
   offset->setObjectName("solidOffset");
   offset->setDecimals(6);
   offset->setRange(-1e6, 1e6);
+  offset->setEnabled(false);
   layout->addRow("Offset Distance", offset);
   auto update = new QPushButton("Update");
   update->setObjectName("solidUpdate");
@@ -64,10 +70,16 @@ inline void Window::solidDialog() {
           [&](int) { invalidate(); });
   connect(offset, qOverload<double>(&QDoubleSpinBox::valueChanged), &dialog,
           [&](double) { invalidate(); });
+  connect(type, qOverload<int>(&QComboBox::currentIndexChanged), &dialog,
+          [&](int mode) {
+            invalidate();
+            offset->setEnabled(mode == 1);
+          });
   auto controls = [&](bool enabled) {
+    type->setEnabled(enabled);
     accuracy->setEnabled(enabled);
     density->setEnabled(enabled);
-    offset->setEnabled(enabled);
+    offset->setEnabled(enabled && type->currentIndex() == 1);
     update->setEnabled(enabled);
   };
   connect(update, &QPushButton::clicked, &dialog, [&] {
@@ -77,9 +89,11 @@ inline void Window::solidDialog() {
     controls(false);
     message->setText("Computing solid…");
     SolidOptions options;
+    options.solid_type =
+        type->currentIndex() == 0 ? SolidType::Fast : SolidType::Accurate;
     options.solid_accuracy = accuracy->value();
     options.mesh_density = density->value();
-    options.offset_distance = offset->value();
+    options.offset_distance = type->currentIndex() == 1 ? offset->value() : 0;
     options.cancelled = [cancelled] { return cancelled->load(); };
     try {
       task = std::async(std::launch::async, [original, options] {

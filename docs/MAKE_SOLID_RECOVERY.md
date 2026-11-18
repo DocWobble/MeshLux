@@ -9,6 +9,43 @@ Likewise the closed-mesh Manifold Boolean backend is a temporary fallback, not
 recovery of Meshmixer's adaptive Boolean mathematics.
 
 
+## Fast mode and curved-mesh original comparison — 2026-11-18
+
+Fast is now exposed in the native tool and selected by default. Accurate remains
+available; Offset Distance is enabled only for Accurate. The native Fast path
+uses core mode 1: occupancy field (no distance-band computation), the same
+recovered field grid/interpolation and polygonizer, and unshifted surface seeds.
+The original extraction-driver test adapter now sets core mode explicitly.
+Eight box operations (six Accurate, two Fast) match final vertex bits and triangle
+ordering. Two symmetric-box cases return no triangles from the original driver;
+native extraction produces valid geometry with decreasing volume error as
+resolution increases. Besides the zero-contact retry already described below,
+when seeded extraction produces no triangles the native implementation tries
+cells immediately neighboring the original seeds. This handles flat occupancy
+plateaus; it is an explicit robustness departure, not original-code equivalence.
+
+The operation differential accepts an optional mesh path. For open input, the
+test prepares planar boundaries identically before invoking either core; this
+isolates the recovered stages and **does not validate original hole patching**.
+The original bunny gives bit-identical results in both modes with this shared
+preparation: Accurate 22,996 faces, Fast 23,568. A dedicated local CTest retains
+this comparison (the original executable/assets remain test-only).
+
+On `build-alpha/bunny-solid64-cut.stl` at 64/64, the original field/extraction
+core produces exactly the same unwanted second component as the native core.
+All vertices and triangle order match: Accurate 26,308 faces, Fast 27,160.
+The prior island finding is therefore not a mismatch in these reconstructed
+stages. Whether full original Make Solid culling/repair removes it remains
+unverified; full-tool parity and desired topology are still open.
+
+Reproduce locally with the preserved hash-checked oracle image:
+
+```sh
+./build-alpha/solid-operation-differential build-alpha/image-oracle
+./build-alpha/solid-operation-differential build-alpha/image-oracle evidence/installed/meshmixer/models/bunnyr.obj
+./build-alpha/solid-operation-differential build-alpha/image-oracle build-alpha/bunny-solid64-cut.stl
+```
+
 ## Production integration — 2026-11-18
 
 `native/mesh/solid.cpp` now connects the recovered driver grid/band policy,
@@ -48,7 +85,7 @@ an unwanted eight-face island of volume 0.17042; the input has one component.
 This is an unresolved topology artifact, not a complete parity pass. No island
 was silently deleted to make the result appear correct.
 
-Still missing: other Solid Type modes, original general boundary patching,
+Still missing: Blocky and Sharp Edge Preserve modes, original general boundary patching,
 minimum thickness, field smoothing, edge culling, repair/attribute transfer,
 robust directed-ray traversal, full original GUI comparisons and broad damaged
 scan coverage. These remain requirements of the active goal.

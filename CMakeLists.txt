@@ -71,6 +71,9 @@ if(BUILD_TESTING AND BUILD_ORIGINAL_CODE_TESTS AND CMAKE_SYSTEM_PROCESSOR MATCHE
   target_link_libraries(solid-operation-differential PRIVATE mm-recovered-mesh)
   add_dependencies(solid-operation-differential image-oracle-fixture)
   add_test(NAME solid-operation-original-differential COMMAND solid-operation-differential "${CMAKE_CURRENT_BINARY_DIR}/image-oracle")
+  add_test(NAME solid-bunny-core-original-differential COMMAND solid-operation-differential
+    "${CMAKE_CURRENT_BINARY_DIR}/image-oracle"
+    "${CMAKE_CURRENT_SOURCE_DIR}/evidence/installed/meshmixer/models/bunnyr.obj")
   add_executable(solid-driver-differential tests/solid_driver_differential.cpp)
   target_link_libraries(solid-driver-differential PRIVATE mm-recovered-mesh)
   add_dependencies(solid-driver-differential image-oracle-fixture)

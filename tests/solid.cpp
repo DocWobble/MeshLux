@@ -115,6 +115,23 @@ int main(int argc, char **argv) {
             "STL-style triangle soup changed solid geometry");
     require(soup.vertex_pool().extent() == 36,
             "Make Solid welded the source in place");
+    options.solid_type = SolidType::Fast;
+    auto fast = make_solid(*cube, options);
+    require(inspect_mesh(*fast).volume_reliable,
+            "Fast mode did not produce a solid");
+    require(fast->triangle_pool().state().live_count !=
+                    original->triangle_pool().state().live_count ||
+                std::abs(inspect_mesh(*fast).signed_volume - volume) > 1e-6,
+            "Fast mode reused the Accurate output");
+    options.offset_distance = .1;
+    bool fastOffsetRejected = false;
+    try {
+      make_solid(*cube, options);
+    } catch (const std::invalid_argument &) {
+      fastOffsetRejected = true;
+    }
+    require(fastOffsetRejected,
+            "Fast mode silently accepted an Accurate-only offset");
     SolidOptions scaledOptions;
     scaledOptions.solid_accuracy = scaledOptions.mesh_density = 16;
     auto tiny = fixtures::cube(0, 0, 0, 1e-6f);

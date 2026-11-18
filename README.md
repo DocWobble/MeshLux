@@ -7,10 +7,11 @@ is an incomplete reconstruction and does not yet satisfy that goal.
 
 Try the [native alpha workflow](docs/ALPHA_USAGE.md).
 
-Make Solid now runs the recovered original Accurate field and seeded extraction
-stages. Six full driver comparisons match original geometry bits/order. This is
-still incomplete: other modes/postprocessing remain, and the cut-bunny export
-has a small unwanted component. See [recovery evidence](docs/MAKE_SOLID_RECOVERY.md).
+Make Solid now runs recovered original Fast/Accurate fields and seeded extraction.
+Eight box driver comparisons and both modes on curved meshes match original
+geometry bits/order. This is still incomplete: Blocky, Sharp Edge Preserve and
+postprocessing remain. The cut-bunny core has a small unwanted component also
+produced by the original core. See [recovery evidence](docs/MAKE_SOLID_RECOVERY.md).
 
 See [project scope and checkpoint](docs/PROJECT_SCOPE.md) and the
 [owner-provided acceptance anchors](docs/ACCEPTANCE_ANCHORS.md).
@@ -255,12 +256,13 @@ path remains available for open meshes; its sharp-feature failures remain open.
 Target edge length and join tolerance apply to that adaptive path.
 
 Select one object and use Edit → Make Solid. Set Solid Accuracy, Mesh Density and
-signed Offset Distance, then Update and Accept or Cancel. Accept adds a new solid
-object and hides/preserves the source. The recovered Accurate core supports
-Undo/Redo, save/reopen and export,
-and can pass its result to subsequent Booleans. Other original solid modes and
-advanced options remain unfinished. Original-code comparisons cover six complete
-core operations; broad model and full tool parity remain unverified.
+Solid Type (Fast by default), and signed Offset Distance in Accurate mode, then
+Update and Accept or Cancel. Accept adds a new solid
+object and hides/preserves the source. Both recovered cores support Undo/Redo,
+save/reopen and export, and can pass their results to subsequent Booleans. Blocky,
+Sharp Edge Preserve and advanced options remain unfinished. Original-code
+comparisons cover eight box core operations and both modes on curved meshes with
+shared input preparation; broad model and full tool parity remain unverified.
 
 [CSG implementation and verification](docs/CSG_ALPHA.md) ·
 [Make Solid implementation and limits](docs/MAKE_SOLID_RECOVERY.md)

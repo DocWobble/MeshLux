@@ -94,3 +94,11 @@ fresh-process project reopening pass. See the production integration section in
 MAKE_SOLID_RECOVERY.md for departures and remaining gaps. The reported cut-bunny
 exports watertight geometry but still has an unwanted eight-face island, so this
 case is not accepted as parity-complete.
+
+Fast mode now uses recovered occupancy fields and unshifted seeds; the UI defaults
+to Fast and enables Offset Distance only for Accurate. Eight box core cases and
+both modes on the identically planar-prepared bunny match the original geometry
+bits/order. Both modes on the cut-bunny also match exactly, including its tiny
+island; removal by full original postprocessing has not been established. Two
+original symmetric-box seed failures are tested as explicit native fixes rather
+than equivalence cases. Blocky and Sharp Edge Preserve remain missing.

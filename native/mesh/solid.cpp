@@ -20,6 +20,12 @@ std::unique_ptr<Mesh> make_solid(const Mesh &source,
       !std::isfinite(options.offset_distance) ||
       !options.maximum_field_samples || !options.maximum_triangles)
     throw std::invalid_argument("Invalid Make Solid parameters");
+  if (options.solid_type != SolidType::Accurate &&
+      options.solid_type != SolidType::Fast)
+    throw std::invalid_argument("Unsupported Solid Type");
+  const bool distance = options.solid_type == SolidType::Accurate;
+  if (!distance && options.offset_distance != 0)
+    throw std::invalid_argument("Offset Distance requires Accurate Solid Type");
   auto report = inspect_mesh(source);
   if (!report.has_bounds || report.nonfinite_faces ||
       !source.triangle_pool().state().live_count)
@@ -78,7 +84,7 @@ std::unique_ptr<Mesh> make_solid(const Mesh &source,
   float offset = float(options.offset_distance * scale);
   auto policy =
       solid_driver_grid(bounds, options.solid_accuracy, options.mesh_density,
-                        offset, true, -1.f, 1.f, true);
+                        offset, distance, -1.f, 1.f, true);
   size_t samples = 1;
   for (int n : policy.layout.dimensions) {
     if (n <= 0 || size_t(n) > options.maximum_field_samples / samples)
@@ -142,7 +148,7 @@ std::unique_ptr<Mesh> make_solid(const Mesh &source,
         [&](unsigned id) { return doubleTriangles.at(id); }, {});
   };
   auto field = solid_rasterize_rays(
-      policy.layout, policy.band, true, axis,
+      policy.layout, policy.band, policy.compute_band, axis,
       [&](unsigned id) { return normals.at(id); }, nearest, inside);
   cancel();
   std::array<float, 6> extractionBounds;
@@ -169,7 +175,7 @@ std::unique_ptr<Mesh> make_solid(const Mesh &source,
     return SolidFieldGradient{solid_grid_gradient(policy.layout, field, point),
                               value(point) - offset};
   };
-  auto seeds = solid_surface_seeds(*clean, offset);
+  auto seeds = solid_surface_seeds(*clean, distance ? offset : 0.f);
   // Strict sign brackets cannot start on an exactly represented isosurface.
   // Retry only these contacts from the original positive gradient step.
   auto originalSeeds = seeds;
@@ -194,6 +200,21 @@ std::unique_ptr<Mesh> make_solid(const Mesh &source,
   // orientation reversals cancel. Keep the original ordered final triangles.
   auto extracted = solid_polygonize(layout, seeds, offset, 10, value, gradient,
                                     false, limits);
+  if (extracted.triangles.empty()) {
+    // Occupancy plateaus can leave every original surface seed with zero
+    // gradient. Visit adjacent cells directly only after original bracketing
+    // fails completely; ordinary original traversal/order stays unchanged.
+    std::vector<SolidCellIndex> starts;
+    for (const auto &seed : originalSeeds) {
+      auto cell = solid_polygonizer_cell(layout, seed);
+      for (int z = -1; z <= 1; ++z)
+        for (int y = -1; y <= 1; ++y)
+          for (int x = -1; x <= 1; ++x)
+            starts.push_back({cell[0] + x, cell[1] + y, cell[2] + z});
+    }
+    extracted = solid_polygonize_cells(layout, starts, offset, 10, value, false,
+                                       limits);
+  }
   cancel();
   auto result = std::make_unique<Mesh>();
   for (const auto &p : extracted.vertices) {

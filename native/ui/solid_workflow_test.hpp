@@ -1,5 +1,6 @@
 #pragma once
 #include "window.hpp"
+#include <QComboBox>
 inline void
 exerciseSolid(const QString &directory,
               const std::function<void(bool, const char *)> &require) {
@@ -22,13 +23,21 @@ exerciseSolid(const QString &directory,
   require(window.saveProject(directory + "/solid-intermediate.meshlux"),
           "Solid intermediate save failed");
   auto run = [&](bool accept, bool immediateCancel = false,
-                 bool invalidate = false, double worldOffset = 0) {
+                 bool invalidate = false, double worldOffset = 0,
+                 bool fast = false) {
     QTimer automation;
     unsigned ticks = 0;
     QTimer::singleShot(0, [&] {
       auto dialog = window.activeToolDialog;
       if (!dialog)
         qFatal("Make Solid dialog did not open");
+      auto type = dialog->findChild<QComboBox *>("solidType");
+      require(type && type->currentText() == "Fast",
+              "Make Solid default is not Fast");
+      type->setCurrentIndex(fast ? 0 : 1);
+      require(dialog->findChild<QDoubleSpinBox *>("solidOffset")->isEnabled() ==
+                  !fast,
+              "Solid Type did not control Accurate-only offset");
       dialog->findChild<QSpinBox *>("solidAccuracy")->setValue(16);
       dialog->findChild<QSpinBox *>("solidDensity")->setValue(16);
       dialog->findChild<QDoubleSpinBox *>("solidOffset")->setValue(worldOffset);
@@ -68,6 +77,7 @@ exerciseSolid(const QString &directory,
   const auto history = window.history.size();
   run(false, true);
   run(false);
+  run(false, false, false, 0, true);
   run(false, false, true);
   require(window.objects[0].mesh == original.objects[0].mesh &&
               window.history.size() == history,
