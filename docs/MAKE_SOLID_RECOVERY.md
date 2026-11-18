@@ -2,10 +2,56 @@
 
 The objective is reconstruction of the original mathematics and application
 behavior. A working approximation from another algorithm does not meet that
-objective. The alpha's winding-based field and Manifold extraction are an
-experimental proxy, not a recovered implementation of Meshmixer Make Solid.
+objective. The current Accurate-mode backend uses the recovered field and
+seeded extractor. Historical proxy-status statements below describe earlier
+checkpoints and are superseded by the integration status immediately below.
 Likewise the closed-mesh Manifold Boolean backend is a temporary fallback, not
 recovery of Meshmixer's adaptive Boolean mathematics.
+
+
+## Production integration — 2026-11-18
+
+`native/mesh/solid.cpp` now connects the recovered driver grid/band policy,
+immutable octree queries, raycast distance raster, component-ordered surface
+seeds, scalar interpolation/gradients and seeded polygonizer. The product no
+longer uses the winding-number field or Manifold LevelSet for Make Solid.
+`tests/solid_operation_differential.cpp` executes original drivers
+`0x1406b6d40` and `0x1406b7d80` against the same meshes: six translated-box
+cases at two accuracies and three signed offsets match final vertex bits and
+triangle order after exact welding. This covers the core Accurate path, not
+original UI postprocessing or every input class.
+
+Explicit numerical/robustness departures:
+
+- Exact coincident same-orientation axis crossings are counted once for inside
+  voting. Raw field ray interval processing retains recovered behavior.
+- Exactly zero-valued seeds receive a positive-gradient retry and may bracket a
+  zero negative endpoint. A symmetric size-two box at resolution 16 returns no
+  triangles from the original extraction driver; native output is closed with
+  bounds x=3..5 and volume 7.72738 (ideal 8). Doubling resolution reduces volume
+  error. This departure is tested separately from bit-equivalence cases.
+- Very small coordinate units are normalized before recovered kernels and
+  transformed back. Insufficient world-coordinate precision is rejected.
+- Exact welding on a private input copy handles STL triangle soup. General hole
+  closing still uses the existing planar patcher, not recovered original patch
+  mathematics. Source geometry remains immutable.
+
+GUI Accept now appends a new solid object and hides/preserves its source.
+Tests exercise preview, cancellation, Accept, undo/redo, save/reopen and later
+editing. Cancellation and sample/triangle budgets protect the native extraction.
+
+The reported cut-bunny now exports at accuracy/density 64 in about one second
+on this workstation: 13,158 vertices, 26,308 faces. Independent trimesh inspection
+of the exported STL reports consistent winding and watertight geometry, volume
+20,896.28896 versus input 21,014.98655. It also finds **two components**, including
+an unwanted eight-face island of volume 0.17042; the input has one component.
+This is an unresolved topology artifact, not a complete parity pass. No island
+was silently deleted to make the result appear correct.
+
+Still missing: other Solid Type modes, original general boundary patching,
+minimum thickness, field smoothing, edge culling, repair/attribute transfer,
+robust directed-ray traversal, full original GUI comparisons and broad damaged
+scan coverage. These remain requirements of the active goal.
 
 ## Direct executable evidence
 

@@ -126,9 +126,12 @@ inline void Window::solidDialog() {
   restore();
   if (accepted && edited) {
     checkpoint();
-    objects[index].mesh = edited;
-    objects[index].transform.setToIdentity();
-    objects[index].selectedFaces.clear();
+    Object result;
+    result.name = original.name + " (solid)";
+    result.mesh = edited;
+    objects[index].visible = false;
+    objects.push_back(std::move(result));
+    refresh(int(objects.size()) - 1);
   }
   updateProperties();
   viewport->update();

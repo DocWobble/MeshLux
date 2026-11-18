@@ -89,7 +89,7 @@ SolidCellIndex solid_polygonizer_cell(const SolidPolygonizerLayout &layout,
 }
 std::optional<SolidSeedBracket>
 solid_seed_bracket(float cell_size, const SolidPoint &seed,
-                   const SolidGradientQuery &query) {
+                   const SolidGradientQuery &query, bool accept_zero_negative) {
   if (!query || !std::isfinite(cell_size) || cell_size <= 0)
     throw std::invalid_argument("Invalid seed bracket input");
   auto normalize = [](SolidPoint p, bool first) {
@@ -126,14 +126,17 @@ solid_seed_bracket(float cell_size, const SolidPoint &seed,
                                    initial.shifted_value}
                 : SolidSeedBracket{seed, point, initial.shifted_value,
                                    current.shifted_value};
-  if (bracket.negative_value < 0 && bracket.positive_value > 0)
+  if ((bracket.negative_value < 0 ||
+       (accept_zero_negative && bracket.negative_value == 0)) &&
+      bracket.positive_value > 0)
     return bracket;
   return {};
 }
 SolidCubeEmitter::SolidCubeEmitter(float level, int iterations,
-                                   SolidFieldQuery field, bool flip)
+                                   SolidFieldQuery field, bool flip,
+                                   size_t maximum_triangles)
     : level_(level), iterations_(iterations), field_(std::move(field)),
-      flip_(flip) {}
+      flip_(flip), maximum_triangles_(maximum_triangles) {}
 void SolidCubeEmitter::add_cell(const SolidCellIndex &cell,
                                 const std::array<SolidPoint, 8> &points,
                                 const std::array<float, 8> &values) {
@@ -170,6 +173,8 @@ void SolidCubeEmitter::add_cell(const SolidCellIndex &cell,
         id = found->second;
       ids.push_back(id);
       if (ids.size() >= 3) {
+        if (mesh_.triangles.size() >= maximum_triangles_)
+          throw std::runtime_error("Make Solid triangle budget exceeded");
         unsigned previous = ids[ids.size() - 2];
         mesh_.triangles.push_back(
             flip_ ? std::array<unsigned, 3>{ids[0], previous, id}
@@ -183,7 +188,8 @@ polygonize_impl(const SolidPolygonizerLayout &layout,
                 const std::vector<SolidCellIndex> &seeds, float level,
                 int iterations, const SolidFieldQuery &field, bool flip,
                 const std::vector<SolidPoint> *surface_seeds,
-                const SolidGradientQuery &gradient) {
+                const SolidGradientQuery &gradient,
+                const SolidExtractionLimits &limits) {
   if (!field || !std::isfinite(layout.cell_size) || layout.cell_size <= 0)
     throw std::invalid_argument("Invalid polygonizer field or layout");
   struct Corner {
@@ -197,7 +203,14 @@ polygonize_impl(const SolidPolygonizerLayout &layout,
   std::map<SolidCellIndex, Corner> corners;
   std::set<SolidCellIndex> visited;
   std::vector<Cell> stack;
-  SolidCubeEmitter emitter(level, iterations, field, flip);
+  SolidCubeEmitter emitter(level, iterations, field, flip,
+                           limits.maximum_triangles);
+  auto check = [&] {
+    if (limits.cancelled && limits.cancelled())
+      throw std::runtime_error("Make Solid cancelled");
+    if (visited.size() > limits.maximum_cells)
+      throw std::runtime_error("Make Solid extraction cell budget exceeded");
+  };
   auto in_bounds = [&](const SolidCellIndex &index) {
     for (unsigned a = 0; a < 3; ++a)
       if (index[a] < layout.minimum_cell[a] ||
@@ -230,12 +243,14 @@ polygonize_impl(const SolidPolygonizerLayout &layout,
                                     {2, 3, 6, 7}, {0, 2, 4, 6}, {1, 3, 5, 7}};
   std::size_t count = surface_seeds ? surface_seeds->size() : seeds.size();
   for (std::size_t n = 0; n < count; ++n) {
+    check();
     SolidCellIndex seed;
     if (surface_seeds) {
       const auto &point = (*surface_seeds)[n];
       if (!in_bounds(solid_polygonizer_cell(layout, point)))
         continue;
-      auto bracket = solid_seed_bracket(layout.cell_size, point, gradient);
+      auto bracket = solid_seed_bracket(layout.cell_size, point, gradient,
+                                        limits.accept_zero_negative);
       if (!bracket ||
           visited.count(solid_polygonizer_cell(layout, bracket->negative)))
         continue;
@@ -249,6 +264,7 @@ polygonize_impl(const SolidPolygonizerLayout &layout,
       continue;
     stack.push_back(make_cell(seed));
     while (!stack.empty()) {
+      check();
       Cell cell = stack.back();
       stack.pop_back();
       std::array<SolidPoint, 8> points;
@@ -277,20 +293,21 @@ polygonize_impl(const SolidPolygonizerLayout &layout,
 SolidPolygonizerMesh
 solid_polygonize_cells(const SolidPolygonizerLayout &layout,
                        const std::vector<SolidCellIndex> &seeds, float level,
-                       int iterations, const SolidFieldQuery &field,
-                       bool flip) {
+                       int iterations, const SolidFieldQuery &field, bool flip,
+                       const SolidExtractionLimits &limits) {
   return polygonize_impl(layout, seeds, level, iterations, field, flip, nullptr,
-                         {});
+                         {}, limits);
 }
 SolidPolygonizerMesh solid_polygonize(const SolidPolygonizerLayout &layout,
                                       const std::vector<SolidPoint> &seeds,
                                       float level, int iterations,
                                       const SolidFieldQuery &field,
                                       const SolidGradientQuery &gradient,
-                                      bool flip) {
+                                      bool flip,
+                                      const SolidExtractionLimits &limits) {
   if (!gradient)
     throw std::invalid_argument("Missing polygonizer gradient");
   return polygonize_impl(layout, {}, level, iterations, field, flip, &seeds,
-                         gradient);
+                         gradient, limits);
 }
 } // namespace meshmixer::recovered

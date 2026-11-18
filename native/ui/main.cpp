@@ -93,12 +93,14 @@ int main(int argc, char** argv) {
     if (solidCheck || repairCheck || surfaceCheck || arguments.contains("--check-project")) {
         int index = arguments.indexOf(solidCheck ? "--check-solid-project" : repairCheck ? "--check-repaired-project" : surfaceCheck ? "--check-surface-project" : "--check-project");
         if (arguments.size() < index + 3) return 2;
-        if (!window.openProject(arguments[index + 1], false) || window.objects.size() != 2 ||
+        if (!window.openProject(arguments[index + 1], false) || window.objects.size() != (solidCheck ? 3u:2u) ||
             window.objects[1].visible ||
             !window.save(arguments[index + 2])) return 1;
         if(solidCheck) {
-            auto report=meshmixer::recovered::inspect_mesh(*window.objects[0].mesh);
-            if(!report.volume_reliable || !window.objects[0].transform.isIdentity()) return 1;
+            int selected=window.viewport->selected;
+            if(selected<0 || selected>=int(window.objects.size()) || window.objects.size()<2) return 1;
+            auto report=meshmixer::recovered::inspect_mesh(*window.objects[selected].mesh);
+            if(!report.volume_reliable || !window.objects[selected].transform.isIdentity() || window.objects[0].visible) return 1;
         } else if(repairCheck) {
             window.refreshInspection();
             if(!window.inspector->report.volume_reliable || window.inspector->report.boundary_count) return 1;

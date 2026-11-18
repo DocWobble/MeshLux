@@ -86,6 +86,35 @@ int main(int argc, char **argv) {
       limited = true;
     }
     require(limited, "Make Solid ignored the field budget");
+    options.maximum_field_samples = 4000000;
+    options.maximum_triangles = 5;
+    bool triangleLimited = false;
+    try {
+      make_solid(*cube, options);
+    } catch (const std::runtime_error &e) {
+      triangleLimited =
+          std::string(e.what()).find("triangle budget") != std::string::npos;
+    }
+    require(triangleLimited,
+            "Make Solid ignored the extraction triangle budget");
+    options.maximum_triangles = 1000000;
+    Mesh soup;
+    for (unsigned id = 0; id < cube->triangle_pool().extent(); ++id) {
+      const auto &face = cube->triangle_pool().record(id).vertices;
+      unsigned first = soup.vertex_pool().extent();
+      for (unsigned v : face)
+        soup.append_vertex(cube->vertex_pool().record(v).position.data());
+      soup.append_triangle(first, first + 1, first + 2);
+    }
+    options.offset_distance = 0;
+    options.mesh_density = 24;
+    auto soupSolid = make_solid(soup, options);
+    require(inspect_mesh(*soupSolid).volume_reliable &&
+                std::abs(inspect_mesh(*soupSolid).signed_volume - volume) <
+                    1e-6,
+            "STL-style triangle soup changed solid geometry");
+    require(soup.vertex_pool().extent() == 36,
+            "Make Solid welded the source in place");
     SolidOptions scaledOptions;
     scaledOptions.solid_accuracy = scaledOptions.mesh_density = 16;
     auto tiny = fixtures::cube(0, 0, 0, 1e-6f);

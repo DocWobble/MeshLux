@@ -1,7 +1,9 @@
 #pragma once
 #include "mesh.hpp"
 #include "original_image.hpp"
+#include "original_mesh.hpp"
 #include "solid_octree.hpp"
+#include "solid_polygonizer.hpp"
 #include <cmath>
 namespace solid_test {
 using namespace meshmixer::recovered;
@@ -30,6 +32,13 @@ inline int __attribute__((ms_abi)) format(unsigned long long, char *out, size_t,
                                           const char *, void *, void *) {
   out[0] = 0;
   return 0;
+}
+inline void *__attribute__((ms_abi)) calloc_host(size_t n, size_t width) {
+  void *p = std::calloc(n, width);
+  if (!p)
+    std::abort();
+  original_test::allocations.insert(p);
+  return p;
 }
 struct Geometry {
   void **table;
@@ -79,6 +88,7 @@ public:
     image.bind_import("sqrt", &sqrt_double);
     image.bind_import("sqrtf", &sqrt_float);
     image.bind_import("floorf", &floor_float);
+    image.bind_import("calloc", &calloc_host);
     image.bind_import("ceilf", &ceil_float);
     image.bind_import("QueryPerformanceCounter", &timer);
     image.bind_import("QueryPerformanceFrequency", &timer);
@@ -168,6 +178,43 @@ public:
     std::memcpy(&begin, object.data() + 0x80, 8);
     std::memcpy(&end, object.data() + 0x88, 8);
     result.values.assign(begin, end);
+    return result;
+  }
+  SolidPolygonizerMesh extract(original_test::Mesh &source,
+                               const DriverResult &field, float offset,
+                               unsigned density) {
+    void *input = source.data();
+    std::memcpy(scene_.data() + 0x38, &input, 8);
+    alignas(8) std::array<std::byte, 0xe0> object{};
+    void *scene = scene_.data();
+    std::memcpy(object.data() + 0x30, &scene, 8);
+    std::memcpy(object.data() + 0x60, field.layout.origin.data(), 12);
+    std::memcpy(object.data() + 0x6c, &field.layout.cell_size, 4);
+    std::memcpy(object.data() + 0x70, field.layout.dimensions.data(), 12);
+    const float *begin = field.values.data(),
+                *end = begin + field.values.size();
+    std::memcpy(object.data() + 0x80, &begin, 8);
+    std::memcpy(object.data() + 0x88, &end, 8);
+    std::memcpy(object.data() + 0x90, &end, 8);
+    std::memcpy(object.data() + 0xb8, &offset, 4);
+    std::memcpy(object.data() + 0xd0, &density, 4);
+    using Extract = void(__attribute__((ms_abi)) *)(void *);
+    image_.function<Extract>(0x6b7d80)(object.data());
+    const char *output;
+    std::memcpy(&output, object.data() + 0xa0, 8);
+    const VertexStorageHeader *view;
+    std::memcpy(&view, output + 0x38, 8);
+    SolidPolygonizerMesh result;
+    for (unsigned id = 0; id < vertex_storage_extent(*view); ++id)
+      result.vertices.push_back(view->blocks[id / view->block_size]
+                                    .records[id % view->block_size]
+                                    .position);
+    for (unsigned id = 0; id < triangle_storage_extent(*view); ++id)
+      if (triangle_slot_is_live(*view, id)) {
+        std::array<unsigned, 3> f;
+        read_triangle(*view, id, f.data());
+        result.triangles.push_back(f);
+      }
     return result;
   }
   std::vector<float> raster(const SolidGridLayout &layout,

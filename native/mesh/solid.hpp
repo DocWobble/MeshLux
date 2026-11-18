@@ -10,7 +10,8 @@ struct SolidOptions {
   std::size_t maximum_triangles = 1000000;
   std::function<bool()> cancelled;
 };
-// Generalized winding classification, sampled signed-distance field and
-// isosurface extraction. Input is immutable, including damaged/open surfaces.
+// Recovered original octree/raycast distance field and seeded polygonizer.
+// Input is immutable; general original boundary patching and remaining mode/
+// postprocessing semantics are still under reconstruction.
 std::unique_ptr<Mesh> make_solid(const Mesh &, const SolidOptions &);
 } // namespace meshmixer::recovered

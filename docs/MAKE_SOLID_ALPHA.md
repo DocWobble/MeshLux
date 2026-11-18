@@ -1,3 +1,8 @@
+> Historical proxy documentation: the current Make Solid backend has been
+> replaced with recovered original field/extraction stages. See
+> [current recovery status](MAKE_SOLID_RECOVERY.md#production-integration--2026-11-18)
+> for verified scope, numerical departures and remaining failures.
+
 # Experimental solidification proxy
 
 **This implementation does not recreate Meshmixer's actual Make Solid mathematics.**

@@ -1,7 +1,7 @@
 # Make Solid parity: active goal
 
 Recreate the original Make Solid mathematics and its observable tool behavior in
-native Linux. The existing winding/Manifold proxy is not an acceptable substitute.
+native Linux. The product Accurate backend now uses recovered original field/extraction stages.
 Completing individual helpers or passing the current suite does not complete this
 goal. The reported cut-bunny failure remains a required real project case.
 
@@ -78,8 +78,19 @@ validity checks. Account for cancellation, memory/resource limits and performanc
 - Triangle-box field construction/filtering, culling/repair, attribute transfer
   and mode/application integration: recovery in progress.
 - Original UI/parameter semantics, all modes and complete project workflow:
-  incomplete/unverified. The current proxy is not this completed implementation.
+  incomplete/unverified. Core Accurate integration is implemented; full parity remains open.
 
 The active goal remains open until the mathematical and functional requirements
 above have evidence covering their actual scope. See MAKE_SOLID_RECOVERY.md for
 address-indexed findings and local pseudocode locations.
+
+## Latest integration evidence
+
+The product now uses recovered octree/raycast fields and seeded extraction.
+Six complete original/native driver cases match geometry bits and ordering.
+A separate exact-contact original failure has an explicitly tested native fix.
+Accept preserves/hides the input and creates a fresh output object; undo/redo and
+fresh-process project reopening pass. See the production integration section in
+MAKE_SOLID_RECOVERY.md for departures and remaining gaps. The reported cut-bunny
+exports watertight geometry but still has an unwanted eight-face island, so this
+case is not accepted as parity-complete.

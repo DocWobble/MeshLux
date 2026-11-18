@@ -1,5 +1,6 @@
 #pragma once
 #include "solid_raster.hpp"
+#include <limits>
 #include <map>
 #include <optional>
 #include <vector>
@@ -23,19 +24,27 @@ struct SolidSeedBracket {
   SolidPoint negative, positive;
   float negative_value, positive_value;
 };
-std::optional<SolidSeedBracket> solid_seed_bracket(float cell_size,
-                                                   const SolidPoint &,
-                                                   const SolidGradientQuery &);
+std::optional<SolidSeedBracket>
+solid_seed_bracket(float cell_size, const SolidPoint &,
+                   const SolidGradientQuery &,
+                   bool accept_zero_negative = false);
 using SolidCellIndex = std::array<int, 3>;
 struct SolidPolygonizerMesh {
   std::vector<SolidPoint> vertices;
   std::vector<std::array<unsigned, 3>> triangles;
 };
+struct SolidExtractionLimits {
+  size_t maximum_cells = std::numeric_limits<size_t>::max();
+  size_t maximum_triangles = std::numeric_limits<size_t>::max();
+  std::function<bool()> cancelled;
+  bool accept_zero_negative = false;
+};
 // Incremental original cube emission with shared lattice-edge vertex identity.
 class SolidCubeEmitter {
 public:
-  SolidCubeEmitter(float isovalue, int iterations, SolidFieldQuery field,
-                   bool flip = false);
+  SolidCubeEmitter(
+      float isovalue, int iterations, SolidFieldQuery field, bool flip = false,
+      size_t maximum_triangles = std::numeric_limits<size_t>::max());
   void add_cell(const SolidCellIndex &, const std::array<SolidPoint, 8> &,
                 const std::array<float, 8> &shifted_values);
   const SolidPolygonizerMesh &mesh() const { return mesh_; }
@@ -45,6 +54,7 @@ private:
   int iterations_;
   SolidFieldQuery field_;
   bool flip_;
+  size_t maximum_triangles_;
   std::map<std::array<SolidCellIndex, 2>, unsigned> edges_;
   SolidPolygonizerMesh mesh_;
 };
@@ -56,12 +66,14 @@ SolidPolygonizerMesh
 solid_polygonize_cells(const SolidPolygonizerLayout &,
                        const std::vector<SolidCellIndex> &starting_cells,
                        float isovalue, int iterations, const SolidFieldQuery &,
-                       bool flip = false);
+                       bool flip = false,
+                       const SolidExtractionLimits &limits = {});
 // Original seeded surface extraction, including bracket/refinement and
 // traversal.
 SolidPolygonizerMesh
 solid_polygonize(const SolidPolygonizerLayout &,
                  const std::vector<SolidPoint> &surface_seeds, float isovalue,
                  int iterations, const SolidFieldQuery &,
-                 const SolidGradientQuery &, bool flip = false);
+                 const SolidGradientQuery &, bool flip = false,
+                 const SolidExtractionLimits &limits = {});
 } // namespace meshmixer::recovered

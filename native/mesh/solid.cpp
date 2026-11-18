@@ -1,11 +1,11 @@
 #include "solid.hpp"
 #include "inspection.hpp"
-#include "solid_boolean.hpp"
-#include "spatial.hpp"
+#include "solid_driver.hpp"
+#include "solid_octree.hpp"
+#include "solid_polygonizer.hpp"
 #include <algorithm>
 #include <cmath>
 #include <limits>
-#include <manifold/manifold.h>
 #include <stdexcept>
 namespace meshmixer::recovered {
 std::unique_ptr<Mesh> make_solid(const Mesh &source,
@@ -24,135 +24,200 @@ std::unique_ptr<Mesh> make_solid(const Mesh &source,
   if (!report.has_bounds || report.nonfinite_faces ||
       !source.triangle_pool().state().live_count)
     throw std::invalid_argument("Make Solid requires finite surface triangles");
-  // Degenerate faces have no solid angle. Remove them from the private index,
-  // without requiring manifold input or changing the document's source mesh.
-  FaceSelection faces;
-  for (const auto &finding : report.findings)
-    if (finding.kind == FindingKind::DegenerateFace)
-      faces.insert(finding.faces.begin(), finding.faces.end());
-  auto clean = copy_mesh(source, faces);
-  if (!clean->triangle_pool().state().live_count)
-    throw std::invalid_argument(
-        "Make Solid input has no nondegenerate surface triangles");
-  MeshSpatial spatial(*clean);
-  double extent = 0;
-  for (unsigned k = 0; k < 3; ++k)
-    extent = std::max(extent, report.maximum[k] - report.minimum[k]);
+  double extent = 0, coordinateScale = 0;
+  for (unsigned a = 0; a < 3; ++a) {
+    extent = std::max(extent, report.maximum[a] - report.minimum[a]);
+    coordinateScale = std::max({coordinateScale, std::abs(report.minimum[a]),
+                                std::abs(report.maximum[a])});
+  }
   if (!(extent > 0))
     throw std::invalid_argument("Make Solid input has no spatial extent");
-  double cell = extent / options.solid_accuracy;
-  double edge = extent / options.mesh_density;
-  double sourceScale = extent;
-  for (unsigned k = 0; k < 3; ++k)
-    sourceScale = std::max({sourceScale, std::abs(report.minimum[k]),
-                            std::abs(report.maximum[k])});
-  if (8 * std::numeric_limits<float>::epsilon() * sourceScale > cell * .1)
+  if (8 * std::numeric_limits<float>::epsilon() * coordinateScale >
+      extent / options.solid_accuracy * .1)
     throw std::invalid_argument(
         "Coordinates exceed the requested solid precision; move the object "
         "nearer the origin or lower Solid Accuracy");
-  double padding = std::abs(options.offset_distance) + 3 * std::max(cell, edge);
-  SpatialPoint low, high, spacing;
-  std::array<size_t, 3> size;
+  // Recovered queries handle degenerate candidates without tearing the input.
+  auto clean = report.boundary_count ? weld_exact(source) : copy_mesh(source);
+  // General original boundary patching remains a separate recovery stage.
+  // Planar holes can already be closed geometrically on this private copy.
+  for (;;) {
+    auto diagnosis = inspect_mesh(*clean);
+    if (!diagnosis.boundary_count)
+      break;
+    cancel();
+    auto boundary =
+        std::find_if(diagnosis.findings.begin(), diagnosis.findings.end(),
+                     [](const auto &f) {
+                       return f.kind == FindingKind::Boundary && f.closed;
+                     });
+    if (boundary == diagnosis.findings.end())
+      throw std::runtime_error("Make Solid cannot close an open boundary walk");
+    auto patched =
+        fill_planar_boundary(*clean, boundary->vertices, extent * 1e-5);
+    if (inspect_mesh(*patched).boundary_count >= diagnosis.boundary_count)
+      throw std::runtime_error("Make Solid boundary closing made no progress");
+    clean = std::move(patched);
+  }
+  cancel();
+  // Keep the recovered kernels in a useful numerical range for tiny-unit
+  // inputs. Ordinary inputs keep their original float coordinates and
+  // arithmetic.
+  float scale =
+      extent / options.solid_accuracy < 1e-5 ? float(1. / extent) : 1.f;
+  if (scale != 1)
+    for (unsigned id = 0; id < clean->vertex_pool().extent(); ++id)
+      for (float &v : clean->vertex_pool().record(id).position)
+        v *= scale;
+  auto boundsReport = inspect_mesh(*clean);
+  std::array<float, 6> bounds;
+  for (unsigned a = 0; a < 3; ++a) {
+    bounds[a] = float(boundsReport.minimum[a]);
+    bounds[a + 3] = float(boundsReport.maximum[a]);
+  }
+  float offset = float(options.offset_distance * scale);
+  auto policy =
+      solid_driver_grid(bounds, options.solid_accuracy, options.mesh_density,
+                        offset, true, -1.f, 1.f, true);
   size_t samples = 1;
-  for (unsigned k = 0; k < 3; ++k) {
-    low[k] = report.minimum[k] - padding;
-    high[k] = report.maximum[k] + padding;
-    double count = std::ceil((high[k] - low[k]) / cell) + 1;
-    if (!std::isfinite(count) || count > options.maximum_field_samples ||
-        count < 2 || samples > options.maximum_field_samples / size_t(count))
+  for (int n : policy.layout.dimensions) {
+    if (n <= 0 || size_t(n) > options.maximum_field_samples / samples)
       throw std::runtime_error("Make Solid field sample budget exceeded");
-    size[k] = size_t(count);
-    samples *= size[k];
-    spacing[k] = (high[k] - low[k]) / (size[k] - 1);
+    samples *= n;
   }
-  // Bound the extraction lattice as well as the cached accuracy field.
-  double extractionSamples = 1;
-  for (unsigned k = 0; k < 3; ++k)
-    extractionSamples *= std::ceil((high[k] - low[k]) / edge) + 3;
-  if (extractionSamples > options.maximum_field_samples)
-    throw std::runtime_error("Make Solid extraction sample budget exceeded");
-  std::vector<float> field(samples);
-  auto index = [&](size_t x, size_t y, size_t z) {
-    return (z * size[1] + y) * size[0] + x;
-  };
-  for (size_t z = 0; z < size[2]; ++z)
-    for (size_t y = 0; y < size[1]; ++y)
-      for (size_t x = 0; x < size[0]; ++x) {
-        cancel();
-        SpatialPoint p{low[0] + x * spacing[0], low[1] + y * spacing[1],
-                       low[2] + z * spacing[2]};
-        double winding = spatial.winding_number(p);
-        // The first-order far-field approximation is insufficient to decide
-        // near the classification threshold. Resolve those samples exactly.
-        if (std::abs(std::abs(winding) - .5) < .1)
-          winding = spatial.winding_number(p, 0);
-        double distance = std::sqrt(spatial.nearest(p).squared_distance);
-        field[index(x, y, z)] =
-            float(std::abs(winding) > .5 ? distance : -distance);
-      }
-  auto sdf = [&](manifold::vec3 p) {
+  std::vector<std::array<SolidPoint, 3>> triangles;
+  for (unsigned id = 0; id < clean->triangle_pool().extent(); ++id) {
+    const auto &face = clean->triangle_pool().record(id);
+    if (!triangle_slot_is_live(clean->view(), id))
+      continue;
+    std::array<SolidPoint, 3> t;
+    for (unsigned v = 0; v < 3; ++v)
+      t[v] = clean->vertex_pool().record(face.vertices[v]).position;
+    triangles.push_back(t);
+  }
+  SolidQueryTree tree(triangles);
+  cancel();
+  std::vector<SolidPoint> normals;
+  std::vector<SolidDoubleTriangle> doubleTriangles;
+  for (const auto &t : triangles) {
+    normals.push_back(solid_triangle_normal(t));
+    SolidDoubleTriangle d;
+    for (unsigned v = 0; v < 3; ++v)
+      for (unsigned a = 0; a < 3; ++a)
+        d[v][a] = t[v][a];
+    doubleTriangles.push_back(d);
+  }
+  auto axis = [&](const SolidPoint &point, unsigned a) {
     cancel();
-    size_t base[3];
-    double t[3];
-    for (unsigned k = 0; k < 3; ++k) {
-      double coordinate =
-          std::clamp((p[k] - low[k]) / spacing[k], 0., double(size[k] - 1));
-      base[k] = std::min(size_t(coordinate), size[k] - 2);
-      t[k] = coordinate - base[k];
+    return tree.axis_hits(point, a);
+  };
+  auto nearest = [&](const SolidPoint &point) {
+    cancel();
+    auto hit = tree.nearest(point);
+    if (hit.triangle == ~0u)
+      throw std::runtime_error(
+          "Make Solid nearest-surface query found no usable triangle");
+    return hit.point;
+  };
+  std::vector<SolidDoublePoint> exactNormals;
+  for (const auto &triangle : doubleTriangles)
+    exactNormals.push_back(solid_triangle_normal(triangle));
+  auto crossingAxis = [&](const SolidPoint &point, unsigned a) {
+    auto hits = axis(point, a);
+    std::vector<SolidRayHit> crossings;
+    crossings.reserve(hits.size());
+    for (const auto &hit : hits) {
+      if (!crossings.empty() && hit.point == crossings.back().point &&
+          exactNormals[hit.triangle][a] *
+                  exactNormals[crossings.back().triangle][a] >
+              0)
+        continue;
+      crossings.push_back(hit);
     }
-    double value = 0;
-    for (unsigned z = 0; z < 2; ++z)
-      for (unsigned y = 0; y < 2; ++y)
-        for (unsigned x = 0; x < 2; ++x)
-          value += (x ? t[0] : 1 - t[0]) * (y ? t[1] : 1 - t[1]) *
-                   (z ? t[2] : 1 - t[2]) *
-                   field[index(base[0] + x, base[1] + y, base[2] + z)];
-    return value + options.offset_distance;
+    return crossings;
   };
-  double coordinateScale = extent;
-  for (unsigned k = 0; k < 3; ++k)
-    coordinateScale =
-        std::max({coordinateScale, std::abs(low[k]), std::abs(high[k])});
-  // The document stores float positions. Collapse features below that storage
-  // precision before conversion so distinct double vertices cannot coincide.
-  double storageTolerance =
-      8 * std::numeric_limits<float>::epsilon() * coordinateScale;
-  BooleanOptions conversion;
-  conversion.maximum_triangles = options.maximum_triangles;
-  conversion.cancelled = options.cancelled;
-  std::string failure;
-  for (unsigned attempt = 0; attempt < 3; ++attempt) {
-    cancel();
-    // A different phase of the extraction lattice avoids critical grid/field
-    // coincidences while evaluating the same cached field at the same density.
-    manifold::vec3 shift(attempt * .173 * edge, attempt * .317 * edge,
-                         attempt * .419 * edge);
-    auto solid =
-        manifold::Manifold::LevelSet(
-            sdf,
-            manifold::Box(manifold::vec3(low[0], low[1], low[2]) + shift,
-                          manifold::vec3(high[0], high[1], high[2]) + shift),
-            edge, storageTolerance, -1, false)
-            .SetTolerance(storageTolerance);
-    cancel();
-    auto converted = mesh_from_solid(solid, conversion);
-    // STL preserves positions rather than vertex identity. Validate precisely
-    // the connectivity an independent consumer reconstructs from those
-    // positions.
-    auto result = weld_exact(*converted);
-    auto after = inspect_mesh(*result);
-    if (after.volume_reliable && after.signed_volume > 0 &&
-        !after.isolated_vertices)
-      return result;
-    failure = "Make Solid produced no valid solid: volume " +
-              std::to_string(after.signed_volume) + " faces " +
-              std::to_string(result->triangle_pool().state().live_count) +
-              " boundaries " + std::to_string(after.boundary_count) +
-              " degenerate " + std::to_string(after.degenerate_faces) +
-              " winding " + std::to_string(after.winding_edges) +
-              " nonmanifold " + std::to_string(after.nonmanifold_vertices) + " isolated " + std::to_string(after.isolated_vertices) + " duplicate " + std::to_string(after.duplicate_faces) + " nonmanifold edges " + std::to_string(after.nonmanifold_edges);
+  auto inside = [&](const SolidPoint &point, unsigned rays, unsigned mode) {
+    return solid_classify_inside(
+        point, rays, mode, crossingAxis, {}, {},
+        [&](unsigned id) { return doubleTriangles.at(id); }, {});
+  };
+  auto field = solid_rasterize_rays(
+      policy.layout, policy.band, true, axis,
+      [&](unsigned id) { return normals.at(id); }, nearest, inside);
+  cancel();
+  std::array<float, 6> extractionBounds;
+  for (unsigned a = 0; a < 3; ++a) {
+    extractionBounds[a] = policy.layout.origin[a];
+    extractionBounds[a + 3] =
+        float(policy.layout.dimensions[a]) * policy.layout.cell_size +
+        policy.layout.origin[a];
   }
-  throw std::runtime_error(failure +
-                           "; increase Solid Accuracy or Mesh Density");
+  auto layout =
+      solid_polygonizer_layout(extractionBounds, options.mesh_density);
+  size_t cells = 1;
+  for (unsigned a = 0; a < 3; ++a) {
+    size_t n = size_t(layout.maximum_cell[a] - layout.minimum_cell[a]) + 1;
+    if (n > options.maximum_field_samples / cells)
+      throw std::runtime_error("Make Solid extraction sample budget exceeded");
+    cells *= n;
+  }
+  auto value = [&](const SolidPoint &point) {
+    cancel();
+    return solid_grid_value(policy.layout, field, point);
+  };
+  auto gradient = [&](const SolidPoint &point) {
+    return SolidFieldGradient{solid_grid_gradient(policy.layout, field, point),
+                              value(point) - offset};
+  };
+  auto seeds = solid_surface_seeds(*clean, offset);
+  // Strict sign brackets cannot start on an exactly represented isosurface.
+  // Retry only these contacts from the original positive gradient step.
+  auto originalSeeds = seeds;
+  for (const auto &seed : originalSeeds)
+    if (value(seed) - offset == 0.f) {
+      auto g = solid_grid_gradient(policy.layout, field, seed);
+      float length =
+          float(std::sqrt(double((g[0] * g[0] + g[1] * g[1]) + g[2] * g[2])));
+      if (length > 1e-6f) {
+        SolidPoint shifted;
+        float inverse = 1.f / length, step = layout.cell_size / 1.1f;
+        for (unsigned a = 0; a < 3; ++a)
+          shifted[a] = (g[a] * inverse) * step + seed[a];
+        seeds.push_back(shifted);
+      }
+    }
+
+  SolidExtractionLimits limits{options.maximum_field_samples,
+                               options.maximum_triangles, options.cancelled,
+                               true};
+  // Wrapper flips during emission and reverses the finished mesh: the two
+  // orientation reversals cancel. Keep the original ordered final triangles.
+  auto extracted = solid_polygonize(layout, seeds, offset, 10, value, gradient,
+                                    false, limits);
+  cancel();
+  auto result = std::make_unique<Mesh>();
+  for (const auto &p : extracted.vertices) {
+    SolidPoint world;
+    for (unsigned a = 0; a < 3; ++a)
+      world[a] = p[a] / scale;
+    result->append_vertex(world.data());
+  }
+  for (const auto &f : extracted.triangles)
+    result->append_triangle(f[0], f[1], f[2]);
+  // Validate the actual float positions that STL consumers will weld.
+  result = weld_exact(*result);
+  auto after = inspect_mesh(*result);
+  if (after.volume_reliable && after.signed_volume > 0 &&
+      !after.isolated_vertices)
+    return result;
+  throw std::runtime_error(
+      "Make Solid produced no valid solid: volume " +
+      std::to_string(after.signed_volume) + " faces " +
+      std::to_string(result->triangle_pool().state().live_count) +
+      " boundaries " + std::to_string(after.boundary_count) + " degenerate " +
+      std::to_string(after.degenerate_faces) + " winding " +
+      std::to_string(after.winding_edges) + " nonmanifold edges " +
+      std::to_string(after.nonmanifold_edges) +
+      "; increase Solid Accuracy or Mesh Density");
 }
 } // namespace meshmixer::recovered

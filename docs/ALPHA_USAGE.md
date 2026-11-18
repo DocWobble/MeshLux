@@ -54,7 +54,8 @@ Do not remove your `.meshlux` documents or exported meshes.
 4. Select one object and choose Edit → Make Solid. Start at 64/64. Update creates
    a preview, Solid Accuracy controls the sampled field, Mesh Density controls
    output tessellation, and Offset Distance expands/contracts in world units.
-   Accept commits; Cancel preserves the source. Other original solid modes and
+   Accept creates a new object and hides/preserves its source; Cancel restores
+   the source. Other original solid modes and
    advanced options remain unfinished. Inspect the result before further work.
 5. Undo/redo edits, save a `.meshlux` intermediate, reopen it and continue editing.
    History currently resets on reopen. Export selected geometry to STL/OBJ and

@@ -73,16 +73,22 @@ exerciseSolid(const QString &directory,
               window.history.size() == history,
           "Solid cancel changed source/history");
   run(true);
-  auto solid = window.objects[0].mesh;
+  require(window.objects.size() == 3,
+          "Solid Accept did not create a new object");
+  auto solid = window.objects.back().mesh;
   auto report = inspect_mesh(*solid);
   require(report.volume_reliable && report.signed_volume > 6 &&
               report.signed_volume < 8.2,
           "GUI solid result has incorrect geometry");
   require(window.objects[0].id == original.objects[0].id &&
-              window.objects[0].transform.isIdentity() &&
+              window.objects[0].mesh == original.objects[0].mesh &&
+              window.objects[0].transform == original.objects[0].transform &&
+              !window.objects[0].visible &&
+              window.objects.back().id != original.objects[0].id &&
+              window.objects.back().transform.isIdentity() &&
               window.objects[1].mesh == original.objects[1].mesh &&
-              !window.objects[1].visible,
-          "Solid commit changed identity, transforms or unrelated state");
+              !window.objects[1].visible && window.viewport->selected == 2,
+          "Solid commit did not preserve/hide source and select a new result");
   require(report.minimum[0] > 2.9 && report.maximum[0] < 5.1,
           "Solid world-space dimensions or position changed");
   require(window.saveProject(directory + "/solid-project.meshlux"),
@@ -90,22 +96,27 @@ exerciseSolid(const QString &directory,
   require(window.save(directory + "/solid-gui.stl"),
           "Solid geometry export failed");
   window.undoAction->trigger();
-  require(window.objects[0].mesh == original.objects[0].mesh,
+  require(window.objects.size() == 2 &&
+              window.objects[0].mesh == original.objects[0].mesh &&
+              window.objects[0].visible == original.objects[0].visible,
           "Solid undo did not restore source");
   window.redoAction->trigger();
-  require(window.objects[0].mesh == solid, "Solid redo did not restore result");
+  require(window.objects.size() == 3 && window.objects.back().mesh == solid &&
+              !window.objects[0].visible,
+          "Solid redo did not restore result");
   Window reopened;
   require(reopened.load(directory + "/solid-project.meshlux", false),
           "Solid project reopen failed");
-  require(reopened.objects.size() == 2 &&
-              inspect_mesh(*reopened.objects[0].mesh).volume_reliable,
+  require(reopened.objects.size() == 3 && !reopened.objects[0].visible &&
+              inspect_mesh(*reopened.objects.back().mesh).volume_reliable &&
+              inspect_mesh(*reopened.objects[0].mesh).boundary_count > 0,
           "Reopened solid is not editable geometry");
   require(window.openProject(directory + "/solid-intermediate.meshlux", false),
           "Earlier damaged project could not be reopened");
   require(inspect_mesh(*window.objects[0].mesh).boundary_count > 0,
           "Intermediate geometry was overwritten by Make Solid");
   run(true, false, false, .1);
-  require(inspect_mesh(*window.objects[0].mesh).signed_volume >
+  require(inspect_mesh(*window.objects.back().mesh).signed_volume >
               report.signed_volume,
           "Revisiting the intermediate did not produce a different solid");
   require(window.saveProject(directory + "/solid-variant.meshlux"),

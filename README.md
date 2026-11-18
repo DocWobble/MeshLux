@@ -7,6 +7,11 @@ is an incomplete reconstruction and does not yet satisfy that goal.
 
 Try the [native alpha workflow](docs/ALPHA_USAGE.md).
 
+Make Solid now runs the recovered original Accurate field and seeded extraction
+stages. Six full driver comparisons match original geometry bits/order. This is
+still incomplete: other modes/postprocessing remain, and the cut-bunny export
+has a small unwanted component. See [recovery evidence](docs/MAKE_SOLID_RECOVERY.md).
+
 See [project scope and checkpoint](docs/PROJECT_SCOPE.md) and the
 [owner-provided acceptance anchors](docs/ACCEPTANCE_ANCHORS.md).
 
@@ -250,14 +255,15 @@ path remains available for open meshes; its sharp-feature failures remain open.
 Target edge length and join tolerance apply to that adaptive path.
 
 Select one object and use Edit → Make Solid. Set Solid Accuracy, Mesh Density and
-signed Offset Distance, then Update and Accept or Cancel. The initial Accurate
-mode generates new watertight geometry, supports Undo/Redo, save/reopen and export,
+signed Offset Distance, then Update and Accept or Cancel. Accept adds a new solid
+object and hides/preserves the source. The recovered Accurate core supports
+Undo/Redo, save/reopen and export,
 and can pass its result to subsequent Booleans. Other original solid modes and
-advanced options remain unfinished. Parameters have not been proven numerically
-equivalent to the original application.
+advanced options remain unfinished. Original-code comparisons cover six complete
+core operations; broad model and full tool parity remain unverified.
 
 [CSG implementation and verification](docs/CSG_ALPHA.md) ·
-[Make Solid implementation and limits](docs/MAKE_SOLID_ALPHA.md)
+[Make Solid implementation and limits](docs/MAKE_SOLID_RECOVERY.md)
 
 ```sh
 ./build/meshmixer-core boolean difference a.stl b.stl result.stl 1 .001
