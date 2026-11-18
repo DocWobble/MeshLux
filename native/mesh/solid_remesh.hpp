@@ -1,0 +1,27 @@
+#pragma once
+#include "mesh.hpp"
+#include "solid_raster.hpp"
+#include <optional>
+namespace meshmixer::recovered {
+// Original 0x14057e3d0: triangle circumradius / twice its inradius.
+float solid_remesh_quality(const SolidPoint &, const SolidPoint &,
+                           const SolidPoint &);
+struct SolidRemeshFlip {
+  unsigned edge;
+  std::array<unsigned, 2> endpoints, opposite;
+};
+// Original 0x1406d8550 mode-0 geometric candidate, without external
+// constraints, cached-position overlays or optional inversion checking. No
+// mutation.
+std::optional<SolidRemeshFlip>
+solid_remesh_flip_candidate(const Mesh &, unsigned face,
+                            float midpoint_limit = .2f);
+struct SolidRemeshFlipResult {
+  std::unique_ptr<Mesh> mesh;
+  std::map<unsigned, unsigned> vertex_ids, face_ids;
+};
+// Original 0x1405c88a0 triangle rotation/reconnection, using an immutable
+// native rebuild. Maps preserve correspondence across compacted storage slots.
+SolidRemeshFlipResult solid_remesh_apply_flip(const Mesh &, unsigned edge);
+
+} // namespace meshmixer::recovered

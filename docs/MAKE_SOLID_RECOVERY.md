@@ -9,6 +9,49 @@ Likewise the closed-mesh Manifold Boolean backend is a temporary fallback, not
 recovery of Meshmixer's adaptive Boolean mathematics.
 
 
+## Remesher phase trace and edge flips — 2026-11-18
+
+The Sharp remesher dispatcher `0x1406d38d0` is now traced against constructor
+`0x1406cf720` and setters. The context's split threshold at +0x178 is float max
+until configured; the collapse threshold is at +0x174. `0x140bc50d0` initializes
+these to radius times 2/3 and 4/3 respectively. In the ten projection iterations,
+`0x140bc4f90` sets smoothing strength to 0.01, sets +0x118 to zero, and replaces
+the upper threshold with float max. This suppresses splitting while leaving
+collapse/flip/smoothing paths active. The final three context passes set smoothing
+to zero, disable collapse with a zero lower threshold, and restore the upper
+threshold for splitting. Full dispatcher execution is not yet reconstructed.
+
+`native/mesh/solid_remesh.cpp` now implements these recovered dependencies:
+
+- `0x14057e3d0`: triangle quality `R/(2r)` using double edge lengths and the
+  original Heron-expression operation order before float conversion.
+- `0x1406d8550` mode-0 geometric flip selection for unrestricted meshes: select
+  the longest edge with original tie ordering, obtain both opposite vertices,
+  compare average triangle quality before/after, reject nonfinite replacement
+  quality, and apply the original midpoint-displacement safeguard when the
+  original triangles' quality is at most ten. The normal/inversion option,
+  cached-position overlays, region restrictions and external constraint providers
+  are separate remaining work. The Sharp constructor's default inversion-check
+  byte is off; this is not a claim that every setup preserves that default.
+- `0x1405c88a0`: flip triangle rotation/reconnection, rejecting boundaries,
+  identical opposite vertices and an already existing replacement diagonal.
+  Native application makes an immutable mesh rebuild, preserves vertex attributes
+  and triangle metadata, and returns vertex/face ID correspondence maps. It does
+  not reproduce original pool allocation/free-list or edge-cache identities.
+
+The differential invokes the original initialized remesher context with region
+restriction disabled and no external constraints. On 3,000 perturbed two-face
+patches, all 3,000 quality values and 6,000 flip decisions match, including 1,476
+accepted candidate identities. Applying every accepted flip matches original
+ordered triangles and unchanged position bits. Four successive flips on a closed
+cube match original ordered triangles after each operation; native inspection
+checks closed topology, one component, unit volume, area six and preserved
+vertex attributes. This proves these scoped operations, not the complete
+remesher or full Sharp tool. Collapse, split, context smoothing, constraints and
+phase integration remain necessary. Independent trimesh inspection of the
+exported flipped cube reports 8 vertices, 12 faces, one watertight consistently
+wound component, volume 1, area 6 and Euler characteristic 2. All 48 tests pass.
+
 ## Sharp source-surface provider — 2026-11-18
 
 `SolidSharpSurface` now reconstructs the provider reached through original

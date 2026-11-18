@@ -130,3 +130,11 @@ plus the original flat triangle-normal arithmetic. Ten thousand normal cases and
 projection passes across 60 fixtures per source also match original positions
 and finite error metrics. The interleaved topology-changing stage remains absent,
 so this strengthens component evidence without completing or enabling Sharp.
+
+Sharp remesher recovery now includes the original triangle quality, unrestricted
+mode-0 flip candidate, and triangle reconnection. Three thousand quality values,
+6,000 decisions and all 1,476 accepted flip applications match scoped original
+executions. Four successive closed-cube flips also match ordered triangles and
+retain valid geometry. Native rebuilds return ID maps rather than matching
+original pool/cache identities. Full collapse/split/smoothing, constraint and
+phase integration remain unfinished, so Sharp is still disabled.
