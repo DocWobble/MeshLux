@@ -9,6 +9,46 @@ Likewise the closed-mesh Manifold Boolean backend is a temporary fallback, not
 recovery of Meshmixer's adaptive Boolean mathematics.
 
 
+## Complete uniform split pass — 2026-11-19
+
+`solid_remesh_split_pass` now joins split selection, scheduling, connectivity and
+linear placement into a complete pass for compact, closed manifold meshes with
+uniform sizing and no external constraints or cached-position overlays. It
+reconstructs this subset of original `0x1406d5ba0`, `0x1406d9240`, queue insertion
+`0x1406cca30` and split application `0x1406ddab0`.
+
+The initial proposals are ordered by decreasing squared edge length, then
+lexicographically decreasing canonical endpoint IDs. The original general
+metric multiplies squared length by the square root of the mean endpoint sizing
+value; uniform sizing is one. Queue membership uses a strict greater-than
+threshold. The queued edge is checked again before application. Splitting adds
+faces to the context but does not add new edges to the current pass queue;
+those edges become candidates on the next pass. The native pass reproduces the
+initial snapshot and applies recovered mode-zero position/normal placement.
+
+The original context constructor defaults placement +0x118 to one, whereas
+Sharp's iteration wrapper explicitly switches it to zero. An initial test setup
+left the constructor default in place and produced a one-bit position mismatch;
+setting the original context to the specified linear mode resolves that mismatch.
+No numerical comparison tolerance was added.
+
+Original-code tests now run thirty successive pass invocations: cube and
+irregular closed bipyramid inputs, five maximum lengths, three passes each,
+with varying vertex normals. Original/native vertex counts, position/normal bits
+and triangle ordering match after every pass. Triangle-budget and in-flight
+cancellation checks preserve the input. A separate unit cube goes through three
+complete passes and STL export; independent trimesh inspection reports 50
+vertices, 96 faces, one watertight consistently wound component, volume 1, area 6
+and Euler characteristic 2. All 50 tests pass.
+
+This pass currently uses immutable rebuilds for individual splits and rejects
+noncompact input slots. It is a correctness/reference implementation, not a
+production-scale performance result. Nonuniform sizing, region/external
+constraints, overlays and general mesh support still need recovery/integration.
+Collapse, context smoothing, the complete remesher phase driver and remaining
+Make Solid tool requirements are also unfinished; Sharp remains unavailable in
+the application UI.
+
 ## Edge split connectivity and linear placement — 2026-11-18
 
 `solid_remesh_apply_split` reconstructs the manifold geometry/attribute path of

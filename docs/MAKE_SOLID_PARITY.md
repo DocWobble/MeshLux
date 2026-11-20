@@ -146,3 +146,10 @@ boundary rejections. Eight successive splits preserve independently verified
 closed-cube geometry. Split scheduling, collapse, context smoothing and full
 Sharp driver/constraint integration still need implementation; no mode-completion
 claim follows from these component results.
+
+Uniform split scheduling is now connected to the recovered split/placement
+operations for compact closed meshes. Thirty successive whole-pass comparisons
+match original counts, vertex position/normal bits and triangle order. Budget,
+cancellation and independently inspected repeated-pass export checks pass. This
+remains a reference implementation with per-split rebuild cost and no general
+sizing/constraints; it does not complete the Sharp driver or performance contract.

@@ -43,4 +43,15 @@ struct SolidRemeshSplitResult {
 SolidRemeshSplitResult solid_remesh_apply_split(const Mesh &, unsigned edge,
                                                 bool allow_boundary = false);
 
+struct SolidRemeshSplitPass {
+  std::unique_ptr<Mesh> mesh;
+  std::vector<std::array<unsigned, 2>> split_edges;
+};
+// Original uniform-sizing split pass on compact closed manifold meshes, with
+// linear placement and no external constraints or cached-position overlays.
+SolidRemeshSplitPass
+solid_remesh_split_pass(const Mesh &, float maximum_length,
+                        size_t maximum_triangles = 1000000,
+                        const std::function<bool()> &cancelled = {});
+
 } // namespace meshmixer::recovered

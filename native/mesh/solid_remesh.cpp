@@ -1,7 +1,10 @@
 #include "solid_remesh.hpp"
+#include "editing.hpp"
+#include "inspection.hpp"
 #include <algorithm>
 #include <cmath>
 #include <cstring>
+#include <set>
 #include <stdexcept>
 namespace meshmixer::recovered {
 namespace {
@@ -266,6 +269,91 @@ SolidRemeshSplitResult solid_remesh_apply_split(const Mesh &source,
               source.triangle_pool().record(id).unknown_tail.end(),
               tail.begin() + 4);
     result.child_faces.emplace(id, out);
+  }
+  return result;
+}
+
+SolidRemeshSplitPass
+solid_remesh_split_pass(const Mesh &source, float maximum,
+                        size_t maximum_triangles,
+                        const std::function<bool()> &cancelled) {
+  if (!(maximum > 0) || !std::isfinite(maximum))
+    throw std::invalid_argument("Invalid split-pass maximum length");
+  auto cancel = [&] {
+    if (cancelled && cancelled())
+      throw std::runtime_error("Make Solid cancelled");
+  };
+  cancel();
+  const auto diagnosis = inspect_mesh(source);
+  if (diagnosis.boundary_count || diagnosis.nonmanifold_edges ||
+      diagnosis.nonmanifold_vertices || diagnosis.nonfinite_faces ||
+      diagnosis.degenerate_faces || diagnosis.winding_edges)
+    throw std::invalid_argument(
+        "Uniform split pass requires closed manifold geometry");
+  auto view = source.view();
+  for (unsigned id = 0; id < source.vertex_pool().extent(); ++id)
+    if (!vertex_slot_is_live(view, id))
+      throw std::invalid_argument(
+          "Split-pass input vertex slots must be compact");
+  for (unsigned id = 0; id < source.triangle_pool().extent(); ++id)
+    if (!triangle_slot_is_live(view, id))
+      throw std::invalid_argument(
+          "Split-pass input face slots must be compact");
+  if (source.triangle_pool().extent() > maximum_triangles)
+    throw std::runtime_error("Make Solid triangle budget exceeded");
+  struct Proposal {
+    float metric;
+    std::array<unsigned, 2> vertices;
+  };
+  auto descending = [](const Proposal &a, const Proposal &b) {
+    if (a.metric != b.metric)
+      return a.metric > b.metric;
+    return a.vertices > b.vertices;
+  };
+  std::set<Proposal, decltype(descending)> queue(descending);
+  for (unsigned id = 0; id < source.edge_pool().extent(); ++id) {
+    cancel();
+    const auto &edge = source.edge_pool().record(id);
+    if (edge.reference_count <= 0 || edge.reference_count == 0x7fffffff)
+      continue;
+    float metric =
+        squared(source.vertex_pool().record(edge.vertices[0]).position,
+                source.vertex_pool().record(edge.vertices[1]).position);
+    if (maximum * maximum < metric)
+      queue.insert({metric, edge.vertices});
+  }
+  SolidRemeshSplitPass result;
+  result.mesh = copy_mesh(source);
+  for (const auto &proposal : queue) {
+    cancel();
+    auto &mesh = *result.mesh;
+    unsigned edge = ~0u;
+    const auto *adj = mesh.vertex_pool().record(proposal.vertices[0]).adjacency;
+    auto find = [&](unsigned id) {
+      if (mesh.edge_pool().record(id).vertices == proposal.vertices)
+        edge = id;
+    };
+    for (unsigned i = 0; i < std::min(adj->edge_count, 7u); ++i)
+      find(adj->edges[i]);
+    for (auto *node = adj->edge_overflow; node; node = node->next)
+      find(node->id);
+    if (edge == ~0u)
+      continue;
+    const auto &a = mesh.vertex_pool().record(proposal.vertices[0]),
+               &b = mesh.vertex_pool().record(proposal.vertices[1]);
+    if (squared(a.position, b.position) < maximum * maximum)
+      continue;
+    if (mesh.triangle_pool().extent() > maximum_triangles ||
+        maximum_triangles - mesh.triangle_pool().extent() < 2)
+      throw std::runtime_error("Make Solid triangle budget exceeded");
+    auto placement =
+        solid_remesh_linear_sample(a.position, b.position, a.normal, b.normal);
+    auto split = solid_remesh_apply_split(mesh, edge);
+    auto &v = split.mesh->vertex_pool().record(split.new_vertex);
+    v.position = placement.position;
+    v.normal = placement.normal;
+    result.split_edges.push_back(proposal.vertices);
+    result.mesh = std::move(split.mesh);
   }
   return result;
 }
