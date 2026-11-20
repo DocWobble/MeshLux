@@ -5,6 +5,11 @@ native Linux. The product Accurate backend now uses recovered original field/ext
 Completing individual helpers or passing the current suite does not complete this
 goal. The reported cut-bunny failure remains a required real project case.
 
+The serial mode-0 remesher flip pass now matches 30 successive original pass
+comparisons (183 flips); see the recovery log. This advances Sharp's internal
+remeshing dependencies but does not complete or enable Sharp mode. Collapse,
+context smoothing and complete driver integration remain outstanding.
+
 ## Required surface
 
 The original executable and Autodesk's Make Solid documentation govern behavior:

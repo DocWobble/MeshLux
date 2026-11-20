@@ -24,6 +24,16 @@ struct SolidRemeshFlipResult {
 // native rebuild. Maps preserve correspondence across compacted storage slots.
 SolidRemeshFlipResult solid_remesh_apply_flip(const Mesh &, unsigned edge);
 
+struct SolidRemeshFlipPass {
+  std::unique_ptr<Mesh> mesh;
+  unsigned proposals = 0, applied = 0;
+};
+// Original serial mode-0 proposal/recheck pass, compact closed manifold input.
+// External constraints, position overlays and inversion checking are excluded.
+SolidRemeshFlipPass
+solid_remesh_flip_pass(const Mesh &, float midpoint_limit = .2f,
+                       const std::function<bool()> &cancelled = {});
+
 struct SolidRemeshSample {
   SolidPoint position, normal;
   float normal_length;

@@ -134,6 +134,7 @@ SolidRemeshFlipResult solid_remesh_apply_flip(const Mesh &source,
     const auto &v = source.vertex_pool().record(id);
     auto out = result.mesh->append_vertex(v.position.data(), v.normal.data());
     auto &copy = result.mesh->vertex_pool().record(out);
+    copy.unknown32 = v.unknown32;
     copy.auxiliary = v.auxiliary;
     copy.flags = v.flags;
     result.vertex_ids.emplace(id, out);
@@ -354,6 +355,47 @@ solid_remesh_split_pass(const Mesh &source, float maximum,
     v.normal = placement.normal;
     result.split_edges.push_back(proposal.vertices);
     result.mesh = std::move(split.mesh);
+  }
+  return result;
+}
+
+SolidRemeshFlipPass
+solid_remesh_flip_pass(const Mesh &source, float limit,
+                       const std::function<bool()> &cancelled) {
+  auto cancel = [&] {
+    if (cancelled && cancelled())
+      throw std::runtime_error("Make Solid cancelled");
+  };
+  cancel();
+  if (!std::isfinite(limit) || limit < 0)
+    throw std::invalid_argument("Invalid flip midpoint limit");
+  auto diagnosis = inspect_mesh(source);
+  if (diagnosis.boundary_count || diagnosis.nonmanifold_edges ||
+      diagnosis.nonmanifold_vertices || diagnosis.nonfinite_faces ||
+      diagnosis.degenerate_faces || diagnosis.winding_edges)
+    throw std::invalid_argument("Flip pass requires closed manifold geometry");
+  auto view = source.view();
+  for (unsigned id = 0; id < source.vertex_pool().extent(); ++id)
+    if (!vertex_slot_is_live(view, id))
+      throw std::invalid_argument("Flip-pass vertex slots must be compact");
+  std::vector<unsigned> proposals;
+  for (unsigned id = 0; id < source.triangle_pool().extent(); ++id) {
+    cancel();
+    if (!triangle_slot_is_live(view, id))
+      throw std::invalid_argument("Flip-pass face slots must be compact");
+    if (solid_remesh_flip_candidate(source, id, limit))
+      proposals.push_back(id);
+  }
+  SolidRemeshFlipPass result;
+  result.proposals = proposals.size();
+  result.mesh = copy_mesh(source);
+  for (unsigned id : proposals) {
+    cancel();
+    if (auto candidate = solid_remesh_flip_candidate(*result.mesh, id, limit)) {
+      auto flip = solid_remesh_apply_flip(*result.mesh, candidate->edge);
+      result.mesh = std::move(flip.mesh);
+      ++result.applied;
+    }
   }
   return result;
 }

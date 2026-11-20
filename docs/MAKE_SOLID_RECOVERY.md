@@ -9,6 +9,32 @@ Likewise the closed-mesh Manifold Boolean backend is a temporary fallback, not
 recovery of Meshmixer's adaptive Boolean mathematics.
 
 
+## Complete serial geometric flip pass — 2026-11-19
+
+Recovered `0x1406d59f0` and its worker callbacks (`0x1406dc120`,
+`0x1406ded10`, `0x1406db5f0`, `0x1406d94a0`). The serial pass gathers
+faces whose initial geometric candidate succeeds, orders proposals by face ID,
+then reruns candidate selection immediately before each flip. Faces that become
+eligible only after another flip wait for a later pass. Native
+`solid_remesh_flip_pass` reproduces this sequence using the recovered mode-0
+candidate and reconnection helpers, on compact closed manifold inputs without
+external constraints, cached positions or optional inversion checks.
+
+The preserved executable's complete pass and native implementation match across
+30 successive comparisons (cube and irregular bipyramid, five midpoint limits,
+three passes each): 183 applied flips, exact position/normal bits and ordered
+triangles. Cancellation preserves the source. Independent trimesh inspection
+of the exported repeated-pass unit cube found 8 vertices, 12 faces, one
+watertight consistently wound component, volume 1, area 6 and Euler number 2.
+The entire 51-test suite passes. The oracle binds the host `_finite` CRT import;
+no original geometric function is replaced. Flip rebuilds now also retain the
+vertex's two extra floats, consistent with the unchanged vertex records.
+
+This remains an immutable rebuild per flip, not the original in-place pool
+implementation or a performance claim. Sharp's collapse, context smoothing,
+constraints and complete driver integration remain unfinished; this helper is
+not exposed as a completed Sharp tool.
+
 ## Complete uniform split pass — 2026-11-19
 
 `solid_remesh_split_pass` now joins split selection, scheduling, connectivity and
