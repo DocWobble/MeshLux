@@ -26,9 +26,9 @@ queries and 3,600 vertex queries; constrained smoothing matches 400 original
 runs. Constraint graph updates now match 6,000 sequential operations, and 30
 constrained split passes match the original. Constrained flip integration now matches 90 successive original passes,
 including both feature rejection rules. Constrained collapse and feature-map compaction now match 150 original passes,
-including fixed positions and retained attributes. Additional context policies,
-cleanup, combined state/order behavior and full Sharp pipeline integration
-remain unfinished.
+including fixed positions and retained attributes. Three-face fan cleanup now matches 270 complete original runs with seeded
+face metadata. Additional context policies, combined state/order behavior,
+bookkeeping and full Sharp pipeline integration remain unfinished.
 
 ## Required surface
 

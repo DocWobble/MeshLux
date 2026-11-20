@@ -49,6 +49,16 @@ SolidRemeshCollapsePass
 solid_remesh_collapse_pass(const Mesh &, float minimum_length,
                            const std::function<bool()> &cancelled = {},
                            const SolidRemeshConstraints *constraints = nullptr);
+struct SolidRemeshThreeFacePass {
+  std::unique_ptr<Mesh> mesh;
+  std::map<unsigned, unsigned> vertex_ids, face_ids;
+  SolidRemeshConstraints constraints;
+  unsigned candidates = 0, applied = 0, rejected_neighbors = 0;
+};
+// Original 0x1406d6ca0 closed, compact, unflagged three-face fan cleanup.
+SolidRemeshThreeFacePass solid_remesh_three_face_pass(
+    const Mesh &, const SolidRemeshConstraints *constraints = nullptr,
+    const std::function<bool()> &cancelled = {});
 // Original context smoothing: simultaneous float centroid blending, default
 // uniform mode, optional feature constraints, no area weights, masks or
 // overlays.

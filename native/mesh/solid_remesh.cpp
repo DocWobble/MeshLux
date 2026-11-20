@@ -888,4 +888,105 @@ solid_remesh_smooth_pass(const Mesh &source, unsigned iterations,
   return mesh;
 }
 
+SolidRemeshThreeFacePass
+solid_remesh_three_face_pass(const Mesh &source,
+                             const SolidRemeshConstraints *constraints,
+                             const std::function<bool()> &cancelled) {
+  auto cancel = [&] {
+    if (cancelled && cancelled())
+      throw std::runtime_error("Make Solid cancelled");
+  };
+  cancel();
+  auto report = inspect_mesh(source);
+  if (report.boundary_count || report.nonmanifold_edges ||
+      report.nonmanifold_vertices || report.nonfinite_faces ||
+      report.degenerate_faces || report.winding_edges)
+    throw std::invalid_argument(
+        "Three-face cleanup requires closed manifold input");
+  auto view = source.view();
+  std::set<unsigned> candidates;
+  for (unsigned id = 0; id < source.vertex_pool().extent(); ++id) {
+    cancel();
+    if (!vertex_slot_is_live(view, id) || source.vertex_pool().record(id).flags)
+      throw std::invalid_argument(
+          "Three-face cleanup requires compact unflagged vertices");
+    if (source.vertex_pool().record(id).adjacency->triangle_count == 3 &&
+        (!constraints || !constraints->has_vertex(id)))
+      candidates.insert(id);
+  }
+  for (unsigned id = 0; id < source.triangle_pool().extent(); ++id)
+    if (!triangle_slot_is_live(view, id))
+      throw std::invalid_argument("Three-face cleanup requires compact faces");
+  SolidRemeshThreeFacePass result;
+  result.candidates = candidates.size();
+  result.mesh = std::make_unique<Mesh>();
+  if (constraints)
+    result.constraints = *constraints;
+  std::set<unsigned> removed_vertices, removed_faces;
+  struct Replacement {
+    std::array<unsigned, 3> vertices;
+    std::array<std::byte, 12> tail;
+  };
+  std::map<unsigned, Replacement> replacements;
+  for (unsigned vertex : candidates) {
+    cancel();
+    const auto *adj = source.vertex_pool().record(vertex).adjacency;
+    auto first = source.triangle_pool().record(adj->triangles[0]).vertices;
+    unsigned index = 0;
+    while (first[index] != vertex)
+      ++index;
+    std::array<unsigned, 3> triangle = {first[(index + 1) % 3],
+                                        first[(index + 2) % 3], ~0u};
+    for (unsigned v : source.triangle_pool().record(adj->triangles[1]).vertices)
+      if (v != vertex && v != triangle[0] && v != triangle[1])
+        triangle[2] = v;
+    if (triangle[2] == ~0u)
+      throw std::runtime_error("Invalid three-face fan");
+    if (candidates.count(triangle[0]) || candidates.count(triangle[1]) ||
+        candidates.count(triangle[2])) {
+      ++result.rejected_neighbors;
+      continue;
+    }
+    auto tail = source.triangle_pool().record(adj->triangles[0]).unknown_tail;
+    std::fill(tail.begin(), tail.begin() + 4, std::byte{});
+    replacements.emplace(adj->triangles[2], Replacement{triangle, tail});
+    removed_vertices.insert(vertex);
+    for (unsigned i = 0; i < 3; ++i)
+      removed_faces.insert(adj->triangles[i]);
+    ++result.applied;
+  }
+  for (unsigned id = 0; id < source.vertex_pool().extent(); ++id) {
+    cancel();
+    if (removed_vertices.count(id))
+      continue;
+    const auto &v = source.vertex_pool().record(id);
+    unsigned out =
+        result.mesh->append_vertex(v.position.data(), v.normal.data());
+    auto &copy = result.mesh->vertex_pool().record(out);
+    copy.unknown32 = v.unknown32;
+    copy.auxiliary = v.auxiliary;
+    copy.flags = v.flags;
+    result.vertex_ids.emplace(id, out);
+  }
+  for (unsigned id = 0; id < source.triangle_pool().extent(); ++id) {
+    cancel();
+    auto replacement = replacements.find(id);
+    if (removed_faces.count(id) && replacement == replacements.end())
+      continue;
+    auto f = source.triangle_pool().record(id).vertices;
+    auto tail = source.triangle_pool().record(id).unknown_tail;
+    if (replacement != replacements.end()) {
+      f = replacement->second.vertices;
+      tail = replacement->second.tail;
+    }
+    unsigned out = result.mesh->append_triangle(result.vertex_ids.at(f[0]),
+                                                result.vertex_ids.at(f[1]),
+                                                result.vertex_ids.at(f[2]));
+    result.mesh->triangle_pool().record(out).unknown_tail = tail;
+    result.face_ids.emplace(id, out);
+  }
+  result.constraints.remap(result.vertex_ids);
+  return result;
+}
+
 } // namespace meshmixer::recovered

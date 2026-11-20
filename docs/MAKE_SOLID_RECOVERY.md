@@ -9,6 +9,48 @@ Likewise the closed-mesh Manifold Boolean backend is a temporary fallback, not
 recovery of Meshmixer's adaptive Boolean mathematics.
 
 
+## Three-face fan cleanup — 2026-11-19
+
+Recovered `0x1406d6ca0`, its collector `0x1406dc510` (vtable
+`0x141344e98`) and rim reconstruction `0x1406de690`. This stage runs after
+collapse when enabled by the original driver. It collects vertices incident to
+exactly three faces, excluding boundary/flagged/frozen/feature vertices. The
+current native contract implements the compact, closed, unflagged, whole-mesh
+case with optional feature constraints; frozen/region restrictions and observer
+meshes remain separate work.
+
+The candidate set is a snapshot, processed by ascending vertex ID. A fan is
+skipped if any of its three rim vertices also belongs to that candidate set.
+For an eligible fan, the first incident face supplies the first two rim
+vertices in winding order and the second face supplies the third. The three
+fan faces and center vertex are removed and one rim triangle is inserted.
+Native `solid_remesh_three_face_pass` returns the rebuilt mesh, correspondence
+maps and remapped feature graph. In these compact-input comparisons the new
+triangle occupies the last removed face slot in the preserved executable.
+
+The replacement face's first four tail bytes reset to zero; group/material
+fields copy from the first incident face. Initial native code incorrectly
+incremented the copied group field. The original comparison failed on seeded
+metadata (original 0 versus native 1); disassembly/pseudocode review confirmed
+that the increment applies to the mesh's allocation counter after the face
+assignment, not to the face group. This was corrected. Native mesh allocation
+counter parity remains separate from the matched per-face fields.
+
+270 complete original/native cleanup passes match: cube, bipyramid and
+tetrahedron inputs, simple/nested fan insertions, coordinate variations and six
+feature thresholds. Cases exercise 172 collected candidates, 152 removals and
+20 neighboring-candidate skips. Tests compare live source IDs, exact retained
+vertex position/normal/extra/auxiliary values, ordered triangles, seeded face
+metadata and all directed feature queries including removed IDs. Cancellation
+preserves the source. All 60 tests pass after rebuilding.
+
+An independently inspected cleaned bipyramid export contains 14 vertices and
+24 faces (the inserted fan center was removed), one watertight consistently
+wound component, volume 2.472776688 and Euler number 2. This verifies an edited
+artifact, not the complete Sharp workflow. Combined remesher state/adjacency
+order, remaining context policies, final bookkeeping, full driver/projection
+composition and production performance still require validation.
+
 ## Constrained collapse placement and compaction — 2026-11-19
 
 Integrated the feature-policy subset of `0x1406d4190` into the uniform linear
