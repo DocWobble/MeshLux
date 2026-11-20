@@ -1593,3 +1593,31 @@ identity. Core checks include real thin-plate growth, source preservation and
 explicit budget failure. Full original-tool end-to-end comparison, accelerated
 original sampling and broad scan coverage remain unproven. This is a working
 initial thickness integration, not full Make Solid parity.
+
+## Accelerated thickness sampler discrepancy (2026-11-20)
+
+Extended the executable experiment to original `0x140753680` spatial-grid setup
+and `0x140751440` with acceleration enabled. The initial harness crashed in
+`0x1405ecbbc` with a null mesh vtable after providing only 0xc0 bytes for the
+sampler context. Increasing the constructor-owned scratch context to 0x400
+bytes stopped that crash; no native application code was implicated.
+
+A reproducible discrepancy then appeared in trial 11 of the existing seeded
+sampler corpus (radius 0.065, 31-sample ceiling). Original accelerated sampling
+consumes 108 draws and yields a closest pair approximately 0.0927674 apart.
+Original linear/native sampling consumes 111 draws and applies radius sum 0.13.
+The original accelerated candidate search at `0x140753ca0` uses max sample
+radius times global `0x14127ac18` (float bits 0x3f8ccccd = 1.1), while its exact
+pair rejection checks the sum of both radii. Thus accelerated and linear
+schedules cannot be claimed equivalent. The test preserves this observed
+characterization separately, then still checks all 100 linear comparisons.
+This is not a passing accelerated-equivalence claim. Exact bucket membership
+and query ranges must be recovered before matching the production sampling
+schedule; merely replacing linear traversal with a mathematically complete
+2-radius search would preserve the current mismatch.
+
+A real bunny attempt at accuracy 64, density 32, Accurate, Min Thickness 1
+returned `Make Solid thickness sample budget exceeded` after one observed
+7.234-second run. No result was committed. Current default budget is 100,000
+samples. Larger-source sampling performance and the accelerated schedule are
+remaining functional/performance gaps in the exposed initial thickness workflow.

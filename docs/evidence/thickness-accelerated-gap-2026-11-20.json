@@ -1,0 +1,19 @@
+{
+  "fixture": "seeded trial 11 in tests/solid_thickness_differential.cpp",
+  "radius": 0.065,
+  "sample_ceiling": 31,
+  "original_accelerated_random_draws": 108,
+  "original_linear_native_random_draws": 111,
+  "original_accelerated_minimum_spacing_approx": 0.0927674,
+  "linear_radius_sum": 0.13,
+  "original_broad_phase_radius_factor": 1.1,
+  "bunny_attempt": {
+    "accuracy": 64,
+    "density": 32,
+    "minimum_thickness": 1,
+    "elapsed_seconds": 7.234,
+    "exit_code": 1,
+    "error": "Make Solid thickness sample budget exceeded"
+  },
+  "status": "Accelerated equivalence unproven and contradicted by observed schedule; bucket query recovery pending"
+}

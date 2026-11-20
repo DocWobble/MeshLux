@@ -233,3 +233,14 @@ Normal desktop target rebuilt; its GUI thickness export independently contains
 1,086 vertices and 2,168 triangles in one watertight consistently wound component
 (volume 16.89174148823837). Fresh-process project reopening/export passed.
 Build and all 72 checks passed after integration.
+
+## Thickness parity gap found by original acceleration
+
+The accelerated original sampler is not equivalent to its linear path: a
+reproduced case has 108 versus 111 random draws and a minimum pair spacing
+0.0927674 versus linear radius sum 0.13. The broad-phase search factor is 1.1
+while the exact pair predicate uses radius sums. This invalidates any implied
+claim that current linear native sampling matches the full original tool.
+The characterization is retained; faithful bucket-query recovery is pending.
+A bunny request at Min Thickness 1 also reached the explicit sample budget,
+so large-source thickness performance remains incomplete.

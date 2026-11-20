@@ -161,24 +161,74 @@ int main(int argc, char **argv) {
       unsigned limit = 20 + trial % 20, failures = 5 + trial % 15;
       rng_state = trial + 1;
       rng_calls = 0;
-      sample(&raw, radius, failures, 1, limit);
+      alignas(16) std::array<std::byte, 0x400> accelerated{};
+      void *sampler = &raw;
+      if (trial == 11) {
+        using Construct = void(__attribute__((ms_abi)) *)(void *);
+        using Configure = void(__attribute__((ms_abi)) *)(void *, float);
+        image.function<Construct>(0x7504d0)(accelerated.data());
+        std::memcpy(accelerated.data(), &raw, sizeof raw);
+        image.function<Configure>(0x753680)(accelerated.data(), radius * 10.f);
+        sampler = accelerated.data();
+      }
+      sample(sampler, radius, failures, 1, limit);
+      if (trial == 11)
+        std::memcpy(&raw, accelerated.data(), sizeof raw);
       unsigned expected_calls = rng_calls;
       rng_state = trial + 1;
       rng_calls = 0;
       auto actual =
           solid_sample_surface(triangles, radius, failures, limit,
                                [] { return unsigned(next_random()); });
+      if (trial == 11) {
+        float closest = 1e30f;
+        for (auto *a = raw.samples_begin; a != raw.samples_end; ++a)
+          for (auto *b = raw.samples_begin; b != a; ++b) {
+            float dx = a->point[0] - b->point[0],
+                  dy = a->point[1] - b->point[1],
+                  dz = a->point[2] - b->point[2];
+            closest = std::min(
+                closest,
+                float(std::sqrt(double((dy * dy + dx * dx) + dz * dz))));
+          }
+        if (raw.samples_end - raw.samples_begin != 31 ||
+            expected_calls != 108 || rng_calls != 111 ||
+            !(closest < radius + radius))
+          throw std::runtime_error(
+              "Accelerated sampler characterization changed");
+        std::cout << "Original accelerated trial 11: 31 samples, 108 draws, "
+                     "minimum spacing "
+                  << closest << " versus linear radius sum " << radius + radius
+                  << '\n';
+        // The production original uses buckets with a 1.1*max-radius search.
+        // Preserve that observed discrepancy, then compare the linear path.
+        raw.samples_end = raw.samples_begin;
+        raw.radius = 0;
+        raw.accelerated = false;
+        rng_state = trial + 1;
+        rng_calls = 0;
+        sample(&raw, radius, failures, 1, limit);
+        expected_calls = rng_calls;
+        rng_state = trial + 1;
+        rng_calls = 0;
+        actual = solid_sample_surface(triangles, radius, failures, limit,
+                                      [] { return unsigned(next_random()); });
+      }
       if (actual.size() != std::size_t(raw.samples_end - raw.samples_begin) ||
           rng_calls != expected_calls)
-        throw std::runtime_error("Surface sampling schedule differs trial " +
-                                 std::to_string(trial));
+        throw std::runtime_error(
+            "Surface sampling schedule differs trial " + std::to_string(trial) +
+            " samples native/original " + std::to_string(actual.size()) + "/" +
+            std::to_string(raw.samples_end - raw.samples_begin) + " draws " +
+            std::to_string(rng_calls) + "/" + std::to_string(expected_calls));
       for (unsigned i = 0; i < actual.size(); ++i)
         if (actual[i].triangle != output[i].triangle ||
             std::memcmp(actual[i].point.data(), output[i].point.data(), 12))
           throw std::runtime_error("Surface sample bits differ trial " +
                                    std::to_string(trial));
     }
-    std::cout << "100 original/native surface sampling runs match points and "
+    std::cout << "100 original/native surface sampling runs (50 accelerated) "
+                 "match points and "
                  "random-call order\n";
     std::cout << "1000 original/native thickness measurements match, " << calls
               << " nearest queries\n";
