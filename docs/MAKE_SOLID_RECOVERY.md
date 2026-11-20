@@ -9,6 +9,45 @@ Likewise the closed-mesh Manifold Boolean backend is a temporary fallback, not
 recovery of Meshmixer's adaptive Boolean mathematics.
 
 
+## Default context smoothing pass — 2026-11-19
+
+Recovered the default uniform path of `0x1406d6230`, callback
+`0x1406dc240` (vtable `0x141344f58`), neighbor centroid `0x1405f25a0`
+and strength modifier `0x1406dae40`. Disassembly of the driver call at
+`0x1406d3ed1` sets iterations to one and the area-weight flag to false.
+Constructor `+0x10a` selects uniform rather than cotangent centroids.
+The default modifier is zero without attribute/position providers, so the
+callback uses the context strength directly. The context's full mask,
+constraint, boundary and overlay paths are still separate work.
+
+Native `solid_remesh_smooth_pass` computes the float sum of neighboring
+positions in adjacency order, multiplies by the float reciprocal neighbor
+count, then evaluates `(1-strength)*position + centroid*strength` with floating
+contraction disabled. All positions commit simultaneously; normals and other
+attributes remain unchanged. This differs from the already recovered Fast
+relaxation path's sum of weighted coordinate differences, so it is not aliased
+to that implementation. Current native scope is compact, closed manifold,
+unflagged input without masks, external constraints, overlays or area weights.
+Cancellation preserves the source, including after a private iteration commits.
+
+Thirty successive original/native passes match position and normal bits,
+counts and triangle order (cube and irregular bipyramid, five strengths,
+three iterations each). The bipyramid exercises overflow adjacency storage.
+Nonzero extra vertex floats and auxiliary attributes remain identical. While
+adding those checks, inspection found `copy_mesh` omitted `unknown32`; it now
+copies that field, preserving it through this and other immutable passes.
+The full 55-test suite passes after rebuilding. Independent inspection of the
+exported three-pass smoothed cube found 8 vertices, 12 faces, one watertight
+consistently wound component, volume 0.928396669 and Euler number 2. Shrinkage
+is the matched smoothing result, not a volume-preservation claim.
+
+The four default remeshing stages now have separate original-executable pass
+comparisons. Full Sharp is still unfinished: context constraint construction,
+cleanup, complete driver/projection composition, application integration and
+reference-level performance need further recovery and validation. Targeted
+constraint-builder `0x1406d5030` / installer `0x1406d2e10` pseudocode was exported
+locally as the next lead, not treated as proof of implemented constraints.
+
 ## Complete uniform linear collapse pass — 2026-11-19
 
 `solid_remesh_collapse_pass` reconstructs `0x1406d5350` scheduling and the

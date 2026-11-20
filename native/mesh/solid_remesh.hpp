@@ -32,6 +32,11 @@ struct SolidRemeshCollapsePass {
 SolidRemeshCollapsePass
 solid_remesh_collapse_pass(const Mesh &, float minimum_length,
                            const std::function<bool()> &cancelled = {});
+// Original context smoothing: simultaneous float centroid blending, default
+// uniform mode, no area weights, masks, external constraints or overlays.
+std::unique_ptr<Mesh>
+solid_remesh_smooth_pass(const Mesh &, unsigned iterations, float strength,
+                         const std::function<bool()> &cancelled = {});
 struct SolidRemeshFlip {
   unsigned edge;
   std::array<unsigned, 2> endpoints, opposite;

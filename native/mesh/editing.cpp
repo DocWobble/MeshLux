@@ -73,6 +73,7 @@ std::unique_ptr<Mesh> copy_mesh(const Mesh &source,
         result->append_vertex(vertex.position.data(), vertex.normal.data());
     vertices.emplace(id, added);
     auto &copy = result->vertex_pool().record(added);
+    copy.unknown32 = vertex.unknown32;
     copy.auxiliary = vertex.auxiliary;
     copy.flags = vertex.flags;
   }

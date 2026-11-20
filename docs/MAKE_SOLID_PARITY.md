@@ -15,7 +15,9 @@ exact threshold boundaries and degenerate faces. Original runtime constant
 initialization is exercised rather than guessed. Interior-edge default collapse application now matches 801 original mutations,
 with 199 matching connectivity rejections. Uniform linear collapse scheduling now matches 30 complete original passes
 (150 collapses). General boundary handling, remesher context constraints,
-context smoothing and full Sharp integration remain unfinished. Oversized
+the remaining smoothing constraint paths and full Sharp integration remain
+unfinished. Default uniform context smoothing now matches 30 successive
+original passes, preserving unrelated vertex attributes. Oversized
 collapse thresholds can produce zero-volume original results; matching those
 results is not evidence of fabrication suitability.
 

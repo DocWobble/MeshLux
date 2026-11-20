@@ -661,4 +661,69 @@ solid_remesh_collapse_pass(const Mesh &source, float minimum,
   return result;
 }
 
+std::unique_ptr<Mesh>
+solid_remesh_smooth_pass(const Mesh &source, unsigned iterations,
+                         float strength,
+                         const std::function<bool()> &cancelled) {
+  if (!std::isfinite(strength))
+    throw std::invalid_argument("Invalid remesher smoothing strength");
+  auto cancel = [&] {
+    if (cancelled && cancelled())
+      throw std::runtime_error("Make Solid cancelled");
+  };
+  cancel();
+  auto report = inspect_mesh(source);
+  if (report.boundary_count || report.nonmanifold_edges ||
+      report.nonmanifold_vertices || report.nonfinite_faces ||
+      report.degenerate_faces || report.winding_edges)
+    throw std::invalid_argument(
+        "Context smoothing requires closed manifold geometry");
+  auto view = source.view();
+  std::vector<std::vector<unsigned>> neighbors(source.vertex_pool().extent());
+  for (unsigned id = 0; id < source.vertex_pool().extent(); ++id) {
+    cancel();
+    if (!vertex_slot_is_live(view, id) || source.vertex_pool().record(id).flags)
+      throw std::invalid_argument(
+          "Context smoothing requires compact unflagged vertices");
+    const auto *adj = source.vertex_pool().record(id).adjacency;
+    auto add = [&](unsigned edge) {
+      const auto &e = source.edge_pool().record(edge);
+      neighbors[id].push_back(e.vertices[0] == id ? e.vertices[1]
+                                                  : e.vertices[0]);
+    };
+    for (unsigned i = 0; i < std::min(adj->edge_count, 7u); ++i)
+      add(adj->edges[i]);
+    for (auto *node = adj->edge_overflow; node; node = node->next)
+      add(node->id);
+  }
+  for (unsigned id = 0; id < source.triangle_pool().extent(); ++id)
+    if (!triangle_slot_is_live(view, id))
+      throw std::invalid_argument("Context smoothing requires compact faces");
+  auto mesh = copy_mesh(source);
+  std::vector<SolidPoint> next(neighbors.size());
+  for (unsigned pass = 0; pass < iterations; ++pass) {
+    for (unsigned id = 0; id < neighbors.size(); ++id) {
+      cancel();
+      SolidPoint centroid{};
+      for (unsigned other : neighbors[id])
+        for (unsigned axis = 0; axis < 3; ++axis)
+          centroid[axis] =
+              centroid[axis] + mesh->vertex_pool().record(other).position[axis];
+      if (neighbors[id].empty())
+        centroid.fill(std::numeric_limits<float>::max());
+      else {
+        float inverse = 1.f / float(neighbors[id].size());
+        for (float &v : centroid)
+          v = inverse * v;
+      }
+      const auto &p = mesh->vertex_pool().record(id).position;
+      for (unsigned axis = 0; axis < 3; ++axis)
+        next[id][axis] = (1.f - strength) * p[axis] + centroid[axis] * strength;
+    }
+    for (unsigned id = 0; id < neighbors.size(); ++id)
+      mesh->vertex_pool().record(id).position = next[id];
+  }
+  return mesh;
+}
+
 } // namespace meshmixer::recovered
