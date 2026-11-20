@@ -1,6 +1,7 @@
 #include "solid_remesh.hpp"
 #include "editing.hpp"
 #include "inspection.hpp"
+#include "solid_sharp.hpp"
 #include <algorithm>
 #include <cmath>
 #include <cstring>
@@ -19,6 +20,58 @@ float squared(const SolidPoint &a, const SolidPoint &b) {
   return (x * x + y * y) + z * z;
 }
 } // namespace
+bool SolidRemeshConstraints::contains(unsigned a, unsigned b) const {
+  if (b < a)
+    std::swap(a, b);
+  return edges.count({a, b}) != 0;
+}
+bool SolidRemeshConstraints::has_vertex(unsigned id) const {
+  return degrees.count(id) != 0;
+}
+bool SolidRemeshConstraints::junction(unsigned id) const {
+  auto found = degrees.find(id);
+  return found != degrees.end() && found->second > 2;
+}
+SolidRemeshConstraints solid_remesh_constraints(const Mesh &mesh,
+                                                float threshold) {
+  if (!std::isfinite(threshold))
+    throw std::invalid_argument("Nonfinite feature cosine threshold");
+  SolidRemeshConstraints result;
+  auto normal = [&](unsigned id) {
+    std::array<SolidPoint, 3> positions;
+    auto f = mesh.triangle_pool().record(id).vertices;
+    for (unsigned i = 0; i < 3; ++i)
+      positions[i] = mesh.vertex_pool().record(f[i]).position;
+    return solid_sharp_triangle_normal(positions);
+  };
+  for (unsigned id = 0; id < mesh.edge_pool().extent(); ++id) {
+    const auto &e = mesh.edge_pool().record(id);
+    if (e.reference_count <= 0 || e.reference_count == 0x7fffffff ||
+        e.triangles[0] == ~0u || e.triangles[1] == ~0u)
+      continue;
+    auto a = normal(e.triangles[0]), b = normal(e.triangles[1]);
+    float dot = (a[0] * b[0] + a[1] * b[1]) + a[2] * b[2];
+    if (threshold > dot && result.edges.insert(e.vertices).second) {
+      ++result.degrees[e.vertices[0]];
+      ++result.degrees[e.vertices[1]];
+    }
+  }
+  // Original constructor cleanup removes isolated feature edges, using the
+  // initial degrees. This is a single collection/removal pass, not leaf
+  // pruning.
+  for (auto it = result.edges.begin(); it != result.edges.end();) {
+    if (result.degrees.at((*it)[0]) < 2 && result.degrees.at((*it)[1]) < 2)
+      it = result.edges.erase(it);
+    else
+      ++it;
+  }
+  result.degrees.clear();
+  for (auto edge : result.edges) {
+    ++result.degrees[edge[0]];
+    ++result.degrees[edge[1]];
+  }
+  return result;
+}
 float solid_remesh_quality(const SolidPoint &p0, const SolidPoint &p1,
                            const SolidPoint &p2) {
   double a = distance(p0, p1), b = distance(p1, p2), c = distance(p2, p0);
@@ -663,8 +716,8 @@ solid_remesh_collapse_pass(const Mesh &source, float minimum,
 
 std::unique_ptr<Mesh>
 solid_remesh_smooth_pass(const Mesh &source, unsigned iterations,
-                         float strength,
-                         const std::function<bool()> &cancelled) {
+                         float strength, const std::function<bool()> &cancelled,
+                         const SolidRemeshConstraints *constraints) {
   if (!std::isfinite(strength))
     throw std::invalid_argument("Invalid remesher smoothing strength");
   auto cancel = [&] {
@@ -704,6 +757,10 @@ solid_remesh_smooth_pass(const Mesh &source, unsigned iterations,
   for (unsigned pass = 0; pass < iterations; ++pass) {
     for (unsigned id = 0; id < neighbors.size(); ++id) {
       cancel();
+      if (constraints && constraints->has_vertex(id)) {
+        next[id] = mesh->vertex_pool().record(id).position;
+        continue;
+      }
       SolidPoint centroid{};
       for (unsigned other : neighbors[id])
         for (unsigned axis = 0; axis < 3; ++axis)

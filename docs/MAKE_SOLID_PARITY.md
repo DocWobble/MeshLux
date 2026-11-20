@@ -21,6 +21,11 @@ original passes, preserving unrelated vertex attributes. Oversized
 collapse thresholds can produce zero-volume original results; matching those
 results is not evidence of fabrication suitability.
 
+Feature-constraint construction now matches 23,200 original directed edge
+queries and 3,600 vertex queries; constrained smoothing matches 400 original
+runs. Constraint updates through topology changes, other context policies and
+full Sharp pipeline integration remain unfinished.
+
 ## Required surface
 
 The original executable and Autodesk's Make Solid documentation govern behavior:

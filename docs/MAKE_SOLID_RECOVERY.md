@@ -9,6 +9,43 @@ Likewise the closed-mesh Manifold Boolean backend is a temporary fallback, not
 recovery of Meshmixer's adaptive Boolean mathematics.
 
 
+## Feature constraints and constrained smoothing — 2026-11-19
+
+Recovered builder `0x1406d5030`, predicate `0x1405cd560`, constraint
+constructor `0x1406c7c10`, pruning `0x1406c8070`, edge query `0x1406c8550`,
+vertex membership `0x1406c87b0` and junction query `0x1406def80`.
+`solid_remesh_constraints` computes each interior edge's two adjacent face
+normals using the recovered `0x1405cb1f0` arithmetic, then applies the strict
+float comparison `cosine_threshold > dot(n0,n1)`. Boundary edges do not enter
+this feature map. Sharp's setup passes zero; a geometrically exact 90-degree
+crease is therefore not selected by this comparison alone.
+
+The original stores both directed orientations. Constructor cleanup removes
+an edge if both endpoints have initial feature degree less than two, collecting
+all removals before applying them. This is isolated-edge removal, not iterative
+leaf pruning. Native code initially omitted this step; a folded two-face case
+failed the original vertex-membership comparison, leading to recovery of the
+pruning function and the corrected implementation. Membership means at least
+one remaining feature edge; a junction means more than two. Canonical native
+pairs provide the same bidirectional membership and degree semantics.
+
+600 cube, folded-patch and octahedron cases cover six thresholds and both exact
+and perturbed coordinates. All 23,200 directed edge queries match, with 6,296
+positive results; all 3,600 vertex queries match (1,843 memberships and 1,692
+junctions). A further 400 original/native smoothing comparisons install the
+actual original constraint object through `0x1406d2e10` and match all position
+bits. Native smoothing now accepts a feature-constraint map and preserves its
+vertices while their neighbors continue smoothing. The full 56-test suite
+passes after rebuilding. The oracle needed the host CRT `_finite` binding;
+no geometric code was replaced for these comparisons.
+
+This is constraint construction plus smoothing enforcement, not complete Sharp
+integration. Constraint inheritance/remapping through splits and collapses,
+other vertex/frozen/region policies, the additional remesher cleanup phase and
+the complete driver still need recovery and combined execution tests. The
+cleanup functions `0x1406d9990` and `0x1406d6ca0` were exported locally for the
+next stage; their availability is not implementation evidence.
+
 ## Default context smoothing pass — 2026-11-19
 
 Recovered the default uniform path of `0x1406d6230`, callback

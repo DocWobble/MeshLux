@@ -3,6 +3,17 @@
 #include "solid_raster.hpp"
 #include <optional>
 namespace meshmixer::recovered {
+struct SolidRemeshConstraints {
+  std::set<std::array<unsigned, 2>> edges;
+  std::map<unsigned, unsigned> degrees;
+  bool contains(unsigned a, unsigned b) const;
+  bool has_vertex(unsigned id) const;
+  bool junction(unsigned id) const;
+};
+// Original 0x1406d5030 feature-edge policy; Sharp passes cosine_threshold=0.
+// Boundaries are excluded. Normal arithmetic is original 0x1405cb1f0.
+SolidRemeshConstraints solid_remesh_constraints(const Mesh &,
+                                                float cosine_threshold = 0);
 // Original 0x14057e3d0: triangle circumradius / twice its inradius.
 float solid_remesh_quality(const SolidPoint &, const SolidPoint &,
                            const SolidPoint &);
@@ -33,10 +44,11 @@ SolidRemeshCollapsePass
 solid_remesh_collapse_pass(const Mesh &, float minimum_length,
                            const std::function<bool()> &cancelled = {});
 // Original context smoothing: simultaneous float centroid blending, default
-// uniform mode, no area weights, masks, external constraints or overlays.
+// uniform mode, optional feature constraints, no area weights, masks or overlays.
 std::unique_ptr<Mesh>
 solid_remesh_smooth_pass(const Mesh &, unsigned iterations, float strength,
-                         const std::function<bool()> &cancelled = {});
+                         const std::function<bool()> &cancelled = {},
+                         const SolidRemeshConstraints *constraints = nullptr);
 struct SolidRemeshFlip {
   unsigned edge;
   std::array<unsigned, 2> endpoints, opposite;
