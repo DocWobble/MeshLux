@@ -2,15 +2,16 @@
 
 Research checkpoint: **2026-11-20**. This investigates the installed original,
 primary publications and MeshLux's working Sharp Make Solid implementation.
-It does not claim that an optimization has been implemented or that performance
-parity has been reached. [Machine-readable measurements](evidence/sharp-efficiency-2026-11-20.json).
+The baseline below precedes the local-flip optimization recorded in the final
+section. Complete performance parity has not been reached. [Machine-readable measurements](evidence/sharp-efficiency-2026-11-20.json).
 
 ## Finding
 
 The dominant demonstrated gap is **global mesh reconstruction for local edits**.
-MeshLux's recovered split/collapse/flip arithmetic now agrees with the original,
-but its mutation helpers rebuild a compact mesh and reconstruct ordered incidence
-after each edit. The original mutates indexed records and their incident lists.
+The baseline recovered split/collapse/flip arithmetic agrees with the original,
+but those baseline mutation helpers rebuild a compact mesh and reconstruct ordered
+incidence after each edit. The follow-up implements local flips; splits and
+collapses still use rebuilds. The original mutates indexed records and their incident lists.
 It retains holes and reuses deleted IDs rather than remapping the whole mesh.
 
 This is an implementation difference, not evidence that Make Solid needs a
@@ -173,5 +174,36 @@ build-alpha/solid-operation-differential build-alpha/image-oracle --sharp \
   evidence/installed/meshmixer/models/bunnyr.obj
 ```
 
+Select the newly created gmon PID file if a prefix already contains older runs.
 Original-code comparison requires the locally preserved installation/fixture.
 The production native program has no Wine or Windows-runtime dependency.
+
+## Implemented follow-up: local flips
+
+`Mesh::replace_triangles` now detaches/reconnects only the changed incidence in
+caller order. It reuses edge-pool slots and adjacency overflow nodes.
+`solid_remesh_flip_in_place` applies the recovered rotation to the private working
+mesh; the production flip pass no longer builds a new mesh for every flip. The
+older immutable helper remains available for correspondence/reference callers.
+
+The original comparison now additionally checks 1,476 direct local applications:
+triangle rotation, ordered incidence, edge-slot identities/counts/free-head, stable
+vertex/face record addresses and unchanged edge high-water extent. Whole Sharp
+phases, real bunny processing and GUI/state workflows still pass (70 checks).
+
+Observed Release bunny times changed from 2.211 to 1.629 seconds at 32/16 and
+47.492 to 26.944 seconds at 64/32. These are single observations. The 64/32 STL is
+byte-identical to the baseline and independently remains one watertight,
+consistently wound component with Euler 2 and volume 27577.878699537116.
+
+The new 32/16 profile has 640 global adjacency restores versus 854, exactly
+removing one per each of its 214 flips. Triangle appends fall from 941,594 to
+674,710; edge reconnections from 2,824,782 to 2,025,414. The local flips still
+reconnect their six affected face edges.
+[Follow-up measurements](evidence/sharp-local-flip-2026-11-20.json).
+
+The next local operators are split and collapse. Remaining global reconstruction
+still makes high-density processing much slower than the isolated original.
+The normal desktop shortcut's `build/meshmixer-linux` target was also rebuilt,
+GUI-smoke/fresh-process reopening checked, and launched with the bunny source;
+these changes are not confined to the verification build.

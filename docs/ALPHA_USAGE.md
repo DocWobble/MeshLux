@@ -59,8 +59,8 @@ Do not remove your `.meshlux` documents or exported meshes.
    rejected as nonmanifold until repair is implemented.
    Accept creates a new object and hides/preserves its source; Cancel restores
    the source. Sharp Edge Preserve uses recovered remeshing and source projection;
-   start at 32/16 while its mutation layer is being optimized. The 64/32 bunny
-   currently takes about 47.5 seconds; cancellation remains available. Advanced
+   start at 32/16 for a quicker initial preview. The 64/32 bunny
+   currently takes about 27 seconds on the development workstation; cancellation remains available. Advanced
    options and broad parity remain unfinished. Inspect the result before further work.
 5. Undo/redo edits, save a `.meshlux` intermediate, reopen it and continue editing.
    History currently resets on reopen. Export selected geometry to STL/OBJ and

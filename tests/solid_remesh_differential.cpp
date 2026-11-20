@@ -1,3 +1,5 @@
+#include "compare_original_adjacency.hpp"
+#include "editing.hpp"
 #include "inspection.hpp"
 #include "mesh_fixtures.hpp"
 #include "original_mesh.hpp"
@@ -77,11 +79,38 @@ int main(int argc, char **argv) {
             throw std::runtime_error(
                 "Original accepted candidate could not flip");
           auto flipped = solid_remesh_apply_flip(mesh, edge);
+          auto local = copy_mesh(mesh);
+          const auto *vertex_address = &local->vertex_pool().record(0);
+          const auto *face_address = &local->triangle_pool().record(0);
+          auto edge_extent = local->edge_pool().extent();
+          solid_remesh_flip_in_place(*local, edge);
+          if (vertex_address != &local->vertex_pool().record(0) ||
+              face_address != &local->triangle_pool().record(0) ||
+              edge_extent != local->edge_pool().extent())
+            throw std::runtime_error(
+                "Local flip relocated records or grew edge storage");
+          original_test::compare_adjacency(mutated.data(), *local, {0, 1, 2, 3},
+                                           {0, 1});
+          auto &edge_pool = *reinterpret_cast<const PoolState<EdgeRecord> *>(
+              static_cast<const std::byte *>(mutated.data()) + 0x1a0);
+          if (edge_pool.free_head != local->edge_pool().state().free_head ||
+              edge_pool.live_count != local->edge_pool().state().live_count)
+            throw std::runtime_error("Local flip edge pool counts differ");
+          for (unsigned id = 0; id < edge_extent; ++id) {
+            const auto &a = edge_pool.begin[id / edge_pool.block_size]
+                                .records[id % edge_pool.block_size];
+            const auto &b = local->edge_pool().record(id);
+            if (a.vertices != b.vertices || a.triangles != b.triangles)
+              throw std::runtime_error(
+                  "Local flip edge storage identity differs");
+          }
           const auto &view =
               *reinterpret_cast<VertexStorageHeader *>(mutated.data());
           for (unsigned id = 0; id < 2; ++id) {
             std::array<unsigned, 3> f;
             read_triangle(view, id, f.data());
+            if (f != local->triangle_pool().record(id).vertices)
+              throw std::runtime_error("Local flip triangle rotation differs");
             if (f != flipped.mesh->triangle_pool()
                          .record(flipped.face_ids.at(id))
                          .vertices)

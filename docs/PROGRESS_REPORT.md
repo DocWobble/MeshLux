@@ -94,7 +94,20 @@ comparison took 0.0471632 s originally versus 1.67051 s natively.
 [Efficiency research](MESHMIXER_EFFICIENCY_RESEARCH.md) records primary sources,
 binary evidence, profiler counts, caveats and reproduction commands. The next
 priority is real local mutation and pool reuse while retaining recovered math.
-Documenting that work is not an implemented speed improvement.
+The first implementation change is now in production: flips mutate local
+incidence, reuse edge slots and recycle overflow nodes. Direct original
+comparisons cover 1,476 applications, including stable record addresses and edge
+storage identity. The full GUI and geometry workflow remains passing.
+
+Observed bunny times after local flips are **1.629 s** at 32/16 and **26.944 s** at
+64/32. The latter export is byte-identical to the baseline. A 32/16 follow-up
+profile removes all 214 per-flip global adjacency restores (854 → 640) and reduces
+triangle appends from 941,594 to 674,710. Splits and collapses still rebuild meshes
+and are the next implementation priority. Full performance parity is unproven.
+
+The normal desktop MeshLux shortcut referenced an older `build/` binary. That
+actual target has now been rebuilt, its GUI smoke and fresh-process Sharp project
+reopening checked, and the updated application launched with the bunny source.
 
 ## Validation and remaining scope
 

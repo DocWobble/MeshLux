@@ -1340,3 +1340,33 @@ Performance is still a major gap. Release CLI observations are 2.211 s for
 show repeated whole-mesh reconstruction dominates: see
 [measured efficiency research](MESHMIXER_EFFICIENCY_RESEARCH.md). This research
 does not implement the next mutable-storage optimization or establish parity.
+
+## Local flip mutation in the working program (2026-11-20)
+
+`RecordPool::release` now retires unshared slots into the actual native free list.
+`Mesh::replace_triangles` detaches all replaced faces first, then reconnects in
+caller order, preserving original primary edge-face and vertex incidence order.
+It updates reference counts, edge lookup, inline/overflow lists and nonmanifold
+overflow state locally. Detached adjacency nodes are recycled. No other vertex
+or face records are recreated. `solid_remesh_flip_in_place` retains the original
+rotation/eligibility math, and production flip passes use it. The previous
+immutable helper remains for reference/correspondence consumers.
+
+All 1,476 direct accepted original flips now additionally compare the local
+operator's ordered adjacency and edge-slot geometry/counts/free-head. Vertex/face
+addresses and edge extent remain stable. The original comparison includes boundary
+quads; full repeated and real bunny workflows cover more complex neighborhoods.
+Full build and all 70 tests pass, including native GUI/project history and export.
+
+The 64/32 bunny Release run changes from 47.492 to 26.944 seconds, with a
+byte-identical 3,768-vertex/7,532-face STL. Independent inspection retains one
+watertight consistently wound component, Euler 2 and volume 27577.878699537116.
+The 32/16 run changes from 2.211 to 1.629 seconds. Single-run timing limits still
+apply. A new profile removes exactly 214 whole-mesh adjacency restores and cuts
+triangle appends from 941,594 to 674,710. See the efficiency research follow-up.
+
+The desktop `MeshLux` launcher still referenced an older `build/meshmixer-linux`
+binary; that target and its core executable have now been rebuilt. GUI smoke and
+fresh-process Sharp reopening passed against that exact target. The updated
+native executable was launched with the bunny source for direct use. Local split
+and collapse migration, broader parity and performance remain unfinished.

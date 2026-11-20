@@ -94,6 +94,8 @@ struct SolidRemeshFlipResult {
 // Original 0x1405c88a0 triangle rotation/reconnection, using an immutable
 // native rebuild. Maps preserve correspondence across compacted storage slots.
 SolidRemeshFlipResult solid_remesh_apply_flip(const Mesh &, unsigned edge);
+// Same recovered rotation/reconnection with stable vertex/face storage.
+void solid_remesh_flip_in_place(Mesh &, unsigned edge);
 
 struct SolidRemeshFlipPass {
   std::unique_ptr<Mesh> mesh;

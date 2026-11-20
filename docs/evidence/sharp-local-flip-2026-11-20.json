@@ -1,0 +1,70 @@
+{
+  "date": "2026-11-20",
+  "source_base_commit": "94b477bbc404b7d9eb2785b1fcb15eb0571b726a",
+  "source_state": "working tree implementing local flips",
+  "release_core_sha256": "9daf9887edd74917d7249c7a5ef799acaf7c41f3e9f7aeefec59e55ca6c1f4cc",
+  "input_sha256": "2b6027287893ed1c00428c5a372608f022c057f97d45b30b3f13066a078b959d",
+  "runs": [
+    {
+      "accuracy": 32,
+      "density": 16,
+      "baseline_wall_seconds": 2.211,
+      "local_flip_wall_seconds": 1.629,
+      "output_vertices": 734,
+      "output_faces": 1464
+    },
+    {
+      "accuracy": 64,
+      "density": 32,
+      "baseline_wall_seconds": 47.492,
+      "local_flip_wall_seconds": 26.944,
+      "output_vertices": 3768,
+      "output_faces": 7532
+    }
+  ],
+  "profile32": {
+    "wall_seconds": 1.883,
+    "functions": {
+      "adjacency_restore": {
+        "sampled_self_percent": 20.65,
+        "sampled_self_seconds": 0.19,
+        "instrumented_calls": 640
+      },
+      "adjacency_snapshot": {
+        "sampled_self_percent": 5.43,
+        "sampled_self_seconds": 0.05,
+        "instrumented_calls": 640
+      },
+      "edge_reconnection": {
+        "sampled_self_percent": 16.3,
+        "sampled_self_seconds": 0.15,
+        "instrumented_calls": 2025414
+      },
+      "triangle_append": {
+        "sampled_self_percent": 1.09,
+        "sampled_self_seconds": 0.01,
+        "instrumented_calls": 674710
+      },
+      "local_flip": {
+        "sampled_self_percent": 0.0,
+        "sampled_self_seconds": 0.0,
+        "instrumented_calls": 214
+      }
+    }
+  },
+  "release64_output_byte_identical_to_baseline": true,
+  "release32_output_byte_identical_to_baseline": true,
+  "largest_output_sha256": "a1615a5da79be8f8d19810c9ccb8c9cff89859c82083971319fa19ca59675add",
+  "independent_inspection64": {
+    "watertight": true,
+    "winding_consistent": true,
+    "components": 1,
+    "euler": 2,
+    "volume": 27577.878699537116
+  },
+  "limitations": [
+    "Single observations; timing improvements are not statistical performance guarantees.",
+    "Only flips are local; splits and collapses still rebuild meshes.",
+    "No complete Meshmixer performance parity claim."
+  ]
+}

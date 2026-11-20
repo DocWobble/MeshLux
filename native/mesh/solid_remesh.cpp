@@ -251,6 +251,47 @@ solid_remesh_flip_candidate(const Mesh &mesh, unsigned face, float limit,
     return {};
   return SolidRemeshFlip{edge, {a, b}, {c, d}};
 }
+void solid_remesh_flip_in_place(Mesh &source, unsigned edge) {
+  if (edge >= source.edge_pool().extent() ||
+      source.nonmanifold_edges().count(edge))
+    throw std::invalid_argument("Invalid flip edge");
+  const auto &e = source.edge_pool().record(edge);
+  if (e.reference_count <= 0 || e.reference_count == 0x7fffffff ||
+      e.triangles[0] == ~0u || e.triangles[1] == ~0u ||
+      e.triangles[0] == e.triangles[1])
+    throw std::invalid_argument("Flip requires two incident faces");
+  std::array<std::array<unsigned, 3>, 2> faces;
+  std::array<unsigned, 2> opposite;
+  for (unsigned side = 0; side < 2; ++side) {
+    faces[side] = source.triangle_pool().record(e.triangles[side]).vertices;
+    unsigned rotations = 0;
+    while (faces[side][1] == e.vertices[0] || faces[side][1] == e.vertices[1]) {
+      if (++rotations > 2)
+        throw std::invalid_argument("Invalid flip face");
+      auto f = faces[side];
+      faces[side] = {f[1], f[2], f[0]};
+    }
+    opposite[side] = faces[side][1];
+  }
+  if (opposite[0] == opposite[1])
+    throw std::invalid_argument("Flip has identical opposite vertices");
+  const auto *adj = source.vertex_pool().record(opposite[0]).adjacency;
+  auto existing = [&](unsigned id) {
+    const auto &v = source.edge_pool().record(id).vertices;
+    return v[0] == opposite[1] || v[1] == opposite[1];
+  };
+  for (unsigned i = 0; i < std::min(adj->edge_count, 7u); ++i)
+    if (existing(adj->edges[i]))
+      throw std::invalid_argument("Flip diagonal already exists");
+  for (auto *n = adj->edge_overflow; n; n = n->next)
+    if (existing(n->id))
+      throw std::invalid_argument("Flip diagonal already exists");
+  faces[0][2] = opposite[1];
+  faces[1][2] = opposite[0];
+  const auto incident = e.triangles;
+  source.replace_triangles({{incident[0], faces[0]}, {incident[1], faces[1]}});
+}
+
 SolidRemeshFlipResult solid_remesh_apply_flip(const Mesh &source,
                                               unsigned edge) {
   if (edge >= source.edge_pool().extent() ||
@@ -805,8 +846,7 @@ solid_remesh_flip_pass(const Mesh &source, float limit,
         ++result.mutation_rejections;
         continue;
       }
-      auto flip = solid_remesh_apply_flip(*result.mesh, candidate->edge);
-      result.mesh = std::move(flip.mesh);
+      solid_remesh_flip_in_place(*result.mesh, candidate->edge);
       ++result.applied;
     }
   }
