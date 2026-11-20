@@ -77,3 +77,6 @@ The source desktop build includes local Sharp flips and splits. One 64/32 bunny
 run took 7.625 seconds versus the earlier 47.492 seconds, with byte-identical
 STL output. This is a single measurement, not a performance parity claim.
 Existing versioned alpha archives are not updated by rebuilding from source.
+
+The subsequent local-collapse build completes the same 64/32 bunny in one
+observed 1.477-second run, preserving the baseline STL byte for byte.

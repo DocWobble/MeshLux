@@ -41,6 +41,10 @@ struct SolidRemeshCollapseResult {
 // Original manifold interior-edge topology eligibility and default collapse.
 // No boundary endpoints, nonmanifold edges, observers or custom collapse info.
 bool solid_remesh_can_collapse(const Mesh &, unsigned edge);
+// Returns {retained, removed}; existing pool identities remain unchanged.
+std::array<unsigned, 2>
+solid_remesh_collapse_in_place(Mesh &, unsigned edge,
+                               unsigned retained_override = ~0u);
 SolidRemeshCollapseResult
 solid_remesh_apply_collapse(const Mesh &, unsigned edge,
                             unsigned retained_vertex = ~0u);

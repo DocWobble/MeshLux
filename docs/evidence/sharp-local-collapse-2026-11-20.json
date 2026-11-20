@@ -1,0 +1,21 @@
+{
+  "release64_32_seconds": 1.477,
+  "baseline_seconds": 47.492,
+  "previous_seconds": 7.625,
+  "stl_byte_identical": true,
+  "vertices": 3768,
+  "faces": 7532,
+  "watertight": true,
+  "consistent_winding": true,
+  "components": 1,
+  "euler": 2,
+  "volume": 27577.878699537116,
+  "full_suite_passed": 70,
+  "desktop_offscreen_smoke_exit": 0,
+  "desktop_fresh_process_reopen_exit": 0,
+  "limitations": [
+    "single timing observations",
+    "full Make Solid parity unfinished",
+    "dead pool terminal sentinel encoding differs"
+  ]
+}

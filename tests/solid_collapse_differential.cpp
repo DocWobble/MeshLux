@@ -1,4 +1,5 @@
 #include "compare_original_adjacency.hpp"
+#include "editing.hpp"
 #include "inspection.hpp"
 #include "mesh_fixtures.hpp"
 #include "original_mesh.hpp"
@@ -100,6 +101,29 @@ int main(int argc, char **argv) {
                                  std::to_string(trial));
       if (ref) {
         auto native = solid_remesh_apply_collapse(*source, edge);
+        auto local = copy_mesh(*source);
+        auto identity = solid_remesh_collapse_in_place(*local, edge);
+        if (identity[0] != native.retained_vertex ||
+            identity[1] != native.removed_vertex)
+          throw std::runtime_error("Local collapse endpoints differ");
+        for (auto [old, compact] : native.vertex_ids) {
+          const auto &a = local->vertex_pool().record(old);
+          const auto &b = native.mesh->vertex_pool().record(compact);
+          if (a.position != b.position || a.normal != b.normal ||
+              a.unknown32 != b.unknown32 || a.auxiliary != b.auxiliary ||
+              a.flags != b.flags)
+            throw std::runtime_error("Local collapse attributes differ");
+        }
+        for (auto [old, compact] : native.face_ids) {
+          const auto &a = local->triangle_pool().record(old);
+          auto f = a.vertices;
+          for (auto &id : f)
+            id = native.vertex_ids.at(id);
+          const auto &b = native.mesh->triangle_pool().record(compact);
+          if (f != b.vertices || a.unknown_tail != b.unknown_tail)
+            throw std::runtime_error("Local collapse faces differ");
+        }
+        auto compact_local = copy_mesh(*local);
         using Collapse = void(__attribute__((ms_abi)) *)(
             void *, unsigned, unsigned *, unsigned *, bool, void *);
         unsigned removed = ~0u, retained = ~0u;
@@ -127,6 +151,25 @@ int main(int argc, char **argv) {
             throw std::runtime_error("Vertex attributes differ trial " +
                                      std::to_string(trial) + " vertex " +
                                      std::to_string(id));
+        }
+        const auto &original_edges =
+            *reinterpret_cast<const PoolState<EdgeRecord> *>(
+                static_cast<const char *>(original.data()) + 0x1a0);
+        if (original_edges.live_count !=
+                local->edge_pool().state().live_count ||
+            original_edges.free_head != local->edge_pool().state().free_head)
+          throw std::runtime_error("Local collapse edge pool differs");
+        for (unsigned id = 0; id < local->edge_pool().extent(); ++id) {
+          const auto &a = original_edges.begin[id / original_edges.block_size]
+                              .records[id % original_edges.block_size];
+          const auto &b = local->edge_pool().record(id);
+          const bool alive_a =
+              a.reference_count > 0 && a.reference_count != 0x7fffffff;
+          const bool alive_b =
+              b.reference_count > 0 && b.reference_count != 0x7fffffff;
+          if (alive_a != alive_b || (alive_a && (a.vertices != b.vertices ||
+                                                 a.triangles != b.triangles)))
+            throw std::runtime_error("Local collapse live edge slot differs");
         }
         std::map<unsigned, unsigned> reverse;
         for (auto [a, b] : native.vertex_ids)
@@ -158,6 +201,8 @@ int main(int argc, char **argv) {
           vertex_keys[id] = key;
         for (auto [key, id] : native.face_ids)
           face_keys[id] = key;
+        original_test::compare_adjacency(original.data(), *compact_local,
+                                         vertex_keys, face_keys);
         original_test::compare_adjacency(original.data(), *native.mesh,
                                          vertex_keys, face_keys);
         if (trial == 0 && argc == 3) {

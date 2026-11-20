@@ -231,3 +231,28 @@ receipt reports success, and a separate process reopened/exported the saved
 Sharp project successfully. An already running process retains its loaded build;
 reopening the application uses the updated binary.
 [Measurement record](evidence/sharp-local-split-2026-11-20.json).
+
+## Local collapse follow-up (2026-11-20)
+
+The production Sharp collapse pass now rewires affected faces, removes the two
+incident faces and releases the removed vertex locally. Sparse IDs remain stable
+through the batch schedule; compaction and constraint remapping happen once at
+the phase boundary. Fixed-position metadata is captured before mutation.
+The immutable reference helper remains available for comparisons.
+
+All 70 checks passed, including constrained and repeated original-code
+comparisons. The expanded direct collapse comparison also matches live edge
+slot identities, incidence, pool live count and free-head. Dead-slot reference
+encoding differs (original terminal sentinel 0x7fffffff versus native complemented
+free-list sentinel); no claim of identical dead-record bytes is made.
+
+One Release 64/32 bunny run took **1.477 seconds**, compared with 7.625 seconds
+after local splits and 47.492 seconds at baseline. Its STL is byte-identical to
+the baseline: 3,768 vertices, 7,532 triangles, one watertight consistently wound
+component, Euler 2, volume 27577.878699537116. These are single timing observations;
+complete end-to-end original performance parity remains unproven.
+
+The normal desktop binary was rebuilt. Its offscreen GUI workflow passed and a
+fresh process reopened/exported its saved Sharp project. Existing running
+processes retain their loaded version. Full Make Solid functionality, advanced
+parameters and owner-anchor workflow parity remain unfinished.

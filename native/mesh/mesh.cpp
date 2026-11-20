@@ -112,6 +112,26 @@ void Mesh::disconnect_edge(std::uint32_t triangle, std::uint32_t a,
     edges_.release(id);
   }
 }
+void Mesh::remove_triangle(std::uint32_t id) {
+  if (!triangle_slot_is_live(view(), id))
+    throw std::invalid_argument("Removal face is not live");
+  auto old = triangles_.record(id).vertices;
+  for (unsigned i = 0; i < 3; ++i)
+    disconnect_edge(id, old[i], old[(i + 1) % 3]);
+  for (unsigned v : old) {
+    erase_incident(*vertices_.record(v).adjacency, id, false);
+    --vertices_.record(v).reference_count;
+  }
+  triangles_.release(id);
+}
+void Mesh::remove_isolated_vertex(std::uint32_t id) {
+  if (!vertex_slot_is_live(view(), id))
+    throw std::invalid_argument("Removal vertex is not live");
+  const auto &v = vertices_.record(id);
+  if (v.adjacency->triangle_count || v.adjacency->edge_count)
+    throw std::invalid_argument("Removal vertex is not isolated");
+  vertices_.release(id);
+}
 void Mesh::replace_triangles(
     const std::vector<std::pair<std::uint32_t, std::array<std::uint32_t, 3>>>
         &changes) {

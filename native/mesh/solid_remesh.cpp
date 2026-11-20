@@ -533,6 +533,65 @@ solid_remesh_apply_collapse(const Mesh &source, unsigned edge,
   edge_order.restore(*result.mesh, result.vertex_ids, result.face_ids);
   return result;
 }
+std::array<unsigned, 2>
+solid_remesh_collapse_in_place(Mesh &mesh, unsigned edge,
+                               unsigned retained_override) {
+  if (!solid_remesh_can_collapse(mesh, edge))
+    throw std::invalid_argument(
+        "Collapse requires an eligible manifold interior edge");
+  const auto e = mesh.edge_pool().record(edge);
+  unsigned retained = ~0u;
+  for (unsigned v : mesh.triangle_pool()
+                        .record(std::min(e.triangles[0], e.triangles[1]))
+                        .vertices)
+    if (v == e.vertices[0] || v == e.vertices[1]) {
+      retained = v;
+      break;
+    }
+  if (retained_override != ~0u) {
+    if (retained_override != e.vertices[0] &&
+        retained_override != e.vertices[1])
+      throw std::invalid_argument("Retained vertex is not on collapse edge");
+    retained = retained_override;
+  }
+  unsigned removed = e.vertices[0] == retained ? e.vertices[1] : e.vertices[0];
+  auto &v = mesh.vertex_pool().record(retained);
+  const auto other = mesh.vertex_pool().record(removed);
+  for (unsigned axis = 0; axis < 3; ++axis) {
+    v.position[axis] = (v.position[axis] + other.position[axis]) * .5f;
+    v.normal[axis] = (v.normal[axis] + other.normal[axis]) * .5f;
+  }
+  normalize_split(v.normal);
+  float a[2], b[2];
+  std::memcpy(a, v.unknown32.data(), 8);
+  std::memcpy(b, other.unknown32.data(), 8);
+  for (unsigned i = 0; i < 2; ++i)
+    a[i] = (a[i] + b[i]) * .5f;
+  std::memcpy(v.unknown32.data(), a, 8);
+  for (unsigned i = 0; i < 4; ++i)
+    v.auxiliary[i] = (v.auxiliary[i] + other.auxiliary[i]) * .5f;
+  std::vector<unsigned> incident;
+  auto *adj = other.adjacency;
+  for (unsigned i = 0; i < std::min(adj->triangle_count, 7u); ++i)
+    incident.push_back(adj->triangles[i]);
+  for (auto *node = adj->triangle_overflow; node; node = node->next)
+    incident.push_back(node->id);
+  for (unsigned face : incident) {
+    if (face == e.triangles[0] || face == e.triangles[1])
+      continue;
+    auto f = mesh.triangle_pool().record(face).vertices;
+    for (unsigned &id : f)
+      if (id == removed)
+        id = retained;
+    mesh.replace_triangles({{face, f}});
+  }
+  auto deleted = e.triangles;
+  std::sort(deleted.begin(), deleted.end());
+  for (unsigned face : deleted)
+    mesh.remove_triangle(face);
+  mesh.remove_isolated_vertex(removed);
+  return {retained, removed};
+}
 SolidRemeshSplitResult
 solid_remesh_apply_split(const Mesh &source, unsigned edge, bool allow_boundary,
                          const std::vector<unsigned> *face_order) {
@@ -977,10 +1036,11 @@ solid_remesh_collapse_pass(const Mesh &source, float minimum,
       unsigned edge = ~0u;
       for (unsigned id = 0; id < result.mesh->edge_pool().extent(); ++id) {
         const auto &e = result.mesh->edge_pool().record(id);
-        if ((e.vertices[0] == (*candidate)[0] &&
-             e.vertices[1] == (*candidate)[1]) ||
-            (e.vertices[1] == (*candidate)[0] &&
-             e.vertices[0] == (*candidate)[1])) {
+        if (e.reference_count > 0 && e.reference_count != 0x7fffffff &&
+            ((e.vertices[0] == (*candidate)[0] &&
+              e.vertices[1] == (*candidate)[1]) ||
+             (e.vertices[1] == (*candidate)[0] &&
+              e.vertices[0] == (*candidate)[1]))) {
           edge = id;
           break;
         }
@@ -1030,38 +1090,37 @@ solid_remesh_collapse_pass(const Mesh &source, float minimum,
       for (auto [initial, current] : result.vertex_ids)
         if (current == removed)
           result.deleted_vertices.push_back(initial);
-      auto collapsed =
-          solid_remesh_apply_collapse(*result.mesh, edge, retained);
-      auto &v = collapsed.mesh->vertex_pool().record(
-          collapsed.vertex_ids.at(retained));
+      const auto original = result.mesh->vertex_pool().record(retained);
+      solid_remesh_collapse_in_place(*result.mesh, edge, retained);
+      auto &v = result.mesh->vertex_pool().record(retained);
       if (fixed0 || fixed1) {
-        const auto &original = result.mesh->vertex_pool().record(retained);
         v.unknown32 = original.unknown32;
         v.auxiliary = original.auxiliary;
         ++result.fixed_placements;
       }
       v.position = placement.position;
       v.normal = placement.normal;
-      features.collapse(collapsed.removed_vertex, collapsed.retained_vertex);
-      features.remap(collapsed.vertex_ids);
-      auto update = [](auto &mapping, const auto &next) {
-        for (auto i = mapping.begin(); i != mapping.end();) {
-          auto found = next.find(i->second);
-          if (found == next.end())
-            i = mapping.erase(i);
-          else {
-            i->second = found->second;
-            ++i;
-          }
-        }
-      };
-      update(result.vertex_ids, collapsed.vertex_ids);
-      update(result.face_ids, collapsed.face_ids);
-      result.mesh = std::move(collapsed.mesh);
+      features.collapse(removed, retained);
+      result.vertex_ids.erase(removed);
+      for (unsigned id : deleted_faces)
+        result.face_ids.erase(id);
       ++result.applied;
     }
     pending = std::move(deferred);
   }
+  // Keep stable sparse pool IDs throughout the batch schedule. Compact once
+  // at the phase boundary, preserving logical IDs through the returned maps.
+  std::map<unsigned, unsigned> compact_vertices;
+  unsigned next = 0;
+  for (auto &[initial, current] : result.vertex_ids) {
+    compact_vertices.emplace(current, next);
+    current = next++;
+  }
+  next = 0;
+  for (auto &[initial, current] : result.face_ids)
+    current = next++;
+  result.constraints.remap(compact_vertices);
+  result.mesh = copy_mesh(*result.mesh);
   return result;
 }
 

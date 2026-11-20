@@ -36,6 +36,8 @@ public:
   void replace_triangles(
       const std::vector<std::pair<std::uint32_t, std::array<std::uint32_t, 3>>>
           &);
+  void remove_triangle(std::uint32_t);
+  void remove_isolated_vertex(std::uint32_t);
   const auto &vertex_pool() const { return vertices_; }
   const auto &triangle_pool() const { return triangles_; }
   const auto &edge_pool() const { return edges_; }
