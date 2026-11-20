@@ -11,6 +11,16 @@ float solid_remesh_quality(const SolidPoint &, const SolidPoint &,
 std::optional<std::array<unsigned, 2>>
 solid_remesh_collapse_candidate(const Mesh &, unsigned face,
                                 float minimum_length);
+struct SolidRemeshCollapseResult {
+  std::unique_ptr<Mesh> mesh;
+  std::map<unsigned, unsigned> vertex_ids, face_ids;
+  unsigned retained_vertex, removed_vertex;
+};
+// Original manifold interior-edge topology eligibility and default collapse.
+// No boundary endpoints, nonmanifold edges, observers or custom collapse info.
+bool solid_remesh_can_collapse(const Mesh &, unsigned edge);
+SolidRemeshCollapseResult solid_remesh_apply_collapse(const Mesh &,
+                                                      unsigned edge);
 struct SolidRemeshFlip {
   unsigned edge;
   std::array<unsigned, 2> endpoints, opposite;

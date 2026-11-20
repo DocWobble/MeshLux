@@ -9,6 +9,36 @@ Likewise the closed-mesh Manifold Boolean backend is a temporary fallback, not
 recovery of Meshmixer's adaptive Boolean mathematics.
 
 
+## Interior collapse connectivity and default attributes — 2026-11-19
+
+`solid_remesh_can_collapse` and `solid_remesh_apply_collapse` reconstruct the
+interior-edge subset of eligibility `0x1405c30a0` / `0x1405c3c90` and default
+mutation `0x1405c3030` / `0x1405c3260`. The native contract excludes boundary
+endpoints, nonmanifold edges, observers and custom collapse-info records.
+Endpoint neighbor intersections may contain only the two incident faces'
+opposite vertices; duplicate opposite vertices are rejected. The endpoint that
+appears first in the lowest-ID incident face survives. Its position, extra
+float pair and four auxiliary values are averaged; its averaged normal is
+normalized with the original threshold. Its flags remain intact. The other
+endpoint is replaced in surviving faces without rotating their vertex order,
+and the two incident faces are removed. Surviving face metadata is retained.
+
+An original-executable differential test exercises 1,000 perturbed cubes,
+bipyramids and small periodic tori: 801 accepted collapses match surviving
+vertex/face IDs, endpoint choice, position/normal/auxiliary bits, extra floats,
+flags, ordered face vertices and face metadata. Both implementations reject
+199 torus edges with excess shared neighbors. Zero and near-zero normals are
+included. Native results use immutable rebuilt storage with correspondence maps;
+original pool holes, edge IDs and allocation behavior are not reconstructed.
+
+Independent trimesh inspection of an exported collapsed perturbed cube found
+7 vertices, 10 faces, one watertight consistently wound component and Euler
+number 2 (volume 0.503259578). Collapse changes shape and volume; this inspection
+is topology evidence, not a claim of shape preservation. The entire 53-test
+suite passes after rebuilding. General boundary collapse, remesher context
+constraints, collapse scheduling, placement overrides, context smoothing and
+full Sharp integration still remain.
+
 ## Uniform collapse proposal and runtime constants — 2026-11-19
 
 Recovered the mode-0 proposal routine `0x1406d7950`. Native

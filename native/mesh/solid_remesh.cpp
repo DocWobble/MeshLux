@@ -235,6 +235,104 @@ SolidRemeshSample solid_remesh_linear_sample(const SolidPoint &a,
   sample.normal_length = normalize_split(sample.normal);
   return sample;
 }
+bool solid_remesh_can_collapse(const Mesh &mesh, unsigned edge) {
+  if (edge >= mesh.edge_pool().extent() || !mesh.nonmanifold_edges().empty())
+    return false;
+  const auto &e = mesh.edge_pool().record(edge);
+  if (e.reference_count <= 0 || e.reference_count == 0x7fffffff ||
+      e.triangles[0] == ~0u || e.triangles[1] == ~0u)
+    return false;
+  std::set<unsigned> opposite, neighbors[2];
+  for (unsigned face : e.triangles)
+    for (unsigned v : mesh.triangle_pool().record(face).vertices)
+      if (v != e.vertices[0] && v != e.vertices[1])
+        if (!opposite.insert(v).second)
+          return false;
+  for (unsigned side = 0; side < 2; ++side) {
+    const auto *adj = mesh.vertex_pool().record(e.vertices[side]).adjacency;
+    bool boundary = false;
+    auto collect = [&](unsigned id) {
+      const auto &incident = mesh.edge_pool().record(id);
+      boundary |= incident.triangles[1] == ~0u;
+      for (unsigned v : incident.vertices)
+        if (v != e.vertices[0] && v != e.vertices[1])
+          neighbors[side].insert(v);
+    };
+    for (unsigned i = 0; i < std::min(adj->edge_count, 7u); ++i)
+      collect(adj->edges[i]);
+    for (auto *node = adj->edge_overflow; node; node = node->next)
+      collect(node->id);
+    if (boundary)
+      return false;
+  }
+  for (unsigned v : neighbors[0])
+    if (neighbors[1].count(v) && !opposite.count(v))
+      return false;
+  return true;
+}
+SolidRemeshCollapseResult solid_remesh_apply_collapse(const Mesh &source,
+                                                      unsigned edge) {
+  if (!solid_remesh_can_collapse(source, edge))
+    throw std::invalid_argument(
+        "Collapse requires an eligible manifold interior edge");
+  const auto &e = source.edge_pool().record(edge);
+  const auto &first = source.triangle_pool()
+                          .record(std::min(e.triangles[0], e.triangles[1]))
+                          .vertices;
+  unsigned retained = ~0u;
+  for (unsigned v : first)
+    if (v == e.vertices[0] || v == e.vertices[1]) {
+      retained = v;
+      break;
+    }
+  unsigned removed = e.vertices[0] == retained ? e.vertices[1] : e.vertices[0];
+  SolidRemeshCollapseResult result;
+  result.mesh = std::make_unique<Mesh>();
+  result.retained_vertex = retained;
+  result.removed_vertex = removed;
+  auto view = source.view();
+  for (unsigned id = 0; id < source.vertex_pool().extent(); ++id) {
+    if (id == removed || !vertex_slot_is_live(view, id))
+      continue;
+    auto v = source.vertex_pool().record(id);
+    if (id == retained) {
+      const auto &other = source.vertex_pool().record(removed);
+      for (unsigned axis = 0; axis < 3; ++axis) {
+        v.position[axis] = (v.position[axis] + other.position[axis]) * .5f;
+        v.normal[axis] = (v.normal[axis] + other.normal[axis]) * .5f;
+      }
+      normalize_split(v.normal);
+      float a[2], b[2];
+      std::memcpy(a, v.unknown32.data(), 8);
+      std::memcpy(b, other.unknown32.data(), 8);
+      for (unsigned i = 0; i < 2; ++i)
+        a[i] = (a[i] + b[i]) * .5f;
+      std::memcpy(v.unknown32.data(), a, 8);
+      for (unsigned i = 0; i < 4; ++i)
+        v.auxiliary[i] = (v.auxiliary[i] + other.auxiliary[i]) * .5f;
+    }
+    unsigned out =
+        result.mesh->append_vertex(v.position.data(), v.normal.data());
+    auto &copy = result.mesh->vertex_pool().record(out);
+    copy.unknown32 = v.unknown32;
+    copy.auxiliary = v.auxiliary;
+    copy.flags = v.flags;
+    result.vertex_ids.emplace(id, out);
+  }
+  for (unsigned id = 0; id < source.triangle_pool().extent(); ++id) {
+    if (id == e.triangles[0] || id == e.triangles[1] ||
+        !triangle_slot_is_live(view, id))
+      continue;
+    const auto &face = source.triangle_pool().record(id);
+    auto f = face.vertices;
+    for (unsigned &v : f)
+      v = result.vertex_ids.at(v == removed ? retained : v);
+    unsigned out = result.mesh->append_triangle(f[0], f[1], f[2]);
+    result.mesh->triangle_pool().record(out).unknown_tail = face.unknown_tail;
+    result.face_ids.emplace(id, out);
+  }
+  return result;
+}
 SolidRemeshSplitResult solid_remesh_apply_split(const Mesh &source,
                                                 unsigned edge,
                                                 bool allow_boundary) {

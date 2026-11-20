@@ -12,8 +12,10 @@ context smoothing and complete driver integration remain outstanding.
 
 Uniform collapse proposal math now matches 18,000 original decisions, including
 exact threshold boundaries and degenerate faces. Original runtime constant
-initialization is exercised rather than guessed. Collapse application and its
-remaining topology/constraint checks are still unfinished.
+initialization is exercised rather than guessed. Interior-edge default collapse application now matches 801 original mutations,
+with 199 matching connectivity rejections. General boundary handling, remesher
+context constraints, collapse scheduling and full Sharp integration remain
+unfinished.
 
 ## Required surface
 
