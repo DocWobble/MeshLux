@@ -72,3 +72,8 @@ The renderer and tool coverage remain limited. Sculpting, hollowing, supports,
 wall-thickness analysis and many other original functions are unfinished.
 [Make Solid details](MAKE_SOLID_RECOVERY.md), [CSG details](CSG_ALPHA.md) and the
 [acceptance status](ACCEPTANCE_STATUS.md) distinguish implementation from parity.
+
+The source desktop build includes local Sharp flips and splits. One 64/32 bunny
+run took 7.625 seconds versus the earlier 47.492 seconds, with byte-identical
+STL output. This is a single measurement, not a performance parity claim.
+Existing versioned alpha archives are not updated by rebuilding from source.

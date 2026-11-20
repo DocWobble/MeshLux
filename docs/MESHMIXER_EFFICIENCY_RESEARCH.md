@@ -207,3 +207,27 @@ still makes high-density processing much slower than the isolated original.
 The normal desktop shortcut's `build/meshmixer-linux` target was also rebuilt,
 GUI-smoke/fresh-process reopening checked, and launched with the bunny source;
 these changes are not confined to the verification build.
+
+## Local split follow-up (2026-11-20)
+
+Sharp now applies recovered edge splits directly to its private working mesh.
+Existing vertex and face records stay in place; only affected incidence and new
+records change. The original executable comparison covers 2,000 attempts (1,467
+accepted, 533 rejected), including ordered adjacency, edge-slot identities,
+record attributes and stable existing record addresses. All 70 checks passed.
+
+Single Release bunny observations are 0.704 s at accuracy/density 32/16 and
+7.625 s at 64/32, compared with baseline 2.211 s and 47.492 s. Both exported STLs
+are byte-identical to their baseline. The 64/32 output remains one watertight,
+consistently wound component, Euler 2, volume 27577.878699537116.
+
+The 64/32 profile now records 736 global adjacency restores rather than 3,945:
+1,600 flips and 1,609 splits no longer require a whole-mesh restore. Triangle
+appends fall from 23,087,486 to 3,725,492. Local collapse is still pending.
+These observations do not establish end-to-end performance parity with Meshmixer.
+
+The normal desktop target in `build/` was rebuilt. Its offscreen GUI workflow
+receipt reports success, and a separate process reopened/exported the saved
+Sharp project successfully. An already running process retains its loaded build;
+reopening the application uses the updated binary.
+[Measurement record](evidence/sharp-local-split-2026-11-20.json).

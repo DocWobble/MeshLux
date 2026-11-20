@@ -131,6 +131,16 @@ solid_remesh_apply_split(const Mesh &, unsigned edge,
                          bool allow_boundary = false,
                          const std::vector<unsigned> *face_order = nullptr);
 
+struct SolidRemeshLocalSplit {
+  unsigned new_vertex;
+  std::vector<std::pair<unsigned, unsigned>> child_faces;
+};
+// Stable-storage form of the recovered raw split; only its neighborhood
+// changes.
+SolidRemeshLocalSplit
+solid_remesh_split_in_place(Mesh &, unsigned edge, bool allow_boundary = false,
+                            const std::vector<unsigned> *face_order = nullptr);
+
 struct SolidRemeshSplitPass {
   std::unique_ptr<Mesh> mesh;
   std::vector<std::array<unsigned, 2>> split_edges;

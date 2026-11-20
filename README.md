@@ -10,9 +10,9 @@ all 70 tests pass. Sharp Edge Preserve is now connected to Make Solid in the
 native dialog and CLI, with original-code comparisons and independently inspected
 bunny exports. Full functionality and performance parity remain unfinished.
 [Measured performance research](docs/MESHMIXER_EFFICIENCY_RESEARCH.md) identifies
-per-edit mesh reconstruction as a major implementation gap. Local flips now cut
-the observed 64/32 bunny runtime from 47.5 to 26.9 seconds with byte-identical
-output; split/collapse rebuilds remain.
+per-edit mesh reconstruction as a major implementation gap. Local flips and splits now cut
+the observed 64/32 bunny runtime from 47.5 to 7.6 seconds with byte-identical
+output; collapse rebuilds remain.
 
 Try the [native alpha workflow](docs/ALPHA_USAGE.md).
 

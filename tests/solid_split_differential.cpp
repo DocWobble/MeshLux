@@ -1,4 +1,5 @@
 #include "compare_original_adjacency.hpp"
+#include "editing.hpp"
 #include "inspection.hpp"
 #include "mesh_fixtures.hpp"
 #include "original_mesh.hpp"
@@ -100,6 +101,19 @@ int main(int argc, char **argv) {
         native.emplace(solid_remesh_apply_split(*source, edge, allow));
       } catch (const std::invalid_argument &) {
       }
+      auto local = copy_mesh(*source);
+      auto *vertex_address = &local->vertex_pool().record(0);
+      auto *face_address = &local->triangle_pool().record(0);
+      std::optional<SolidRemeshLocalSplit> local_result;
+      try {
+        local_result = solid_remesh_split_in_place(*local, edge, allow);
+      } catch (const std::invalid_argument &) {
+      }
+      if (accepted != bool(local_result))
+        throw std::runtime_error("Local split eligibility differs");
+      if (vertex_address != &local->vertex_pool().record(0) ||
+          face_address != &local->triangle_pool().record(0))
+        throw std::runtime_error("Local split relocated existing records");
       if (accepted != bool(native))
         throw std::runtime_error("Split eligibility differs");
       if (accepted) {
@@ -123,10 +137,34 @@ int main(int argc, char **argv) {
           fk[id] = id;
         original_test::compare_adjacency(original.data(), *native->mesh, vk,
                                          fk);
+        original_test::compare_adjacency(original.data(), *local, vk, fk);
+        if (local_result->new_vertex != newVertex ||
+            local->vertex_pool().extent() != vk.size() ||
+            local->triangle_pool().extent() != fk.size())
+          throw std::runtime_error("Local split allocation identity differs");
+        auto &edges = *reinterpret_cast<const PoolState<EdgeRecord> *>(
+            static_cast<const std::byte *>(original.data()) + 0x1a0);
+        if (edges.live_count != local->edge_pool().state().live_count ||
+            edges.free_head != local->edge_pool().state().free_head)
+          throw std::runtime_error("Local split edge pool state differs");
+        for (unsigned id = 0; id < local->edge_pool().extent(); ++id) {
+          const auto &a =
+              edges.begin[id / edges.block_size].records[id % edges.block_size];
+          const auto &b = local->edge_pool().record(id);
+          if (a.vertices != b.vertices || a.triangles != b.triangles)
+            throw std::runtime_error(
+                "Local split edge storage identity differs");
+        }
         for (unsigned id = 0; id < vertex_storage_extent(view); ++id) {
           const auto &a =
               view.blocks[id / view.block_size].records[id % view.block_size];
           const auto &b = native->mesh->vertex_pool().record(id);
+          const auto &c = local->vertex_pool().record(id);
+          if (std::memcmp(a.position.data(), c.position.data(), 12) ||
+              std::memcmp(a.normal.data(), c.normal.data(), 12) ||
+              std::memcmp(a.auxiliary.data(), c.auxiliary.data(), 16) ||
+              a.unknown32 != c.unknown32 || a.flags != c.flags)
+            throw std::runtime_error("Local split vertex attributes differ");
           if (std::memcmp(a.position.data(), b.position.data(), 12) ||
               std::memcmp(a.normal.data(), b.normal.data(), 12) ||
               std::memcmp(a.auxiliary.data(), b.auxiliary.data(), 16) ||
@@ -141,6 +179,10 @@ int main(int argc, char **argv) {
           const auto &refFace =
               view.triangle_blocks[id / view.triangle_block_size]
                   .records[id % view.triangle_block_size];
+          if (refFace.unknown_tail !=
+                  local->triangle_pool().record(id).unknown_tail ||
+              f != local->triangle_pool().record(id).vertices)
+            throw std::runtime_error("Local split face data differs");
           if (refFace.unknown_tail !=
               native->mesh->triangle_pool().record(id).unknown_tail)
             throw std::runtime_error("Split face metadata differs");

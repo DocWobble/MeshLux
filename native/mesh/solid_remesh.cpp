@@ -661,6 +661,64 @@ solid_remesh_apply_split(const Mesh &source, unsigned edge, bool allow_boundary,
   return result;
 }
 
+SolidRemeshLocalSplit
+solid_remesh_split_in_place(Mesh &mesh, unsigned edge, bool allow_boundary,
+                            const std::vector<unsigned> *face_order) {
+  if (edge >= mesh.edge_pool().extent() || mesh.nonmanifold_edges().count(edge))
+    throw std::invalid_argument("Invalid split edge");
+  const auto &record = mesh.edge_pool().record(edge);
+  if (record.reference_count <= 0 || record.reference_count == 0x7fffffff ||
+      record.triangles[0] == ~0u ||
+      (record.triangles[1] == ~0u && !allow_boundary))
+    throw std::invalid_argument("Split requires an allowed manifold edge");
+  const auto endpoints = record.vertices;
+  bool boundary = record.triangles[1] == ~0u;
+  std::vector<unsigned> incident{record.triangles[0]};
+  if (!boundary)
+    incident.push_back(record.triangles[1]);
+  std::sort(incident.begin(), incident.end(), [&](unsigned a, unsigned b) {
+    return face_order ? face_order->at(a) < face_order->at(b) : a < b;
+  });
+  const auto &a = mesh.vertex_pool().record(endpoints[0]);
+  const auto &b = mesh.vertex_pool().record(endpoints[1]);
+  SolidPoint point, normal;
+  for (unsigned i = 0; i < 3; ++i) {
+    point[i] = (b.position[i] + a.position[i]) * .5f;
+    normal[i] = a.normal[i] + b.normal[i];
+  }
+  normalize_split(normal);
+  SolidRemeshLocalSplit result;
+  result.new_vertex = mesh.append_vertex(point.data(), normal.data());
+  auto &added = mesh.vertex_pool().record(result.new_vertex);
+  for (unsigned i = 0; i < 4; ++i)
+    added.auxiliary[i] = (a.auxiliary[i] + b.auxiliary[i]) * .5f;
+  for (unsigned i = 0; i < 2; ++i) {
+    float x, y;
+    std::memcpy(&x, a.unknown32.data() + 4 * i, 4);
+    std::memcpy(&y, b.unknown32.data() + 4 * i, 4);
+    float mean = (x + y) * .5f;
+    std::memcpy(added.unknown32.data() + 4 * i, &mean, 4);
+  }
+  if (boundary)
+    added.flags |= 2;
+  for (unsigned face : incident) {
+    auto f = mesh.triangle_pool().record(face).vertices;
+    auto tail = mesh.triangle_pool().record(face).unknown_tail;
+    unsigned i = 0;
+    while (i < 3 && (f[i] == endpoints[0] || f[i] == endpoints[1]))
+      ++i;
+    if (i == 3)
+      throw std::invalid_argument("Invalid split face");
+    mesh.replace_triangles({{face, {f[i], f[(i + 1) % 3], result.new_vertex}}});
+    unsigned child =
+        mesh.append_triangle(f[i], result.new_vertex, f[(i + 2) % 3]);
+    auto &out = mesh.triangle_pool().record(child).unknown_tail;
+    std::copy(tail.begin() + 4, tail.end(), out.begin() + 4);
+    result.child_faces.emplace_back(face, child);
+  }
+  return result;
+}
+
 SolidRemeshSplitPass
 solid_remesh_split_pass(const Mesh &source, float maximum,
                         size_t maximum_triangles,
@@ -760,7 +818,7 @@ solid_remesh_split_pass(const Mesh &source, float maximum,
       throw std::runtime_error("Make Solid triangle budget exceeded");
     auto placement =
         solid_remesh_linear_sample(a.position, b.position, a.normal, b.normal);
-    auto split = solid_remesh_apply_split(
+    auto split = solid_remesh_split_in_place(
         mesh, edge, false, slot_order ? &result.slot_order.faces : nullptr);
     if (slot_order) {
       auto &order = result.slot_order;
@@ -777,13 +835,12 @@ solid_remesh_split_pass(const Mesh &source, float maximum,
         order.faces.push_back(
             allocate(order.face_allocations, order.face_extent));
     }
-    auto &v = split.mesh->vertex_pool().record(split.new_vertex);
+    auto &v = mesh.vertex_pool().record(split.new_vertex);
     v.position = placement.position;
     v.normal = placement.normal;
     result.constraints.split(proposal.vertices[0], proposal.vertices[1],
                              split.new_vertex);
     result.split_edges.push_back(proposal.vertices);
-    result.mesh = std::move(split.mesh);
   }
   return result;
 }
