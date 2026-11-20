@@ -1206,3 +1206,28 @@ further investigation.
 Build passes; 63/64 tests pass, with the new full phase-schedule test left enabled
 and failing. Sharp remains unavailable. Original warm-start/extraction, broader
 assets and production performance remain outside this comparison.
+
+## Persistent slot ordering resolves final-phase regression (2026-11-20)
+
+The earlier case-36 failure is resolved without changing the exact comparisons.
+Its first final-pass input has live vertex slots 1,2,3,4,5,6 and live face slots
+0,2,5,6,7,8,10,11; the original face free-list allocation order starts 9,3,4,1.
+Using compact IDs to sort incident faces changes which child receives each
+reused slot, and affects subsequent processing.
+
+`SolidRemeshSlotOrder` retains logical vertex/face IDs and ordered allocation
+queues over compact native meshes. Raw split orders incident faces by logical
+ID; whole split orders equal-length proposals by logical canonical endpoints;
+flip proposals are processed by logical face ID. The split/flip-only combined
+pass consumes allocation queues and returns updated identity state. Supplying
+this state with collapse enabled is rejected explicitly: native deletion history
+is a separate unfinished part of the owning context.
+
+The schedule harness initializes the final phase once from the reference pool
+state, then carries only native identities/remaining queues for three calls.
+This is a valid supplied sparse-state differential test, not evidence of native
+free-list reconstruction across earlier collapses. All 312 passes and 1,393
+mutations match; all 64 tests pass. The thirteenth-pass export independently has
+98 vertices, 192 faces, one watertight consistently wound component, volume
+5.188579553302744 and Euler 2. Sharp remains disabled pending independent native
+deletion tracking, warm-start integration, broader verification and performance.

@@ -1,7 +1,7 @@
 # MeshLux progress report
 
 Snapshot: **2026-11-20**. This is a development checkpoint, not a
-release candidate. Build passes; **63 of 64 tests pass**. The combined-pass regression
+release candidate. Build and all **64 tests pass**. The combined-pass regression
 pushed in WIP `3c41d70` is now resolved with its strict comparison retained and
 expanded to cover adjacency order.
 
@@ -111,7 +111,7 @@ ctest --test-dir build-alpha --output-on-failure -j 4
 ```
 
 - Build: **passed**.
-- Tests: **63 passed, 1 failed**: the new `solid-remesh-schedule-original-differential`.
+- Tests: **64 passed, 0 failed**, including the retained phase-schedule regression.
 - The combined regression remains enabled, with strict comparisons and the
   original failing fixture retained.
 - Existing native GUI/workflow exercises and individual original-code
@@ -145,18 +145,27 @@ adjacency after each call (84 mutations). The tenth-pass projected export is
 watertight and consistently wound: 8 vertices, 12 faces, volume 5.188578293,
 Euler 2. This remains a scoped fixture comparison, not full Make Solid acceptance.
 
-The enabled `--schedule` regression adds the final three passes with minimum 0,
-smoothing 0 and restored maximum length, using radius = 1.5 * minimum and maximum
-= 2 * minimum. It fails at case 36, the first split-enabled pass of the third
-fixture: face 26, corner 0 is original vertex 0 versus native vertex 7. All vertex
-positions/normals and live slots pass before that check. A temporary diagnostic
-with flips disabled on both sides reproduces the same mismatch; that diagnostic
-change was reverted. The split-stage ordering or slot-correspondence discrepancy
-is unresolved. The test remains enabled with exact comparisons.
+The enabled `--schedule` regression now matches 312 passes (24 fixtures x 13)
+and 1,393 mutations. It adds three final passes with minimum 0, smoothing 0 and
+restored maximum length, using radius = 1.5 * minimum and maximum = 2 * minimum.
+The case-36 failure in WIP `0d8d7a8` came from using compact storage IDs where
+original processing uses persistent IDs, including reused slots. The failing
+input has live vertex slots 1..6 and live face slots 0,2,5,6,7,8,10,11; its next
+face allocations are 9,3,4,1. The native split now sorts incident faces by logical
+slot, resolves equal-length proposals by logical endpoint IDs, and orders flip
+proposals by logical face slot. The exact comparisons remain unchanged.
 
-The next implementation work must resolve that discrepancy before complete Sharp
-integration. This schedule test starts from explicit fixture meshes; original
-warm-start/extraction and full tool lifecycle still need combined verification.
+The phase test supplies one reference-derived allocation-state snapshot at the
+start of the final phase. Native code then consumes allocation queues and carries
+identities across all three final calls. No per-pass reference refresh controls
+those final native calls. This verifies operations over a supplied sparse state;
+it does not yet prove native tracking of deletion history from a fresh project.
+The thirteenth-pass first-fixture export independently has 98 vertices, 192
+faces, one watertight consistently wound component, volume 5.188579553 and Euler 2.
+
+The next integration work is native deletion/free-list history, original
+warm-start/extraction and the full tool lifecycle. This schedule comparison
+starts from explicit fixture meshes and is not full Make Solid acceptance.
 
 The Sharp driver must interleave remeshing and recovered projection
 with the correct phase settings and repeated state changes, then be integrated

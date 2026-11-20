@@ -3,6 +3,12 @@
 #include "solid_raster.hpp"
 #include <optional>
 namespace meshmixer::recovered {
+// Persistent storage identities for a split/flip phase over compact geometry.
+// Allocation vectors list reused or fresh logical slots in allocation order.
+struct SolidRemeshSlotOrder {
+  std::vector<unsigned> vertices, faces;
+  std::vector<unsigned> vertex_allocations, face_allocations;
+};
 struct SolidRemeshConstraints {
   std::set<std::array<unsigned, 2>> edges;
   std::map<unsigned, unsigned> degrees;
@@ -94,7 +100,8 @@ struct SolidRemeshFlipPass {
 SolidRemeshFlipPass
 solid_remesh_flip_pass(const Mesh &, float midpoint_limit = .2f,
                        const std::function<bool()> &cancelled = {},
-                       const SolidRemeshConstraints *constraints = nullptr);
+                       const SolidRemeshConstraints *constraints = nullptr,
+                       const std::vector<unsigned> *face_order = nullptr);
 
 struct SolidRemeshSample {
   SolidPoint position, normal;
@@ -112,12 +119,15 @@ struct SolidRemeshSplitResult {
 };
 // Original mesh split connectivity/default attributes, rebuilt immutably.
 // Manifold interior edges and optionally single-face boundaries are supported.
-SolidRemeshSplitResult solid_remesh_apply_split(const Mesh &, unsigned edge,
-                                                bool allow_boundary = false);
+SolidRemeshSplitResult
+solid_remesh_apply_split(const Mesh &, unsigned edge,
+                         bool allow_boundary = false,
+                         const std::vector<unsigned> *face_order = nullptr);
 
 struct SolidRemeshSplitPass {
   std::unique_ptr<Mesh> mesh;
   std::vector<std::array<unsigned, 2>> split_edges;
+  SolidRemeshSlotOrder slot_order;
   SolidRemeshConstraints constraints;
 };
 // Original uniform-sizing split pass on compact closed manifold meshes, with
@@ -127,11 +137,14 @@ SolidRemeshSplitPass
 solid_remesh_split_pass(const Mesh &, float maximum_length,
                         size_t maximum_triangles = 1000000,
                         const std::function<bool()> &cancelled = {},
-                        const SolidRemeshConstraints *constraints = nullptr);
+                        const SolidRemeshConstraints *constraints = nullptr,
+                        const SolidRemeshSlotOrder *slot_order = nullptr);
 
 struct SolidRemeshPass {
   std::unique_ptr<Mesh> mesh;
   SolidRemeshConstraints constraints;
+  // Updated persistent order when supplied. Allocation queues are consumed.
+  SolidRemeshSlotOrder slot_order;
   // Current compact slots -> original/generated slots within this pass.
   std::vector<unsigned> vertex_keys, face_keys;
   unsigned splits = 0, collapses = 0, cleanups = 0, flips = 0;
@@ -139,11 +152,15 @@ struct SolidRemeshPass {
 };
 // Recovered default subset of original 0x1406d38d0. Combined single-pass
 // comparisons cover geometry and adjacency; full Sharp iteration is separate.
+// Optional persistent slot order supports the split/flip-only phase
+// (minimum=0). Collapse/free-list history must be supplied by the owning
+// context.
 SolidRemeshPass
 solid_remesh_pass(const Mesh &, float minimum_length, float maximum_length,
                   float smoothing,
                   const SolidRemeshConstraints *constraints = nullptr,
                   size_t maximum_triangles = 1000000,
-                  const std::function<bool()> &cancelled = {});
+                  const std::function<bool()> &cancelled = {},
+                  const SolidRemeshSlotOrder *slot_order = nullptr);
 
 } // namespace meshmixer::recovered

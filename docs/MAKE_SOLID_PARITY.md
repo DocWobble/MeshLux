@@ -8,11 +8,13 @@ goal. The reported cut-bunny failure remains a required real project case.
 Current checkpoint: see the dated [progress report](PROGRESS_REPORT.md).
 The recovered split, collapse, cleanup, flip, smoothing and feature-constraint
 stages now compose into 24 original-matching single passes, including exact
-geometry, face-slot correspondence and ordered adjacency. The current suite is 63/64: the new split-enabled schedule comparison fails.
+geometry, face-slot correspondence and ordered adjacency. All 64 tests pass.
 Ten-call no-split remeshing matches 240 persistent-context passes; interleaving
-projection also matches 240 passes.
-Interleaved Sharp projection, split-slot reuse, remaining context policies, production performance
-and complete mode/UI integration are not yet verified; Sharp remains unavailable.
+projection also matches 240 passes. The 13-pass phase schedule now matches 312
+passes, including final splits and reused slots. Its final phase starts with
+allocation metadata copied from the reference, then carries native state for
+three calls. Native deletion-history tracking, warm-start integration, remaining
+context policies and production performance remain unfinished; Sharp is unavailable.
 
 ## Required surface
 

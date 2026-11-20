@@ -492,9 +492,9 @@ solid_remesh_apply_collapse(const Mesh &source, unsigned edge,
   edge_order.restore(*result.mesh, result.vertex_ids, result.face_ids);
   return result;
 }
-SolidRemeshSplitResult solid_remesh_apply_split(const Mesh &source,
-                                                unsigned edge,
-                                                bool allow_boundary) {
+SolidRemeshSplitResult
+solid_remesh_apply_split(const Mesh &source, unsigned edge, bool allow_boundary,
+                         const std::vector<unsigned> *face_order) {
   if (edge >= source.edge_pool().extent() ||
       source.nonmanifold_edges().count(edge))
     throw std::invalid_argument("Invalid split edge");
@@ -505,7 +505,9 @@ SolidRemeshSplitResult solid_remesh_apply_split(const Mesh &source,
   std::vector<unsigned> incident{e.triangles[0]};
   if (e.triangles[1] != ~0u)
     incident.push_back(e.triangles[1]);
-  std::sort(incident.begin(), incident.end());
+  std::sort(incident.begin(), incident.end(), [&](unsigned a, unsigned b) {
+    return face_order ? face_order->at(a) < face_order->at(b) : a < b;
+  });
   const auto &a = source.vertex_pool().record(e.vertices[0]);
   const auto &b = source.vertex_pool().record(e.vertices[1]);
   SolidPoint point, normal;
@@ -622,7 +624,8 @@ SolidRemeshSplitPass
 solid_remesh_split_pass(const Mesh &source, float maximum,
                         size_t maximum_triangles,
                         const std::function<bool()> &cancelled,
-                        const SolidRemeshConstraints *constraints) {
+                        const SolidRemeshConstraints *constraints,
+                        const SolidRemeshSlotOrder *slot_order) {
   if (!(maximum > 0) || !std::isfinite(maximum))
     throw std::invalid_argument("Invalid split-pass maximum length");
   auto cancel = [&] {
@@ -651,10 +654,18 @@ solid_remesh_split_pass(const Mesh &source, float maximum,
     float metric;
     std::array<unsigned, 2> vertices;
   };
-  auto descending = [](const Proposal &a, const Proposal &b) {
+  auto descending = [&](const Proposal &a, const Proposal &b) {
     if (a.metric != b.metric)
       return a.metric > b.metric;
-    return a.vertices > b.vertices;
+    if (!slot_order)
+      return a.vertices > b.vertices;
+    auto keys = [&](const auto &v) {
+      std::array<unsigned, 2> k{slot_order->vertices.at(v[0]),
+                                slot_order->vertices.at(v[1])};
+      std::sort(k.begin(), k.end());
+      return k;
+    };
+    return keys(a.vertices) > keys(b.vertices);
   };
   std::set<Proposal, decltype(descending)> queue(descending);
   for (unsigned id = 0; id < source.edge_pool().extent(); ++id) {
@@ -669,6 +680,12 @@ solid_remesh_split_pass(const Mesh &source, float maximum,
       queue.insert({metric, edge.vertices});
   }
   SolidRemeshSplitPass result;
+  if (slot_order) {
+    if (slot_order->vertices.size() != source.vertex_pool().extent() ||
+        slot_order->faces.size() != source.triangle_pool().extent())
+      throw std::invalid_argument("Remesh slot order extent differs");
+    result.slot_order = *slot_order;
+  }
   if (constraints)
     result.constraints = *constraints;
   result.mesh = copy_mesh(source);
@@ -696,7 +713,16 @@ solid_remesh_split_pass(const Mesh &source, float maximum,
       throw std::runtime_error("Make Solid triangle budget exceeded");
     auto placement =
         solid_remesh_linear_sample(a.position, b.position, a.normal, b.normal);
-    auto split = solid_remesh_apply_split(mesh, edge);
+    auto split = solid_remesh_apply_split(
+        mesh, edge, false, slot_order ? &result.slot_order.faces : nullptr);
+    if (slot_order) {
+      auto &order = result.slot_order;
+      const auto n = order.vertices.size() - source.vertex_pool().extent();
+      order.vertices.push_back(order.vertex_allocations.at(n));
+      auto first = order.faces.size() - source.triangle_pool().extent();
+      for (unsigned i = 0; i < split.child_faces.size(); ++i)
+        order.faces.push_back(order.face_allocations.at(first + i));
+    }
     auto &v = split.mesh->vertex_pool().record(split.new_vertex);
     v.position = placement.position;
     v.normal = placement.normal;
@@ -705,13 +731,23 @@ solid_remesh_split_pass(const Mesh &source, float maximum,
     result.split_edges.push_back(proposal.vertices);
     result.mesh = std::move(split.mesh);
   }
+  if (slot_order) {
+    auto &order = result.slot_order;
+    auto vertices = order.vertices.size() - source.vertex_pool().extent();
+    auto faces = order.faces.size() - source.triangle_pool().extent();
+    order.vertex_allocations.erase(order.vertex_allocations.begin(),
+                                   order.vertex_allocations.begin() + vertices);
+    order.face_allocations.erase(order.face_allocations.begin(),
+                                 order.face_allocations.begin() + faces);
+  }
   return result;
 }
 
 SolidRemeshFlipPass
 solid_remesh_flip_pass(const Mesh &source, float limit,
                        const std::function<bool()> &cancelled,
-                       const SolidRemeshConstraints *constraints) {
+                       const SolidRemeshConstraints *constraints,
+                       const std::vector<unsigned> *face_order) {
   auto cancel = [&] {
     if (cancelled && cancelled())
       throw std::runtime_error("Make Solid cancelled");
@@ -736,6 +772,10 @@ solid_remesh_flip_pass(const Mesh &source, float limit,
     if (solid_remesh_flip_candidate(source, id, limit, constraints))
       proposals.push_back(id);
   }
+  if (face_order)
+    std::sort(proposals.begin(), proposals.end(), [&](unsigned a, unsigned b) {
+      return face_order->at(a) < face_order->at(b);
+    });
   SolidRemeshFlipPass result;
   result.proposals = proposals.size();
   result.mesh = copy_mesh(source);
@@ -1106,7 +1146,14 @@ SolidRemeshPass solid_remesh_pass(const Mesh &source, float minimum,
                                   float maximum, float smoothing,
                                   const SolidRemeshConstraints *constraints,
                                   size_t maximum_triangles,
-                                  const std::function<bool()> &cancelled) {
+                                  const std::function<bool()> &cancelled,
+                                  const SolidRemeshSlotOrder *slot_order) {
+  if (slot_order && minimum > 0)
+    throw std::invalid_argument(
+        "Persistent slot order currently requires split/flip phase");
+  SolidRemeshSlotOrder order;
+  if (slot_order)
+    order = *slot_order;
   if (!std::isfinite(minimum) || minimum < 0 || !std::isfinite(maximum) ||
       maximum <= 0 || !std::isfinite(smoothing) || smoothing < 0)
     throw std::invalid_argument("Invalid combined remesher settings");
@@ -1129,7 +1176,9 @@ SolidRemeshPass solid_remesh_pass(const Mesh &source, float minimum,
   if (maximum < std::numeric_limits<float>::max()) {
     auto stage =
         solid_remesh_split_pass(*result.mesh, maximum, maximum_triangles,
-                                cancelled, &result.constraints);
+                                cancelled, &result.constraints, slot_order);
+    if (slot_order)
+      order = std::move(stage.slot_order);
     result.splits = stage.split_edges.size();
     for (unsigned id = result.vertex_keys.size();
          id < stage.mesh->vertex_pool().extent(); ++id)
@@ -1161,13 +1210,16 @@ SolidRemeshPass solid_remesh_pass(const Mesh &source, float minimum,
     result.constraints = std::move(cleanup.constraints);
   }
   auto flip =
-      solid_remesh_flip_pass(*result.mesh, .2f, cancelled, &result.constraints);
+      solid_remesh_flip_pass(*result.mesh, .2f, cancelled, &result.constraints,
+                             slot_order ? &order.faces : nullptr);
   result.flip_rejections = flip.mutation_rejections;
   result.flips = flip.applied;
   result.mesh = std::move(flip.mesh);
   if (smoothing > 0)
     result.mesh = solid_remesh_smooth_pass(*result.mesh, 1, smoothing,
                                            cancelled, &result.constraints);
+  if (slot_order)
+    result.slot_order = std::move(order);
   return result;
 }
 

@@ -205,6 +205,7 @@ int main(int argc, char **argv) {
               vertex_identity[i] = i;
             for (unsigned i = 0; i < face_identity.size(); ++i)
               face_identity[i] = i;
+            std::optional<SolidRemeshSlotOrder> final_order;
             for (unsigned iteration = 0; iteration < (schedule   ? 13u
                                                       : repeated ? 10u
                                                                  : 1u);
@@ -245,10 +246,16 @@ int main(int argc, char **argv) {
               std::memcpy(context.data() + 0x11c, &pass_smoothing, 4);
               using Pass = void(__attribute__((ms_abi)) *)(void *, void *);
               image.function<Pass>(0x6d38d0)(context.data(), nullptr);
+              if (schedule && iteration == 10)
+                final_order =
+                    SolidRemeshSlotOrder{vertex_identity, face_identity,
+                                         vertex_allocations, face_allocations};
               auto native = [&] {
                 try {
-                  return solid_remesh_pass(*mesh, pass_minimum, pass_upper,
-                                           pass_smoothing, &constraints, 10000);
+                  return solid_remesh_pass(
+                      *mesh, pass_minimum, pass_upper, pass_smoothing,
+                      &constraints, 10000, {},
+                      schedule && iteration >= 10 ? &*final_order : nullptr);
                 } catch (const std::exception &e) {
                   throw std::runtime_error("Combined case " +
                                            std::to_string(cases) + ": " +
@@ -269,7 +276,11 @@ int main(int argc, char **argv) {
                       "Interleaved projection statistics differ case " +
                       std::to_string(cases));
               }
-              if (repeated) {
+              if (schedule && iteration >= 10) {
+                native.vertex_keys = native.slot_order.vertices;
+                native.face_keys = native.slot_order.faces;
+                final_order = std::move(native.slot_order);
+              } else if (repeated) {
                 for (auto &key : native.vertex_keys)
                   key =
                       key < vertex_identity.size()
@@ -334,7 +345,12 @@ int main(int argc, char **argv) {
                         std::to_string(cases) + " face " + std::to_string(id) +
                         " corner " + std::to_string(i) + " original " +
                         std::to_string(f[i]) + " native " +
-                        std::to_string(reverse.at(nf[i])));
+                        std::to_string(reverse.at(nf[i])) + " triangles [" +
+                        std::to_string(f[0]) + "," + std::to_string(f[1]) +
+                        "," + std::to_string(f[2]) + "] [" +
+                        std::to_string(reverse.at(nf[0])) + "," +
+                        std::to_string(reverse.at(nf[1])) + "," +
+                        std::to_string(reverse.at(nf[2])) + "]");
               }
               using EdgeQuery =
                   bool(__attribute__((ms_abi)) *)(void *, unsigned, unsigned);
@@ -373,7 +389,7 @@ int main(int argc, char **argv) {
                                          std::to_string(cases) + ": " +
                                          e.what());
               }
-              if (cases == (repeated ? 9u : 6u) && argc >= 3) {
+              if (cases == (schedule ? 12u : repeated ? 9u : 6u) && argc >= 3) {
                 std::ofstream out(argv[2], std::ios::binary);
                 write_binary_stl(out, {native.mesh.get()});
                 if (!out)
