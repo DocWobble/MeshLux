@@ -6,7 +6,7 @@ original executable is the behavioral reference. The current C++/Qt implementati
 is an incomplete reconstruction and does not yet satisfy that goal.
 
 Current checkpoint: [progress report](docs/PROGRESS_REPORT.md). The build and all
-61 tests pass, including the combined-remesher comparison. Sharp Edge Preserve
+62 tests pass, including the combined-remesher comparison. Sharp Edge Preserve
 is not enabled; full iterative driver and performance parity remain unfinished.
 
 Try the [native alpha workflow](docs/ALPHA_USAGE.md).

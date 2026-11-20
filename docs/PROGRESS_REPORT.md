@@ -1,7 +1,7 @@
 # MeshLux progress report
 
-Snapshot: **2026-11-20, 11:46 UTC**. This is a development checkpoint, not a
-release candidate. Build and all **61 tests pass**. The combined-pass regression
+Snapshot: **2026-11-20**. This is a development checkpoint, not a
+release candidate. Build and all **62 tests pass**. The combined-pass regression
 pushed in WIP `3c41d70` is now resolved with its strict comparison retained and
 expanded to cover adjacency order.
 
@@ -106,12 +106,12 @@ single-pass comparison. It does not establish the full repeated Sharp workflow.
 Commands run locally against the current source:
 
 ```sh
-cmake --build build-alpha -j 4
+cmake --build build-alpha --target solid-remesh-pass-differential -j 4
 ctest --test-dir build-alpha --output-on-failure -j 4
 ```
 
 - Build: **passed**.
-- Tests: **61 passed, 0 failed**.
+- Tests: **62 passed, 0 failed**.
 - The combined regression remains enabled, with strict comparisons and the
   original failing fixture retained.
 - Existing native GUI/workflow exercises and individual original-code
@@ -123,16 +123,24 @@ To run the combined comparison and produce an edited export:
 build-alpha/solid-remesh-pass-differential build-alpha/image-oracle build-alpha/solid-remesh-pass.stl
 ```
 
+Add `--repeat` to the comparison command (and choose another export path) to
+run the ten-call persistent-context comparison with splitting disabled.
+
 Original-code tests require the locally preserved installation and extracted
 oracle fixture; those proprietary binaries and decompiler outputs are not added
 to this checkpoint. See the existing extraction tooling and recovery notes.
 
 ## Remaining work
 
-The next integration task is repeated execution with persistent state and pool
-identity, followed by the complete Sharp phase schedule. The current combined
-comparison starts each original/native pass from the same compact input; it does
-not yet prove repeated original-context behavior with holes and reused slots.
+Repeated no-split remeshing now matches the persistent original context across
+24 fixtures and ten calls each (240 passes, 87 mutations). This retains original
+sparse slots and compares live identities, float bits, attributes, feature graph
+and ordered adjacency after every pass. The exported first fixture after ten
+passes has 8 vertices, 12 faces, consistent winding, a watertight surface, volume
+3.835755761 and Euler number 2 by independent trimesh inspection.
+
+This does not interleave projection or enable split-slot reuse. Those are the
+next integration requirements for the complete Sharp phase schedule.
 
 The Sharp driver must interleave remeshing and recovered projection
 with the correct phase settings and repeated state changes, then be integrated

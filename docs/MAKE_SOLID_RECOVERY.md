@@ -1162,3 +1162,21 @@ corrected misleading fragment owners such as `0x1406b6d7b` to `0x1406b6d40`.
 It is a read-only locator, not runtime proof of the discovered call chains.
 The production proxy has not been replaced in this pass; complete Make Solid
 parity and the reported cut-bunny failure remain unresolved.
+
+## Persistent original-context remeshing comparison (2026-11-20)
+
+`solid-remesh-pass-differential --repeat` retains one original mesh and context
+for ten calls to `0x1406d38d0` per fixture. Maximum length is FLT_MAX, minimum
+length is 0.4 or 0.9, smoothing is 0.01, linear sizing is configured, and feature
+thresholds are 0 or 0.75. The same 24 cube/bipyramid variations produce 240
+matching passes and 87 split/collapse/cleanup/flip mutations (splits disabled).
+Native compact IDs are composed back to persistent original slots after each
+call; comparisons include positions/normals bitwise, auxiliary attributes,
+ordered triangles, feature membership and ordered adjacency. Original allocation
+state survives all ten calls.
+
+The first fixture exported after its tenth call is independently watertight and
+consistently wound: 8 vertices, 12 faces, volume 3.8357557607104416, Euler 2.
+All 62 tests pass. This test excludes interleaved Sharp projection and the final
+three split-enabled passes. It does not establish general pool-reuse parity,
+full Sharp behavior or performance.

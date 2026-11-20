@@ -71,6 +71,7 @@ if(BUILD_TESTING AND BUILD_ORIGINAL_CODE_TESTS AND CMAKE_SYSTEM_PROCESSOR MATCHE
   target_link_libraries(solid-remesh-pass-differential PRIVATE mm-recovered-mesh)
   add_dependencies(solid-remesh-pass-differential image-oracle-fixture)
   add_test(NAME solid-remesh-pass-original-differential COMMAND solid-remesh-pass-differential "${CMAKE_CURRENT_BINARY_DIR}/image-oracle" "${CMAKE_CURRENT_BINARY_DIR}/solid-remesh-pass.stl")
+  add_test(NAME solid-remesh-repeated-original-differential COMMAND solid-remesh-pass-differential "${CMAKE_CURRENT_BINARY_DIR}/image-oracle" "${CMAKE_CURRENT_BINARY_DIR}/solid-remesh-repeated.stl" --repeat)
   add_executable(solid-three-face-pass-differential tests/solid_three_face_pass_differential.cpp)
   target_link_libraries(solid-three-face-pass-differential PRIVATE mm-recovered-mesh)
   add_dependencies(solid-three-face-pass-differential image-oracle-fixture)

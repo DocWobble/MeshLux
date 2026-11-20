@@ -45,9 +45,12 @@ void *__attribute__((ms_abi)) stream_manipulator(void *stream, void *) {
 }
 int __attribute__((ms_abi)) finite_value(double x) { return std::isfinite(x); }
 int main(int argc, char **argv) {
-  if (argc != 2 && argc != 3)
+  if (argc != 2 && argc != 3 && argc != 4)
     return 2;
   try {
+    const bool repeated = argc == 4 && std::string(argv[3]) == "--repeat";
+    if (argc == 4 && !repeated)
+      return 2;
     original_test::Image image(argv[1]);
     static float nan = std::numeric_limits<float>::quiet_NaN();
     image.bind_import("_FNan", &nan);
@@ -68,6 +71,9 @@ int main(int argc, char **argv) {
     image.function<Init>(0x11180)();
     image.function<Init>(0x10f60)();
     WindowsTls tls;
+    // Reuse the original context and sparse pools for ten calls. Splitting is
+    // disabled: compaction preserves live ID order while identity maps retain
+    // the original slots. Projection is deliberately outside this test.
     unsigned cases = 0, applied = 0, rejected_flips = 0;
     for (unsigned shape : {0u, 1u})
       for (float maximum : {.4f, .9f})
@@ -132,7 +138,8 @@ int main(int argc, char **argv) {
             void *source = original.data();
             std::memcpy(context.data() + 0xc8, &source, 8);
             std::memcpy(context.data() + 0x174, &maximum, 4);
-            float upper = 1.5f, smoothing = .01f;
+            float upper = repeated ? std::numeric_limits<float>::max() : 1.5f,
+                  smoothing = .01f;
             std::memcpy(context.data() + 0x178, &upper, 4);
             std::memcpy(context.data() + 0x11c, &smoothing, 4);
             unsigned linear = 0;
@@ -165,126 +172,149 @@ int main(int argc, char **argv) {
             using Install = void(__attribute__((ms_abi)) *)(void *, void *);
             image.function<Install>(0x6d2e10)(context.data(),
                                               original_constraints.data());
-            using Pass = void(__attribute__((ms_abi)) *)(void *, void *);
-            image.function<Pass>(0x6d38d0)(context.data(), nullptr);
-            auto native = [&] {
-              try {
-                return solid_remesh_pass(*mesh, maximum, upper, smoothing,
-                                         &constraints, 10000);
-              } catch (const std::exception &e) {
-                throw std::runtime_error(
-                    "Combined case " + std::to_string(cases) + ": " + e.what());
+            std::vector<unsigned> vertex_identity(mesh->vertex_pool().extent());
+            std::vector<unsigned> face_identity(mesh->triangle_pool().extent());
+            for (unsigned i = 0; i < vertex_identity.size(); ++i)
+              vertex_identity[i] = i;
+            for (unsigned i = 0; i < face_identity.size(); ++i)
+              face_identity[i] = i;
+            for (unsigned iteration = 0; iteration < (repeated ? 10u : 1u);
+                 ++iteration) {
+              using Pass = void(__attribute__((ms_abi)) *)(void *, void *);
+              image.function<Pass>(0x6d38d0)(context.data(), nullptr);
+              auto native = [&] {
+                try {
+                  return solid_remesh_pass(*mesh, maximum, upper, smoothing,
+                                           &constraints, 10000);
+                } catch (const std::exception &e) {
+                  throw std::runtime_error("Combined case " +
+                                           std::to_string(cases) + ": " +
+                                           e.what());
+                }
+              }();
+              if (repeated) {
+                for (auto &key : native.vertex_keys)
+                  key = vertex_identity.at(key);
+                for (auto &key : native.face_keys)
+                  key = face_identity.at(key);
               }
-            }();
-            std::map<unsigned, unsigned> vertex_ids, face_ids;
-            for (unsigned id = 0; id < native.vertex_keys.size(); ++id)
-              vertex_ids[native.vertex_keys[id]] = id;
-            for (unsigned id = 0; id < native.face_keys.size(); ++id)
-              face_ids[native.face_keys[id]] = id;
-            const auto &view =
-                *reinterpret_cast<VertexStorageHeader *>(original.data());
-            for (unsigned id = 0; id < vertex_storage_extent(view); ++id) {
-              if (vertex_slot_is_live(view, id) != bool(vertex_ids.count(id)))
-                throw std::runtime_error(
-                    "Combined pass live vertex differs case " +
-                    std::to_string(cases));
-              if (!vertex_ids.count(id))
-                continue;
-              float p[3], n[3];
-              read_vertex(view, id, p, n);
-              const auto &v =
-                  native.mesh->vertex_pool().record(vertex_ids.at(id));
-              const auto &ov = view.blocks[id / view.block_size]
-                                   .records[id % view.block_size];
-              if (ov.unknown32 != v.unknown32 ||
-                  std::memcmp(ov.auxiliary.data(), v.auxiliary.data(), 16))
-                throw std::runtime_error("Combined attributes differ case " +
-                                         std::to_string(cases) + " vertex " +
-                                         std::to_string(id));
-              if (std::memcmp(p, v.position.data(), 12) ||
-                  std::memcmp(n, v.normal.data(), 12))
-                throw std::runtime_error(
-                    "Combined pass vertex bits differ case " +
-                    std::to_string(cases) + " vertex " + std::to_string(id));
-            }
-            std::map<unsigned, unsigned> reverse;
-            for (auto [a, b] : vertex_ids)
-              reverse[b] = a;
-
-            for (unsigned id = 0; id < triangle_storage_extent(view); ++id) {
-              if (triangle_slot_is_live(view, id) != bool(face_ids.count(id)))
-                throw std::runtime_error(
-                    "Combined pass live face differs case " +
-                    std::to_string(cases));
-              if (!face_ids.count(id))
-                continue;
-              unsigned f[3];
-              read_triangle(view, id, f);
-              auto nf =
-                  native.mesh->triangle_pool().record(face_ids.at(id)).vertices;
-              for (unsigned i = 0; i < 3; ++i)
-                if (f[i] != reverse.at(nf[i]))
+              std::map<unsigned, unsigned> vertex_ids, face_ids;
+              for (unsigned id = 0; id < native.vertex_keys.size(); ++id)
+                vertex_ids[native.vertex_keys[id]] = id;
+              for (unsigned id = 0; id < native.face_keys.size(); ++id)
+                face_ids[native.face_keys[id]] = id;
+              const auto &view =
+                  *reinterpret_cast<VertexStorageHeader *>(original.data());
+              for (unsigned id = 0; id < vertex_storage_extent(view); ++id) {
+                if (vertex_slot_is_live(view, id) != bool(vertex_ids.count(id)))
                   throw std::runtime_error(
-                      "Combined pass triangle order differs case " +
+                      "Combined pass live vertex differs case " +
                       std::to_string(cases));
-            }
-            using EdgeQuery =
-                bool(__attribute__((ms_abi)) *)(void *, unsigned, unsigned);
-            using VertexQuery =
-                bool(__attribute__((ms_abi)) *)(void *, unsigned);
-            for (unsigned a = 0; a < mesh->vertex_pool().extent(); ++a) {
-              auto na = vertex_ids.find(a);
-              bool membership = na != vertex_ids.end() &&
-                                native.constraints.has_vertex(na->second);
-              bool junction = na != vertex_ids.end() &&
-                              native.constraints.junction(na->second);
-              if (image.function<VertexQuery>(0x6c87b0)(original_constraints[0],
-                                                        a) != membership ||
-                  image.function<VertexQuery>(0x6def80)(context.data(), a) !=
-                      junction)
-                throw std::runtime_error(
-                    "Collapse feature vertex remap differs");
-              for (unsigned b = 0; b < mesh->vertex_pool().extent(); ++b) {
-                auto nb = vertex_ids.find(b);
-                bool edge = na != vertex_ids.end() && nb != vertex_ids.end() &&
-                            native.constraints.contains(na->second, nb->second);
-                if (image.function<EdgeQuery>(0x6c8550)(original_constraints[0],
-                                                        a, b) != edge)
+                if (!vertex_ids.count(id))
+                  continue;
+                float p[3], n[3];
+                read_vertex(view, id, p, n);
+                const auto &v =
+                    native.mesh->vertex_pool().record(vertex_ids.at(id));
+                const auto &ov = view.blocks[id / view.block_size]
+                                     .records[id % view.block_size];
+                if (ov.unknown32 != v.unknown32 ||
+                    std::memcmp(ov.auxiliary.data(), v.auxiliary.data(), 16))
+                  throw std::runtime_error("Combined attributes differ case " +
+                                           std::to_string(cases) + " vertex " +
+                                           std::to_string(id));
+                if (std::memcmp(p, v.position.data(), 12) ||
+                    std::memcmp(n, v.normal.data(), 12))
                   throw std::runtime_error(
-                      "Collapse feature edge remap differs");
+                      "Combined pass vertex bits differ case " +
+                      std::to_string(cases) + " vertex " + std::to_string(id));
               }
-            }
+              std::map<unsigned, unsigned> reverse;
+              for (auto [a, b] : vertex_ids)
+                reverse[b] = a;
 
-            try {
-              original_test::compare_adjacency(original.data(), *native.mesh,
-                                               native.vertex_keys,
-                                               native.face_keys);
-            } catch (const std::exception &e) {
-              throw std::runtime_error("Adjacency case " +
-                                       std::to_string(cases) + ": " + e.what());
+              for (unsigned id = 0; id < triangle_storage_extent(view); ++id) {
+                if (triangle_slot_is_live(view, id) != bool(face_ids.count(id)))
+                  throw std::runtime_error(
+                      "Combined pass live face differs case " +
+                      std::to_string(cases));
+                if (!face_ids.count(id))
+                  continue;
+                unsigned f[3];
+                read_triangle(view, id, f);
+                auto nf = native.mesh->triangle_pool()
+                              .record(face_ids.at(id))
+                              .vertices;
+                for (unsigned i = 0; i < 3; ++i)
+                  if (f[i] != reverse.at(nf[i]))
+                    throw std::runtime_error(
+                        "Combined pass triangle order differs case " +
+                        std::to_string(cases));
+              }
+              using EdgeQuery =
+                  bool(__attribute__((ms_abi)) *)(void *, unsigned, unsigned);
+              using VertexQuery =
+                  bool(__attribute__((ms_abi)) *)(void *, unsigned);
+              for (unsigned a = 0; a < vertex_storage_extent(view); ++a) {
+                auto na = vertex_ids.find(a);
+                bool membership = na != vertex_ids.end() &&
+                                  native.constraints.has_vertex(na->second);
+                bool junction = na != vertex_ids.end() &&
+                                native.constraints.junction(na->second);
+                if (image.function<VertexQuery>(0x6c87b0)(
+                        original_constraints[0], a) != membership ||
+                    image.function<VertexQuery>(0x6def80)(context.data(), a) !=
+                        junction)
+                  throw std::runtime_error(
+                      "Collapse feature vertex remap differs");
+                for (unsigned b = 0; b < vertex_storage_extent(view); ++b) {
+                  auto nb = vertex_ids.find(b);
+                  bool edge =
+                      na != vertex_ids.end() && nb != vertex_ids.end() &&
+                      native.constraints.contains(na->second, nb->second);
+                  if (image.function<EdgeQuery>(0x6c8550)(
+                          original_constraints[0], a, b) != edge)
+                    throw std::runtime_error(
+                        "Collapse feature edge remap differs");
+                }
+              }
+
+              try {
+                original_test::compare_adjacency(original.data(), *native.mesh,
+                                                 native.vertex_keys,
+                                                 native.face_keys);
+              } catch (const std::exception &e) {
+                throw std::runtime_error("Adjacency case " +
+                                         std::to_string(cases) + ": " +
+                                         e.what());
+              }
+              if (cases == (repeated ? 9u : 6u) && argc >= 3) {
+                std::ofstream out(argv[2], std::ios::binary);
+                write_binary_stl(out, {native.mesh.get()});
+                if (!out)
+                  throw std::runtime_error("Combined export failed");
+              }
+              rejected_flips += native.flip_rejections;
+              applied += native.splits + native.collapses + native.cleanups +
+                         native.flips;
+              ++cases;
+              vertex_identity = native.vertex_keys;
+              face_identity = native.face_keys;
+              constraints = native.constraints;
+              mesh = std::move(native.mesh);
             }
-            if (cases == 6 && argc == 3) {
-              std::ofstream out(argv[2], std::ios::binary);
-              write_binary_stl(out, {native.mesh.get()});
-              if (!out)
-                throw std::runtime_error("Combined export failed");
-            }
-            rejected_flips += native.flip_rejections;
-            applied += native.splits + native.collapses + native.cleanups +
-                       native.flips;
-            ++cases;
 
             for (void *p : original_test::allocations)
               std::free(p);
             original_test::allocations.clear();
           }
-    if (!rejected_flips)
+    if (!repeated && !rejected_flips)
       throw std::runtime_error("Mutation rejection not exercised");
     std::cout << rejected_flips << " flip mutations rejected\n";
     if (!applied)
       throw std::runtime_error("No combined mutations exercised");
-    std::cout << cases << " combined original/native passes match; " << applied
-              << " mutations\n";
+    std::cout << cases << (repeated ? " persistent" : " combined")
+              << " original/native passes match; " << applied << " mutations\n";
   } catch (const std::exception &e) {
     std::cerr << e.what() << '\n';
     return 1;
