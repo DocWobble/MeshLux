@@ -9,6 +9,8 @@ struct SolidRemeshConstraints {
   bool contains(unsigned a, unsigned b) const;
   bool has_vertex(unsigned id) const;
   bool junction(unsigned id) const;
+  void split(unsigned a, unsigned b, unsigned inserted);
+  void collapse(unsigned removed, unsigned retained);
 };
 // Original 0x1406d5030 feature-edge policy; Sharp passes cosine_threshold=0.
 // Boundaries are excluded. Normal arithmetic is original 0x1405cb1f0.
@@ -44,7 +46,8 @@ SolidRemeshCollapsePass
 solid_remesh_collapse_pass(const Mesh &, float minimum_length,
                            const std::function<bool()> &cancelled = {});
 // Original context smoothing: simultaneous float centroid blending, default
-// uniform mode, optional feature constraints, no area weights, masks or overlays.
+// uniform mode, optional feature constraints, no area weights, masks or
+// overlays.
 std::unique_ptr<Mesh>
 solid_remesh_smooth_pass(const Mesh &, unsigned iterations, float strength,
                          const std::function<bool()> &cancelled = {},
@@ -99,12 +102,15 @@ SolidRemeshSplitResult solid_remesh_apply_split(const Mesh &, unsigned edge,
 struct SolidRemeshSplitPass {
   std::unique_ptr<Mesh> mesh;
   std::vector<std::array<unsigned, 2>> split_edges;
+  SolidRemeshConstraints constraints;
 };
 // Original uniform-sizing split pass on compact closed manifold meshes, with
-// linear placement and no external constraints or cached-position overlays.
+// linear placement, optional feature constraints and no cached-position
+// overlays.
 SolidRemeshSplitPass
 solid_remesh_split_pass(const Mesh &, float maximum_length,
                         size_t maximum_triangles = 1000000,
-                        const std::function<bool()> &cancelled = {});
+                        const std::function<bool()> &cancelled = {},
+                        const SolidRemeshConstraints *constraints = nullptr);
 
 } // namespace meshmixer::recovered

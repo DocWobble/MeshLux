@@ -20,7 +20,7 @@ int main(int argc, char **argv) {
     image.bind_import("LeaveCriticalSection", &critical);
     std::mt19937 random(0x6d5030);
     std::uniform_real_distribution<float> perturb(-.05f, .05f);
-    unsigned queries = 0, present = 0, vertices = 0, junctions = 0;
+    unsigned queries = 0, present = 0, vertices = 0, junctions = 0, changed = 0;
     for (unsigned trial = 0; trial < 600; ++trial) {
       auto source = fixtures::cube();
       if (trial % 3 == 1) {
@@ -122,15 +122,53 @@ int main(int argc, char **argv) {
                                      std::to_string(trial));
         }
       }
+      for (unsigned step = 0; step < 10; ++step) {
+        const auto before = native.edges;
+        unsigned count = source->vertex_pool().extent() + step + 1;
+        if (step % 2 == 0) {
+          unsigned a = 0, b = 1;
+          if (!native.edges.empty()) {
+            auto edge = *native.edges.begin();
+            a = edge[0];
+            b = edge[1];
+          }
+          unsigned inserted = count - 1;
+          using Split = void(__attribute__((ms_abi)) *)(void *, unsigned,
+                                                        unsigned, unsigned);
+          image.function<Split>(0x6c8620)(constraints[0], a, b, inserted);
+          native.split(a, b, inserted);
+        } else {
+          unsigned removed = count - 2,
+                   retained = trial % source->vertex_pool().extent();
+          using Collapse =
+              void(__attribute__((ms_abi)) *)(void *, unsigned, unsigned);
+          image.function<Collapse>(0x6c7e20)(constraints[0], removed, retained);
+          native.collapse(removed, retained);
+        }
+        changed += native.edges != before;
+        for (unsigned a = 0; a < count; ++a) {
+          if (image.function<Vertex>(0x6c87b0)(constraints[0], a) !=
+                  native.has_vertex(a) ||
+              image.function<Vertex>(0x6def80)(context.data(), a) !=
+                  native.junction(a))
+            throw std::runtime_error(
+                "Updated constraint vertex policy differs");
+          for (unsigned b = 0; b < count; ++b)
+            if (image.function<Edge>(0x6c8550)(constraints[0], a, b) !=
+                native.contains(a, b))
+              throw std::runtime_error("Updated constraint edge differs");
+        }
+      }
       for (void *p : original_test::allocations)
         std::free(p);
       original_test::allocations.clear();
     }
-    if (!present || !junctions)
+    if (!present || !junctions || !changed)
       throw std::runtime_error("Missing constrained cases");
     std::cout << queries << " directed edge queries match, " << present
               << " constrained; " << vertices << " vertex memberships and "
-              << junctions << " junctions\n";
+              << junctions << " junctions; 6000 sequential operations match ("
+              << changed << " graph changes)\n";
   } catch (const std::exception &e) {
     std::cerr << e.what() << '\n';
     return 1;

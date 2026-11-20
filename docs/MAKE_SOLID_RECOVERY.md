@@ -9,6 +9,37 @@ Likewise the closed-mesh Manifold Boolean backend is a temporary fallback, not
 recovery of Meshmixer's adaptive Boolean mathematics.
 
 
+## Constraint updates through splits and collapses — 2026-11-19
+
+Recovered split update `0x1406c8620`, bidirectional insertion `0x1406c7d90`
+and collapse update `0x1406c7e20`. A constrained split removes the old edge
+and inserts its two children. An unconstrained split leaves the map unchanged.
+A collapse moves every feature link from the removed vertex to the survivor,
+removes the collapsed edge itself, and coalesces duplicate links. These updates
+do not rerun initial isolated-edge pruning. The original collapse helper
+asserts that the removed vertex is not a junction (`0x1406c86b0`, degree > 2);
+the native helper rejects that invalid input explicitly.
+
+`SolidRemeshConstraints::split` and `collapse` reproduce this policy. Tests
+execute 6,000 sequential original/native operations across the existing 600
+constraint cases, including 2,630 actual graph changes. After every operation,
+all directed pairs and vertex/junction queries agree, including inserted IDs.
+These helper sequences verify graph mutation; they are not mesh-collapse
+integration evidence.
+
+The native uniform linear split pass now accepts a feature map and returns its
+updated copy with the resulting mesh. Thirty successive complete constrained
+split passes match the original's vertex/normal bits, counts, triangle order,
+feature edges, feature-vertex membership and removal of obsolete split edges.
+The preserved original pass runs with the actual installed constraint object.
+The native input mesh and constraint map remain immutable. All 57 tests pass.
+
+This enables constraint-aware splitting and already recovered constrained
+smoothing, but constrained collapse eligibility/placement, flip rejection,
+map remapping after native compaction, additional context policies and full
+Sharp driver integration remain unfinished. Native graph updates currently
+rebuild degree counts and do not claim the original's update performance.
+
 ## Feature constraints and constrained smoothing — 2026-11-19
 
 Recovered builder `0x1406d5030`, predicate `0x1405cd560`, constraint

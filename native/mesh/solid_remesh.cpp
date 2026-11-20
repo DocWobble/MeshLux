@@ -32,6 +32,43 @@ bool SolidRemeshConstraints::junction(unsigned id) const {
   auto found = degrees.find(id);
   return found != degrees.end() && found->second > 2;
 }
+void SolidRemeshConstraints::split(unsigned a, unsigned b, unsigned inserted) {
+  if (a == b || inserted == a || inserted == b)
+    throw std::invalid_argument("Invalid feature split IDs");
+  if (!contains(a, b))
+    return;
+  if (b < a)
+    std::swap(a, b);
+  edges.erase({a, b});
+  edges.insert({std::min(a, inserted), std::max(a, inserted)});
+  edges.insert({std::min(b, inserted), std::max(b, inserted)});
+  degrees.clear();
+  for (auto edge : edges) {
+    ++degrees[edge[0]];
+    ++degrees[edge[1]];
+  }
+}
+void SolidRemeshConstraints::collapse(unsigned removed, unsigned retained) {
+  if (removed == retained || junction(removed))
+    throw std::invalid_argument("Cannot remove a feature junction");
+  std::set<std::array<unsigned, 2>> next;
+  for (auto edge : edges) {
+    for (unsigned &v : edge)
+      if (v == removed)
+        v = retained;
+    if (edge[0] == edge[1])
+      continue;
+    if (edge[1] < edge[0])
+      std::swap(edge[0], edge[1]);
+    next.insert(edge);
+  }
+  edges = std::move(next);
+  degrees.clear();
+  for (auto edge : edges) {
+    ++degrees[edge[0]];
+    ++degrees[edge[1]];
+  }
+}
 SolidRemeshConstraints solid_remesh_constraints(const Mesh &mesh,
                                                 float threshold) {
   if (!std::isfinite(threshold))
@@ -485,7 +522,8 @@ SolidRemeshSplitResult solid_remesh_apply_split(const Mesh &source,
 SolidRemeshSplitPass
 solid_remesh_split_pass(const Mesh &source, float maximum,
                         size_t maximum_triangles,
-                        const std::function<bool()> &cancelled) {
+                        const std::function<bool()> &cancelled,
+                        const SolidRemeshConstraints *constraints) {
   if (!(maximum > 0) || !std::isfinite(maximum))
     throw std::invalid_argument("Invalid split-pass maximum length");
   auto cancel = [&] {
@@ -532,6 +570,8 @@ solid_remesh_split_pass(const Mesh &source, float maximum,
       queue.insert({metric, edge.vertices});
   }
   SolidRemeshSplitPass result;
+  if (constraints)
+    result.constraints = *constraints;
   result.mesh = copy_mesh(source);
   for (const auto &proposal : queue) {
     cancel();
@@ -561,6 +601,8 @@ solid_remesh_split_pass(const Mesh &source, float maximum,
     auto &v = split.mesh->vertex_pool().record(split.new_vertex);
     v.position = placement.position;
     v.normal = placement.normal;
+    result.constraints.split(proposal.vertices[0], proposal.vertices[1],
+                             split.new_vertex);
     result.split_edges.push_back(proposal.vertices);
     result.mesh = std::move(split.mesh);
   }
