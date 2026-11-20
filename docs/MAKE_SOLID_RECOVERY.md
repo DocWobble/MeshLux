@@ -9,6 +9,47 @@ Likewise the closed-mesh Manifold Boolean backend is a temporary fallback, not
 recovery of Meshmixer's adaptive Boolean mathematics.
 
 
+## Complete uniform linear collapse pass — 2026-11-19
+
+`solid_remesh_collapse_pass` reconstructs `0x1406d5350` scheduling and the
+unconstrained interior/linear-placement subset of `0x1406d4190`. Initial
+proposals are face IDs in working-vector order. Each scheduling round selects
+faces with disjoint vertex sets, deferring conflicts to another round. The
+selected candidates are checked again against current geometry. Rejected or
+no-longer-eligible proposals are consumed; newly eligible faces are not added.
+
+Without fixed vertices, boundary flags or external constraints, the context
+keeps the lower edge endpoint ID, unlike the default raw-mesh collapse's
+lowest-incident-face convention. The native primitive now supports an explicit
+surviving endpoint. Context linear placement is computed before mutation and
+overrides the raw collapse's position/normal afterwards. Surviving vertex/face
+maps preserve correspondence across native immutable compaction. Cancellation
+leaves the source intact. The pass currently requires compact closed manifold
+inputs with zero vertex flags; frozen sets, sizing providers, overlays,
+external constraints, boundary collapse and inversion checks are not ported.
+
+Thirty complete original/native passes match (cube and irregular bipyramid,
+five thresholds, three geometric variations), exercising 150 collapses. Tests
+compare live original IDs, exact vertex position/normal bits and ordered
+triangles. Independent inspection of the exported collapsed bipyramid found
+7 vertices, 10 faces, one watertight consistently wound component, volume
+1.690356045 and Euler number 2. The full 54-test suite passes.
+
+At deliberately oversized thresholds, the original also reduces a small mesh
+to two coincident faces, zero volume, then rejects further collapses with its
+"Duplicate triangle" warning. Native output matches this failure mode in the
+whole-pass comparisons; matching the remesher does not establish printable
+output. Product Make Solid's final geometry validation remains necessary.
+The isolated oracle initially crashed trying to print that warning through an
+uninitialized Windows iostream. The inspected string-output helper
+`0x1400cde70` now forwards the actual warning text to stderr, and its imported
+stream-manipulator boundary is adapted. No geometric routine is replaced.
+
+This completes only the stated collapse-pass subset. Per-collapse immutable
+rebuilds and edge scans remain substantially different from the original's
+in-place pool operations; no performance parity is claimed. Full Sharp still
+needs context smoothing, constraint construction and driver integration.
+
 ## Interior collapse connectivity and default attributes — 2026-11-19
 
 `solid_remesh_can_collapse` and `solid_remesh_apply_collapse` reconstruct the

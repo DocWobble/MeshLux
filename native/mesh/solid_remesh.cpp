@@ -270,8 +270,9 @@ bool solid_remesh_can_collapse(const Mesh &mesh, unsigned edge) {
       return false;
   return true;
 }
-SolidRemeshCollapseResult solid_remesh_apply_collapse(const Mesh &source,
-                                                      unsigned edge) {
+SolidRemeshCollapseResult
+solid_remesh_apply_collapse(const Mesh &source, unsigned edge,
+                            unsigned retained_override) {
   if (!solid_remesh_can_collapse(source, edge))
     throw std::invalid_argument(
         "Collapse requires an eligible manifold interior edge");
@@ -285,6 +286,12 @@ SolidRemeshCollapseResult solid_remesh_apply_collapse(const Mesh &source,
       retained = v;
       break;
     }
+  if (retained_override != ~0u) {
+    if (retained_override != e.vertices[0] &&
+        retained_override != e.vertices[1])
+      throw std::invalid_argument("Retained vertex is not on collapse edge");
+    retained = retained_override;
+  }
   unsigned removed = e.vertices[0] == retained ? e.vertices[1] : e.vertices[0];
   SolidRemeshCollapseResult result;
   result.mesh = std::make_unique<Mesh>();
@@ -544,6 +551,112 @@ solid_remesh_flip_pass(const Mesh &source, float limit,
       result.mesh = std::move(flip.mesh);
       ++result.applied;
     }
+  }
+  return result;
+}
+
+SolidRemeshCollapsePass
+solid_remesh_collapse_pass(const Mesh &source, float minimum,
+                           const std::function<bool()> &cancelled) {
+  if (!std::isfinite(minimum) || minimum < 0)
+    throw std::invalid_argument("Invalid collapse-pass minimum length");
+  auto cancel = [&] {
+    if (cancelled && cancelled())
+      throw std::runtime_error("Make Solid cancelled");
+  };
+  cancel();
+  const auto diagnosis = inspect_mesh(source);
+  if (diagnosis.boundary_count || diagnosis.nonmanifold_edges ||
+      diagnosis.nonmanifold_vertices || diagnosis.nonfinite_faces ||
+      diagnosis.degenerate_faces || diagnosis.winding_edges)
+    throw std::invalid_argument(
+        "Collapse pass requires closed manifold geometry");
+  SolidRemeshCollapsePass result;
+  result.mesh = copy_mesh(source);
+  auto view = source.view();
+  for (unsigned id = 0; id < source.vertex_pool().extent(); ++id) {
+    if (!vertex_slot_is_live(view, id) || source.vertex_pool().record(id).flags)
+      throw std::invalid_argument(
+          "Collapse pass requires compact unflagged vertices");
+    result.vertex_ids.emplace(id, id);
+  }
+  std::vector<unsigned> pending;
+  for (unsigned id = 0; id < source.triangle_pool().extent(); ++id) {
+    cancel();
+    if (!triangle_slot_is_live(view, id))
+      throw std::invalid_argument("Collapse-pass faces must be compact");
+    result.face_ids.emplace(id, id);
+    if (solid_remesh_collapse_candidate(source, id, minimum))
+      pending.push_back(id);
+  }
+  result.proposals = pending.size();
+  while (!pending.empty()) {
+    cancel();
+    std::set<unsigned> used;
+    std::vector<unsigned> batch, deferred;
+    for (unsigned key : pending) {
+      auto face = result.face_ids.find(key);
+      if (face == result.face_ids.end())
+        continue;
+      auto f = result.mesh->triangle_pool().record(face->second).vertices;
+      if (used.count(f[0]) || used.count(f[1]) || used.count(f[2])) {
+        deferred.push_back(key);
+        continue;
+      }
+      used.insert(f.begin(), f.end());
+      batch.push_back(key);
+    }
+    ++result.batches;
+    for (unsigned key : batch) {
+      cancel();
+      auto face = result.face_ids.find(key);
+      if (face == result.face_ids.end())
+        continue;
+      auto candidate =
+          solid_remesh_collapse_candidate(*result.mesh, face->second, minimum);
+      if (!candidate)
+        continue;
+      unsigned edge = ~0u;
+      for (unsigned id = 0; id < result.mesh->edge_pool().extent(); ++id) {
+        const auto &e = result.mesh->edge_pool().record(id);
+        if ((e.vertices[0] == (*candidate)[0] &&
+             e.vertices[1] == (*candidate)[1]) ||
+            (e.vertices[1] == (*candidate)[0] &&
+             e.vertices[0] == (*candidate)[1])) {
+          edge = id;
+          break;
+        }
+      }
+      if (!solid_remesh_can_collapse(*result.mesh, edge))
+        continue;
+      auto endpoints = result.mesh->edge_pool().record(edge).vertices;
+      const auto &a = result.mesh->vertex_pool().record(endpoints[0]),
+                 &b = result.mesh->vertex_pool().record(endpoints[1]);
+      auto placement = solid_remesh_linear_sample(a.position, b.position,
+                                                  a.normal, b.normal);
+      auto collapsed =
+          solid_remesh_apply_collapse(*result.mesh, edge, endpoints[0]);
+      auto &v = collapsed.mesh->vertex_pool().record(
+          collapsed.vertex_ids.at(endpoints[0]));
+      v.position = placement.position;
+      v.normal = placement.normal;
+      auto update = [](auto &mapping, const auto &next) {
+        for (auto i = mapping.begin(); i != mapping.end();) {
+          auto found = next.find(i->second);
+          if (found == next.end())
+            i = mapping.erase(i);
+          else {
+            i->second = found->second;
+            ++i;
+          }
+        }
+      };
+      update(result.vertex_ids, collapsed.vertex_ids);
+      update(result.face_ids, collapsed.face_ids);
+      result.mesh = std::move(collapsed.mesh);
+      ++result.applied;
+    }
+    pending = std::move(deferred);
   }
   return result;
 }

@@ -19,8 +19,19 @@ struct SolidRemeshCollapseResult {
 // Original manifold interior-edge topology eligibility and default collapse.
 // No boundary endpoints, nonmanifold edges, observers or custom collapse info.
 bool solid_remesh_can_collapse(const Mesh &, unsigned edge);
-SolidRemeshCollapseResult solid_remesh_apply_collapse(const Mesh &,
-                                                      unsigned edge);
+SolidRemeshCollapseResult
+solid_remesh_apply_collapse(const Mesh &, unsigned edge,
+                            unsigned retained_vertex = ~0u);
+struct SolidRemeshCollapsePass {
+  std::unique_ptr<Mesh> mesh;
+  std::map<unsigned, unsigned> vertex_ids, face_ids;
+  unsigned proposals = 0, batches = 0, applied = 0;
+};
+// Uniform linear-placement pass, closed manifold input, zero vertex flags and
+// no external constraints, frozen vertices, observers or cached positions.
+SolidRemeshCollapsePass
+solid_remesh_collapse_pass(const Mesh &, float minimum_length,
+                           const std::function<bool()> &cancelled = {});
 struct SolidRemeshFlip {
   unsigned edge;
   std::array<unsigned, 2> endpoints, opposite;
