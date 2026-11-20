@@ -10,6 +10,11 @@ comparisons (183 flips); see the recovery log. This advances Sharp's internal
 remeshing dependencies but does not complete or enable Sharp mode. Collapse,
 context smoothing and complete driver integration remain outstanding.
 
+Uniform collapse proposal math now matches 18,000 original decisions, including
+exact threshold boundaries and degenerate faces. Original runtime constant
+initialization is exercised rather than guessed. Collapse application and its
+remaining topology/constraint checks are still unfinished.
+
 ## Required surface
 
 The original executable and Autodesk's Make Solid documentation govern behavior:

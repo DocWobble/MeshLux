@@ -9,6 +9,39 @@ Likewise the closed-mesh Manifold Boolean backend is a temporary fallback, not
 recovery of Meshmixer's adaptive Boolean mathematics.
 
 
+## Uniform collapse proposal and runtime constants — 2026-11-19
+
+Recovered the mode-0 proposal routine `0x1406d7950`. Native
+`solid_remesh_collapse_candidate` selects the shortest directed face edge using
+float differences/squared sums, double square root followed by float narrowing,
+and the original later-edge tie rule. Uniform sizing makes the threshold the
+context's minimum length (`+0x174`). Eligibility first uses strict
+`minimum > shortest_length`. Otherwise it normalizes the three directed edges
+(with FLT_MAX components for a zero-length edge), forms negative adjacent-edge
+dots, selects the minimum using the original ordered comparisons, and tests it
+strictly against the lazy angle constant. This reproduces the observed branch;
+it does not replace it with an assumed conventional small-angle heuristic.
+Disassembly through `0x1406d7e7e` was necessary because the existing targeted
+pseudocode omitted the final comparison and Boolean return.
+
+The angle constant is `cosf((float(4 * atan(1)) / 180.f) * 15.f)`. The PE image
+contains zeros for the radians globals before startup. The test calls the
+preserved initializers `0x140011180` and `0x140010f60`, supplies an isolated
+Windows TLS epoch through GS, and lets the original lazy initializer execute.
+Only CRT math imports, single-thread critical sections and the inspected CRT
+initialization notification (`0x140acbbc0`, no waiting threads in this harness)
+are adapted. Geometry and constant arithmetic remain original instructions;
+application startup and TLS callbacks are not run. GS is restored on exit.
+
+18,000 original/native proposals match, with 7,045 accepted. Cases include
+random, collinear, nearly collinear and coincident vertices, shortest-edge ties,
+and thresholds exactly at the shortest length and its neighboring floats.
+All 52 tests pass after rebuilding. These are proposals, not completed collapses:
+`0x1406d4190` still performs further constraints, placement and connectivity
+checks before the mesh collapse (`0x1405c30a0` / `0x1405c3030`). Its recovered
+call chain is available locally for the next stage. Sharp integration and
+performance parity remain unfinished.
+
 ## Complete serial geometric flip pass — 2026-11-19
 
 Recovered `0x1406d59f0` and its worker callbacks (`0x1406dc120`,

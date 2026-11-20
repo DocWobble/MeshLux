@@ -67,9 +67,10 @@ public:
         }
     }
     // Optional STL I/O oracle profiles. Only the inspected file-stream / debug
-    // boundary helpers may be replaced; geometry routines stay unchanged.
+    // boundary helpers and the single-thread CRT initialization notification may
+    // be replaced; geometry routines and initialization mathematics stay unchanged.
     template<class Fn> void replace_platform_helper(std::size_t rva,Fn function) {
-        if(rva!=0x3eca30 && rva!=0x0f2740 && rva!=0x3ee170 && rva!=0x595b20 && rva!=0x596520 && rva!=0x5ae620)
+        if(rva!=0x3eca30 && rva!=0x0f2740 && rva!=0x3ee170 && rva!=0x595b20 && rva!=0x596520 && rva!=0x5ae620 && rva!=0xacbbc0)
             throw std::runtime_error("not an inspected platform helper");
         auto page=rva&~std::size_t(4095);
         auto bytes=((rva+12-page+4095)&~std::size_t(4095));

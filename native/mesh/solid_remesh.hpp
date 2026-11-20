@@ -6,6 +6,11 @@ namespace meshmixer::recovered {
 // Original 0x14057e3d0: triangle circumradius / twice its inradius.
 float solid_remesh_quality(const SolidPoint &, const SolidPoint &,
                            const SolidPoint &);
+// Original 0x1406d7950 uniform-sizing collapse proposal. This only selects
+// the shortest directed face edge; topology/placement checks occur later.
+std::optional<std::array<unsigned, 2>>
+solid_remesh_collapse_candidate(const Mesh &, unsigned face,
+                                float minimum_length);
 struct SolidRemeshFlip {
   unsigned edge;
   std::array<unsigned, 2> endpoints, opposite;

@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstring>
+#include <limits>
 #include <set>
 #include <stdexcept>
 namespace meshmixer::recovered {
@@ -23,6 +24,55 @@ float solid_remesh_quality(const SolidPoint &p0, const SolidPoint &p1,
   double a = distance(p0, p1), b = distance(p1, p2), c = distance(p2, p0);
   double s = ((b + a) + c) * .5;
   return float(((b * a) * c) / ((((s - a) * 8.) * (s - b)) * (s - c)));
+}
+std::optional<std::array<unsigned, 2>>
+solid_remesh_collapse_candidate(const Mesh &mesh, unsigned face,
+                                float minimum_length) {
+  if (!std::isfinite(minimum_length) || minimum_length < 0)
+    throw std::invalid_argument("Invalid collapse minimum length");
+  if (!triangle_slot_is_live(mesh.view(), face))
+    return {};
+  const auto &f = mesh.triangle_pool().record(face).vertices;
+  std::array<SolidPoint, 3> direction;
+  float length[3];
+  for (unsigned i = 0; i < 3; ++i) {
+    const auto &a = mesh.vertex_pool().record(f[i]).position;
+    const auto &b = mesh.vertex_pool().record(f[(i + 1) % 3]).position;
+    for (unsigned axis = 0; axis < 3; ++axis)
+      direction[i][axis] = a[axis] - b[axis];
+    const auto &d = direction[i];
+    length[i] =
+        float(std::sqrt(double((d[0] * d[0] + d[1] * d[1]) + d[2] * d[2])));
+  }
+  unsigned shortest = (length[1] <= length[0] || length[2] <= length[0])
+                          ? unsigned(length[2] <= length[1]) + 1
+                          : 0;
+  bool eligible = minimum_length > length[shortest];
+  if (!eligible) {
+    for (unsigned i = 0; i < 3; ++i) {
+      if (length[i] == 0)
+        direction[i].fill(std::numeric_limits<float>::max());
+      else {
+        float inverse = 1.f / length[i];
+        for (float &v : direction[i])
+          v *= inverse;
+      }
+    }
+    float cosines[3];
+    for (unsigned i = 0; i < 3; ++i) {
+      const auto &a = direction[i], &b = direction[(i + 2) % 3];
+      cosines[i] = ((-a[0]) * b[0] + (-a[1]) * b[1]) + (-a[2]) * b[2];
+    }
+    unsigned smallest = 0;
+    if (!(cosines[1] > cosines[0] && cosines[2] > cosines[0]))
+      smallest = unsigned(cosines[2] <= cosines[1]) + 1;
+    static const float radians = float(4. * std::atan(1.)) / 180.f;
+    static const float threshold = std::cos(radians * 15.f);
+    eligible = cosines[smallest] > threshold;
+  }
+  if (!eligible)
+    return {};
+  return std::array<unsigned, 2>{f[shortest], f[(shortest + 1) % 3]};
 }
 std::optional<SolidRemeshFlip>
 solid_remesh_flip_candidate(const Mesh &mesh, unsigned face, float limit) {
