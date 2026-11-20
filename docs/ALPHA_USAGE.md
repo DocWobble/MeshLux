@@ -80,3 +80,13 @@ Existing versioned alpha archives are not updated by rebuilding from source.
 
 The subsequent local-collapse build completes the same 64/32 bunny in one
 observed 1.477-second run, preserving the baseline STL byte for byte.
+
+In Accurate mode, Min Thickness now runs the recovered sampling, inward
+measurement and sphere-field stages. Zero disables it. For example:
+
+```sh
+./build/meshmixer-core make-solid tests/fixtures/thin-plate.obj /tmp/thick.stl 64 64 0 accurate 0.4
+```
+
+The result changes actual exported geometry. This initial integration still
+needs broad scan validation and complete original-tool comparison.

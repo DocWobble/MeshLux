@@ -1,0 +1,37 @@
+{
+  "fixture": "tests/fixtures/thin-plate.obj",
+  "accuracy": 64,
+  "density": 64,
+  "offset": 0,
+  "minimum_thickness": 0.4,
+  "single_elapsed_seconds": 0.245,
+  "baseline_seconds": 0.113,
+  "watertight": true,
+  "consistent_winding": true,
+  "components": 1,
+  "volume": 2.174918165245724,
+  "z_bounds": [
+    -0.22946205735206604,
+    0.2295057773590088
+  ],
+  "vertical_thicknesses": [
+    0.44501739286911346,
+    0.4430644656081053,
+    0.445510888709733
+  ],
+  "limitations": [
+    "Full original-tool end-to-end comparison pending",
+    "Linear sample spacing queries",
+    "Exact centre ray returned only one reported hit and was excluded from thickness measurements"
+  ],
+  "gui_export": {
+    "vertices": 1086,
+    "faces": 2168,
+    "watertight": true,
+    "consistent_winding": true,
+    "components": 1,
+    "volume": 16.89174148823837,
+    "desktop_smoke_exit": 0,
+    "fresh_process_reopen_export_exit": 0
+  }
+}

@@ -218,3 +218,18 @@ Ten thousand raw ray comparisons match original records; 20,000 geometric
 inside classifications match the original with equal random consumption,
 including closed-cube interior queries. Full thickness stage integration remains
 unfinished; this checkpoint does not enable its GUI control.
+
+## Working Min Thickness integration
+
+Accurate Make Solid now includes Min Thickness in the native dialog and CLI.
+A real 0.1-unit plate exported with requested thickness 0.4 is independently
+watertight, consistently wound, one component, with inspected vertical
+thicknesses around 0.443–0.446 units. The GUI workflow verifies geometric growth
+and saves/reopens the result. Sampling budget exhaustion reports an error.
+The minimum-edge inward offset was corrected during call-chain verification.
+End-to-end original-tool parity and broad damaged-scan validation remain open.
+
+Normal desktop target rebuilt; its GUI thickness export independently contains
+1,086 vertices and 2,168 triangles in one watertight consistently wound component
+(volume 16.89174148823837). Fresh-process project reopening/export passed.
+Build and all 72 checks passed after integration.

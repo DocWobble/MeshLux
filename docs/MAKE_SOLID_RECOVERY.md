@@ -1463,7 +1463,7 @@ Original pseudocode remains ignored local analysis, outside distributed code.
 Recovered task callbacks behind vtables `0x141341a00` and `0x1413419b0`.
 The first worker `0x1406b7fd0` reads each 24-byte source surface sample, obtains
 its triangle normal via `0x1405cb0f0`, offsets the sample inward by one quarter
-of the source mean triangle-edge length, and keeps candidates passing the
+of the source minimum triangle-edge length, and keeps candidates passing the
 original inside query (four rays). The second worker `0x1406b8170` invokes
 `0x1406ba610` for each 16-byte centre/distance candidate with 30 iterations.
 
@@ -1553,3 +1553,43 @@ not claimed to match. First-hit mode 1 and sorted directed-hit tie semantics
 remain separate requirements, not covered by this raw traversal comparison.
 The minimum-thickness workflow itself still needs the recovered stages
 connected, resource limits and real geometry/output validation.
+
+## Integrated Min Thickness checkpoint (2026-11-20)
+
+Accurate Make Solid now exposes Min Thickness in the native dialog and as the
+optional CLI argument after Solid Type. It runs recovered sampling (spacing
+0.1*target radius, 50 consecutive rejections), inward candidate generation,
+four-ray parity inside queries, 30 nearest-point relaxation iterations, strict
+distance filtering and padded sphere field unions before surface extraction.
+The source stays immutable and the output is actual mesh geometry. Zero keeps
+the previous behavior; other modes reject nonzero thickness at the core boundary
+and disable the GUI control. Parameter changes invalidate the preview.
+
+Corrected the earlier source-statistic interpretation: `0x1405ed880` writes
+minimum, maximum and mean to its second, third and fourth arguments respectively.
+The thickness caller uses the **minimum** times 0.25 for its inward offset.
+The earlier mean-edge description was wrong and is corrected above.
+
+Native sampling starts with an isolated CRT-compatible stream. After candidate
+generation it resets to original seed 0x12a9eceb and discards one draw before
+measurement/final containment. This reproduces the recovered reseed point,
+while arbitrary prior application-global random state is not reproduced.
+A configurable sample ceiling defaults to 100,000. Reaching it throws rather
+than committing a silently truncated sample set. Sampling remains linear in
+previous accepted samples, so large-source performance still needs work.
+
+Real output experiment on `tests/fixtures/thin-plate.obj` (2 by 2 by 0.1):
+accuracy/density 64/64, zero offset, requested Min Thickness 0.4. One CLI run
+took 0.245 s (baseline 0.113 s). Independent trimesh inspection reports one
+watertight consistently wound component, volume 2.174918165245724 (baseline
+0.3964732666527351), Z bounds -0.22946205735206604 to 0.2295057773590088.
+Three off-seam vertical ray thicknesses were 0.44501739286911346,
+0.4430644656081053 and 0.445510888709733. The exact centre ray yielded one
+reported intersection, so it is not used as thickness evidence.
+
+The GUI workflow now accepts a thickness operation, verifies changed geometric
+volume, saves project/STL, and a separate process checks reopening/export byte
+identity. Core checks include real thin-plate growth, source preservation and
+explicit budget failure. Full original-tool end-to-end comparison, accelerated
+original sampling and broad scan coverage remain unproven. This is a working
+initial thickness integration, not full Make Solid parity.

@@ -21,6 +21,8 @@ std::unique_ptr<Mesh> make_solid(const Mesh &source,
   if (options.solid_accuracy < 8 || options.solid_accuracy > 256 ||
       options.mesh_density < 8 || options.mesh_density > 256 ||
       !std::isfinite(options.offset_distance) ||
+      !std::isfinite(options.minimum_thickness) ||
+      options.minimum_thickness < 0 || !options.maximum_thickness_samples ||
       !options.maximum_field_samples || !options.maximum_triangles)
     throw std::invalid_argument("Invalid Make Solid parameters");
   if (options.solid_type != SolidType::Accurate &&
@@ -31,6 +33,8 @@ std::unique_ptr<Mesh> make_solid(const Mesh &source,
   const bool distance = options.solid_type == SolidType::Accurate;
   if (!distance && options.offset_distance != 0)
     throw std::invalid_argument("Offset Distance requires Accurate Solid Type");
+  if (!distance && options.minimum_thickness != 0)
+    throw std::invalid_argument("Min Thickness requires Accurate Solid Type");
   auto report = inspect_mesh(source);
   if (!report.has_bounds || report.nonfinite_faces ||
       !source.triangle_pool().state().live_count)
@@ -166,6 +170,42 @@ std::unique_ptr<Mesh> make_solid(const Mesh &source,
       policy.layout, policy.band, policy.compute_band, axis,
       [&](unsigned id) { return normals.at(id); }, nearest, inside);
   cancel();
+  if (options.minimum_thickness > 0) {
+    float requested = float(options.minimum_thickness * scale);
+    if (!std::isfinite(requested))
+      throw std::invalid_argument("Unrepresentable Min Thickness");
+    float radius = std::max(requested, policy.layout.cell_size) * .5f;
+    float stampRadius = std::max(radius, policy.layout.cell_size * .75f);
+    float inward = solid_sharp_edge_lengths(*clean).minimum * .25f;
+    auto surfaceSamples = solid_sample_surface(
+        triangles, radius * .1f, 50, options.maximum_thickness_samples,
+        insideRandom, options.cancelled);
+    if (surfaceSamples.size() == options.maximum_thickness_samples)
+      throw std::runtime_error("Make Solid thickness sample budget exceeded");
+    std::vector<SolidThicknessMeasurement> candidates;
+    for (const auto &sample : surfaceSamples) {
+      cancel();
+      auto p = sample.point;
+      for (unsigned a = 0; a < 3; ++a)
+        p[a] = p[a] - normals.at(sample.triangle)[a] * inward;
+      if (inside(p, 4, 0))
+        candidates.push_back({p, inward});
+    }
+    insideRandomState = 0x12a9ecebu;
+    insideRandom();
+    for (auto &candidate : candidates) {
+      cancel();
+      candidate =
+          solid_measure_thickness(candidate.center, radius, 30, nearest);
+    }
+    for (const auto &candidate : candidates) {
+      cancel();
+      if (candidate.distance > .001f && candidate.distance < radius * .95f &&
+          inside(candidate.center, 4, 0))
+        solid_stamp_thickness_sphere(policy.layout, field, candidate.center,
+                                     stampRadius, policy.band.radius);
+    }
+  }
   SolidPolygonizerMesh extracted;
   if (options.solid_type == SolidType::Blocky) {
     SolidExtractionLimits limits{options.maximum_field_samples,

@@ -113,10 +113,10 @@ int remesh_main(int argc, char **argv) {
 }
 
 int solid_main(int argc, char **argv) {
-  if (argc < 5 || argc > 8)
-    throw std::invalid_argument(
-        "usage: meshmixer-core make-solid INPUT OUTPUT "
-        "ACCURACY [DENSITY] [OFFSET] [accurate|fast|blocky|sharp]");
+  if (argc < 5 || argc > 9)
+    throw std::invalid_argument("usage: meshmixer-core make-solid INPUT OUTPUT "
+                                "ACCURACY [DENSITY] [OFFSET] "
+                                "[accurate|fast|blocky|sharp] [MIN_THICKNESS]");
   auto resolution = [](const char *text) {
     size_t consumed;
     auto value = std::stoul(text, &consumed);
@@ -135,7 +135,7 @@ int solid_main(int argc, char **argv) {
     if (consumed != std::strlen(argv[6]))
       throw std::invalid_argument("Invalid solid offset");
   }
-  if (argc == 8) {
+  if (argc >= 8) {
     std::string mode = argv[7];
     if (mode == "accurate")
       options.solid_type = SolidType::Accurate;
@@ -147,6 +147,12 @@ int solid_main(int argc, char **argv) {
       options.solid_type = SolidType::Sharp;
     else
       throw std::invalid_argument("Unknown Solid Type");
+  }
+  if (argc == 9) {
+    size_t consumed;
+    options.minimum_thickness = std::stod(argv[8], &consumed);
+    if (consumed != std::strlen(argv[8]))
+      throw std::invalid_argument("Invalid minimum thickness");
   }
   auto imported = read_mesh_file(argv[2]);
   std::vector<const Mesh *> views;
@@ -190,7 +196,7 @@ int boolean_main(int argc, char **argv) {
   if (consumed != std::strlen(argv[6]))
     throw std::invalid_argument("Invalid Boolean edge length");
   options.tolerance = options.maximum_edge_length * .001;
-  if (argc == 8) {
+  if (argc >= 8) {
     options.tolerance = std::stod(argv[7], &consumed);
     if (consumed != std::strlen(argv[7]))
       throw std::invalid_argument("Invalid Boolean tolerance");

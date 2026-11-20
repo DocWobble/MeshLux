@@ -36,6 +36,12 @@ inline void Window::solidDialog() {
   offset->setRange(-1e6, 1e6);
   offset->setEnabled(false);
   layout->addRow("Offset Distance", offset);
+  auto thickness = new QDoubleSpinBox;
+  thickness->setObjectName("solidThickness");
+  thickness->setDecimals(6);
+  thickness->setRange(0, 1e6);
+  thickness->setEnabled(false);
+  layout->addRow("Min Thickness", thickness);
   auto update = new QPushButton("Update");
   update->setObjectName("solidUpdate");
   layout->addRow(update);
@@ -72,10 +78,13 @@ inline void Window::solidDialog() {
           [&](int) { invalidate(); });
   connect(offset, qOverload<double>(&QDoubleSpinBox::valueChanged), &dialog,
           [&](double) { invalidate(); });
+  connect(thickness, qOverload<double>(&QDoubleSpinBox::valueChanged), &dialog,
+          [&](double) { invalidate(); });
   connect(type, qOverload<int>(&QComboBox::currentIndexChanged), &dialog,
           [&](int mode) {
             invalidate();
             offset->setEnabled(mode == 1);
+            thickness->setEnabled(mode == 1);
             density->setEnabled(mode != 2);
           });
   auto controls = [&](bool enabled) {
@@ -83,6 +92,7 @@ inline void Window::solidDialog() {
     accuracy->setEnabled(enabled);
     density->setEnabled(enabled && type->currentIndex() != 2);
     offset->setEnabled(enabled && type->currentIndex() == 1);
+    thickness->setEnabled(enabled && type->currentIndex() == 1);
     update->setEnabled(enabled);
   };
   connect(update, &QPushButton::clicked, &dialog, [&] {
@@ -99,6 +109,8 @@ inline void Window::solidDialog() {
     options.solid_accuracy = accuracy->value();
     options.mesh_density = density->value();
     options.offset_distance = type->currentIndex() == 1 ? offset->value() : 0;
+    options.minimum_thickness =
+        type->currentIndex() == 1 ? thickness->value() : 0;
     options.cancelled = [cancelled] { return cancelled->load(); };
     try {
       task = std::async(std::launch::async, [original, options] {

@@ -8,6 +8,8 @@ struct SolidOptions {
   unsigned solid_accuracy = 64;
   unsigned mesh_density = 64;
   double offset_distance = 0;
+  double minimum_thickness = 0;
+  unsigned maximum_thickness_samples = 100000;
   std::size_t maximum_field_samples = 4000000;
   std::size_t maximum_triangles = 1000000;
   std::function<bool()> cancelled;

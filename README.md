@@ -6,7 +6,7 @@ original executable is the behavioral reference. The current C++/Qt implementati
 is an incomplete reconstruction and does not yet satisfy that goal.
 
 Current checkpoint: [progress report](docs/PROGRESS_REPORT.md). The build and
-all 71 tests pass. Sharp Edge Preserve is now connected to Make Solid in the
+all 72 tests pass. Sharp Edge Preserve is now connected to Make Solid in the
 native dialog and CLI, with original-code comparisons and independently inspected
 bunny exports. Full functionality and performance parity remain unfinished.
 [Measured performance research](docs/MESHMIXER_EFFICIENCY_RESEARCH.md) identifies
@@ -22,7 +22,8 @@ Blocky now uses the recovered voxel-face mesher. Eleven box driver comparisons
 match original geometry bits/order. Curved-mesh Blocky results also match the
 original core but can be nonmanifold and are rejected. Sharp uses the recovered
 warm-start, radius calculation, mean-value smoothing, remeshing and projection.
-Additional postprocessing remains unfinished. The cut-bunny core has a small unwanted component also
+Accurate now includes an initial recovered Min Thickness workflow in the dialog
+and CLI, with independently inspected plate exports. Additional postprocessing remains unfinished. The cut-bunny core has a small unwanted component also
 produced by the original core. See [recovery evidence](docs/MAKE_SOLID_RECOVERY.md).
 
 See [project scope and checkpoint](docs/PROJECT_SCOPE.md) and the

@@ -163,6 +163,31 @@ int main(int argc, char **argv) {
     }
     require(precisionRejected,
             "Insufficient coordinate precision was not reported");
+    auto plate = fixtures::cube(0, 0, 0, 2);
+    for (unsigned id = 0; id < plate->vertex_pool().extent(); ++id)
+      plate->vertex_pool().record(id).position[2] *= .05f;
+    SolidOptions thicknessOptions;
+    thicknessOptions.solid_accuracy = thicknessOptions.mesh_density = 48;
+    auto thin = make_solid(*plate, thicknessOptions);
+    thicknessOptions.minimum_thickness = .4;
+    auto thick = make_solid(*plate, thicknessOptions);
+    auto thickReport = inspect_mesh(*thick);
+    require(thickReport.volume_reliable && thickReport.components == 1 &&
+                thickReport.signed_volume >
+                    inspect_mesh(*thin).signed_volume * 3 &&
+                thickReport.maximum[2] - thickReport.minimum[2] > .39,
+            "Min Thickness did not thicken actual plate geometry");
+    require(inspect_mesh(*plate).maximum[2] < .101,
+            "Min Thickness mutated the source");
+    thicknessOptions.maximum_thickness_samples = 1;
+    bool thicknessBudget = false;
+    try {
+      make_solid(*plate, thicknessOptions);
+    } catch (const std::runtime_error &e) {
+      thicknessBudget = std::string(e.what()).find("thickness sample budget") !=
+                        std::string::npos;
+    }
+    require(thicknessBudget, "Thickness sampling silently truncated at budget");
     if (argc > 1) {
       std::filesystem::create_directories(argv[1]);
       for (auto item : {std::make_pair("fast", fast.get()),

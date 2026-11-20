@@ -89,9 +89,10 @@ int main(int argc, char** argv) {
     }
     bool repairCheck=arguments.contains("--check-repaired-project");
     bool surfaceCheck=arguments.contains("--check-surface-project");
-    bool solidCheck=arguments.contains("--check-solid-project");
+    bool thicknessCheck=arguments.contains("--check-thickness-project");
+    bool solidCheck=arguments.contains("--check-solid-project") || thicknessCheck;
     if (solidCheck || repairCheck || surfaceCheck || arguments.contains("--check-project")) {
-        int index = arguments.indexOf(solidCheck ? "--check-solid-project" : repairCheck ? "--check-repaired-project" : surfaceCheck ? "--check-surface-project" : "--check-project");
+        int index = arguments.indexOf(thicknessCheck ? "--check-thickness-project" : solidCheck ? "--check-solid-project" : repairCheck ? "--check-repaired-project" : surfaceCheck ? "--check-surface-project" : "--check-project");
         if (arguments.size() < index + 3) return 2;
         if (!window.openProject(arguments[index + 1], false) || window.objects.size() != (solidCheck ? 3u:2u) ||
             window.objects[1].visible ||
@@ -107,7 +108,7 @@ int main(int argc, char** argv) {
         } else if(surfaceCheck) {
             if(window.objects[0].selectedFaces!=meshmixer::recovered::FaceSelection{0} || !window.viewport->surfaceMode) return 1;
         } else if(window.objects[0].name!="Saved tetrahedron") return 1;
-        QFile expected(QFileInfo(arguments[index + 1]).dir().filePath(solidCheck ? "solid-gui.stl" : repairCheck ? "repaired.stl" : surfaceCheck ? "surface-edited.stl" : "transformed.stl"));
+        QFile expected(QFileInfo(arguments[index + 1]).dir().filePath(thicknessCheck ? "solid-thickness.stl" : solidCheck ? "solid-gui.stl" : repairCheck ? "repaired.stl" : surfaceCheck ? "surface-edited.stl" : "transformed.stl"));
         QFile actual(arguments[index + 2]);
         if (!expected.open(QIODevice::ReadOnly) || !actual.open(QIODevice::ReadOnly) ||
             expected.readAll() != actual.readAll()) return 1;

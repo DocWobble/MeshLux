@@ -282,6 +282,8 @@ if(BUILD_GUI)
     set_tests_properties(native-repair-reopen PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" FIXTURES_REQUIRED saved_project)
     add_test(NAME native-solid-reopen COMMAND meshmixer-linux --check-solid-project "${CMAKE_CURRENT_BINARY_DIR}/gui-smoke/solid-project.meshlux" "${CMAKE_CURRENT_BINARY_DIR}/gui-smoke/fresh-solid.stl")
     set_tests_properties(native-solid-reopen PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" FIXTURES_REQUIRED saved_project)
+    add_test(NAME native-thickness-reopen COMMAND meshmixer-linux --check-thickness-project "${CMAKE_CURRENT_BINARY_DIR}/gui-smoke/solid-thickness.meshlux" "${CMAKE_CURRENT_BINARY_DIR}/gui-smoke/fresh-thickness.stl")
+    set_tests_properties(native-thickness-reopen PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" FIXTURES_REQUIRED saved_project)
   endif()
 endif()
 

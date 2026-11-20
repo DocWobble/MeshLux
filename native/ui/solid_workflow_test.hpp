@@ -24,7 +24,8 @@ exerciseSolid(const QString &directory,
           "Solid intermediate save failed");
   auto run = [&](bool accept, bool immediateCancel = false,
                  bool invalidate = false, double worldOffset = 0,
-                 bool fast = false, bool blocky = false, bool sharp = false) {
+                 bool fast = false, bool blocky = false, bool sharp = false,
+                 double thickness = 0) {
     QTimer automation;
     unsigned ticks = 0;
     QTimer::singleShot(0, [&] {
@@ -44,6 +45,12 @@ exerciseSolid(const QString &directory,
       dialog->findChild<QSpinBox *>("solidAccuracy")->setValue(sharp ? 13 : 16);
       dialog->findChild<QSpinBox *>("solidDensity")->setValue(sharp ? 9 : 16);
       dialog->findChild<QDoubleSpinBox *>("solidOffset")->setValue(worldOffset);
+      require(
+          dialog->findChild<QDoubleSpinBox *>("solidThickness")->isEnabled() ==
+              (!fast && !blocky && !sharp),
+          "Solid Type did not control Accurate-only thickness");
+      dialog->findChild<QDoubleSpinBox *>("solidThickness")
+          ->setValue(thickness);
       dialog->findChild<QPushButton *>("solidUpdate")->click();
       if (immediateCancel)
         dialog->reject();
@@ -141,6 +148,16 @@ exerciseSolid(const QString &directory,
           "Revisiting the intermediate did not produce a different solid");
   require(window.saveProject(directory + "/solid-variant.meshlux"),
           "Alternative solid project save failed");
+  require(window.openProject(directory + "/solid-intermediate.meshlux", false),
+          "Thickness intermediate reopen failed");
+  run(true, false, false, 0, false, false, false, 3);
+  require(inspect_mesh(*window.objects.back().mesh).volume_reliable &&
+              inspect_mesh(*window.objects.back().mesh).signed_volume > 9,
+          "GUI Min Thickness did not change actual geometry");
+  require(window.saveProject(directory + "/solid-thickness.meshlux"),
+          "Thickness project save failed");
+  require(window.save(directory + "/solid-thickness.stl"),
+          "Thickness geometry export failed");
   window.show();
   window.viewport->home();
   window.viewport->repaint();
