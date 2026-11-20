@@ -52,7 +52,9 @@ int main(int argc, char **argv) {
   if (argc != 2 && argc != 3 && argc != 4)
     return 2;
   try {
-    const bool schedule = argc == 4 && std::string(argv[3]) == "--schedule";
+    const bool driver = argc == 4 && std::string(argv[3]) == "--driver";
+    const bool schedule =
+        driver || (argc == 4 && std::string(argv[3]) == "--schedule");
     const bool project =
         schedule || (argc == 4 && std::string(argv[3]) == "--project");
     const bool repeated =
@@ -84,7 +86,7 @@ int main(int argc, char **argv) {
     WindowsTls tls;
     // Reuse the original context and sparse pools for ten calls. Splitting is
     // disabled in --repeat/--project. --schedule adds three split-enabled
-    // passes and composes allocated slots from the original free lists.
+    // passes; native state tracks deletions, reuse and fresh slot allocation.
     unsigned cases = 0, applied = 0, rejected_flips = 0;
     for (unsigned shape : {0u, 1u})
       for (float maximum : {.4f, .9f})
@@ -206,7 +208,16 @@ int main(int argc, char **argv) {
             for (unsigned i = 0; i < face_identity.size(); ++i)
               face_identity[i] = i;
             std::optional<SolidRemeshSlotOrder> final_order;
-            for (unsigned iteration = 0; iteration < (schedule   ? 13u
+            if (schedule)
+              final_order =
+                  SolidRemeshSlotOrder{vertex_identity,
+                                       face_identity,
+                                       {},
+                                       {},
+                                       unsigned(vertex_identity.size()),
+                                       unsigned(face_identity.size())};
+            for (unsigned iteration = 0; iteration < (driver     ? 1u
+                                                      : schedule ? 13u
                                                       : repeated ? 10u
                                                                  : 1u);
                  ++iteration) {
@@ -222,20 +233,8 @@ int main(int argc, char **argv) {
                                            .reference_count);
                   id = (bits & 0x80000000u) ? ~bits : bits;
                 }
-                for (unsigned i = 0; i < 4096; ++i)
-                  order.push_back(extent + i);
                 return order;
               };
-              auto &before =
-                  *reinterpret_cast<VertexStorageHeader *>(original.data());
-              auto vertex_allocations = allocation_order(
-                  *reinterpret_cast<PoolState<VertexRecord> *>(
-                      static_cast<std::byte *>(original.data()) + 0xe0),
-                  vertex_storage_extent(before));
-              auto face_allocations = allocation_order(
-                  *reinterpret_cast<PoolState<TriangleRecord> *>(
-                      static_cast<std::byte *>(original.data()) + 0x148),
-                  triangle_storage_extent(before));
               float pass_minimum = schedule && iteration >= 10 ? 0.f : maximum;
               float pass_upper =
                   schedule && iteration >= 10 ? maximum * 2.f : upper;
@@ -245,24 +244,33 @@ int main(int argc, char **argv) {
               std::memcpy(context.data() + 0x178, &pass_upper, 4);
               std::memcpy(context.data() + 0x11c, &pass_smoothing, 4);
               using Pass = void(__attribute__((ms_abi)) *)(void *, void *);
-              image.function<Pass>(0x6d38d0)(context.data(), nullptr);
-              if (schedule && iteration == 10)
-                final_order =
-                    SolidRemeshSlotOrder{vertex_identity, face_identity,
-                                         vertex_allocations, face_allocations};
+              if (driver) {
+                float r = maximum * 1.5f, min = r * (2.f / 3.f),
+                      max = r * (4.f / 3.f);
+                std::memcpy(context.data() + 0x174, &min, 4);
+                std::memcpy(context.data() + 0x178, &max, 4);
+                original_surface->sharp_refine(original, r, .03f, false,
+                                               context.data());
+              } else
+                image.function<Pass>(0x6d38d0)(context.data(), nullptr);
               auto native = [&] {
                 try {
-                  return solid_remesh_pass(
-                      *mesh, pass_minimum, pass_upper, pass_smoothing,
-                      &constraints, 10000, {},
-                      schedule && iteration >= 10 ? &*final_order : nullptr);
+                  if (driver)
+                    return solid_sharp_refine(
+                        *mesh, maximum * 1.5f, .03f, false,
+                        [&](const SolidPoint &p) { return (*surface)(p); },
+                        &constraints, 10000);
+                  return solid_remesh_pass(*mesh, pass_minimum, pass_upper,
+                                           pass_smoothing, &constraints, 10000,
+                                           {},
+                                           schedule ? &*final_order : nullptr);
                 } catch (const std::exception &e) {
                   throw std::runtime_error("Combined case " +
                                            std::to_string(cases) + ": " +
                                            e.what());
                 }
               }();
-              if (project && iteration < 10) {
+              if (project && !driver && iteration < 10) {
                 auto a = original_surface->sharp_project(
                     original, schedule ? maximum * 1.5f : .7f, .03f, false);
                 auto b = solid_sharp_project(
@@ -276,20 +284,15 @@ int main(int argc, char **argv) {
                       "Interleaved projection statistics differ case " +
                       std::to_string(cases));
               }
-              if (schedule && iteration >= 10) {
+              if (schedule) {
                 native.vertex_keys = native.slot_order.vertices;
                 native.face_keys = native.slot_order.faces;
                 final_order = std::move(native.slot_order);
               } else if (repeated) {
                 for (auto &key : native.vertex_keys)
-                  key =
-                      key < vertex_identity.size()
-                          ? vertex_identity.at(key)
-                          : vertex_allocations.at(key - vertex_identity.size());
+                  key = vertex_identity.at(key);
                 for (auto &key : native.face_keys)
-                  key = key < face_identity.size()
-                            ? face_identity.at(key)
-                            : face_allocations.at(key - face_identity.size());
+                  key = face_identity.at(key);
               }
               std::map<unsigned, unsigned> vertex_ids, face_ids;
               for (unsigned id = 0; id < native.vertex_keys.size(); ++id)
@@ -298,6 +301,23 @@ int main(int argc, char **argv) {
                 face_ids[native.face_keys[id]] = id;
               const auto &view =
                   *reinterpret_cast<VertexStorageHeader *>(original.data());
+              if (schedule) {
+                auto vertices = allocation_order(
+                    *reinterpret_cast<const PoolState<VertexRecord> *>(
+                        static_cast<const std::byte *>(original.data()) + 0xe0),
+                    vertex_storage_extent(view));
+                auto faces = allocation_order(
+                    *reinterpret_cast<const PoolState<TriangleRecord> *>(
+                        static_cast<const std::byte *>(original.data()) +
+                        0x148),
+                    triangle_storage_extent(view));
+                if (vertices != final_order->vertex_allocations ||
+                    faces != final_order->face_allocations ||
+                    final_order->vertex_extent != vertex_storage_extent(view) ||
+                    final_order->face_extent != triangle_storage_extent(view))
+                  throw std::runtime_error("Native pool history differs case " +
+                                           std::to_string(cases));
+              }
               for (unsigned id = 0; id < vertex_storage_extent(view); ++id) {
                 if (vertex_slot_is_live(view, id) != bool(vertex_ids.count(id)))
                   throw std::runtime_error(
@@ -389,7 +409,11 @@ int main(int argc, char **argv) {
                                          std::to_string(cases) + ": " +
                                          e.what());
               }
-              if (cases == (schedule ? 12u : repeated ? 9u : 6u) && argc >= 3) {
+              if (cases == (driver     ? 0u
+                            : schedule ? 12u
+                            : repeated ? 9u
+                                       : 6u) &&
+                  argc >= 3) {
                 std::ofstream out(argv[2], std::ios::binary);
                 write_binary_stl(out, {native.mesh.get()});
                 if (!out)
@@ -415,7 +439,8 @@ int main(int argc, char **argv) {
     if (!applied)
       throw std::runtime_error("No combined mutations exercised");
     std::cout << cases
-              << (schedule   ? " scheduled"
+              << (driver     ? " complete-driver"
+                  : schedule ? " scheduled"
                   : project  ? " projected persistent"
                   : repeated ? " persistent"
                              : " combined")

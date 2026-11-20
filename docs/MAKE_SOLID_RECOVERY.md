@@ -1231,3 +1231,34 @@ mutations match; all 64 tests pass. The thirteenth-pass export independently has
 98 vertices, 192 faces, one watertight consistently wound component, volume
 5.188579553302744 and Euler 2. Sharp remains disabled pending independent native
 deletion tracking, warm-start integration, broader verification and performance.
+
+## Native deletion history and complete refinement loop (2026-11-20)
+
+The reference-supplied final-phase snapshot used in the preceding checkpoint
+is removed. Native state now starts with identity maps and empty free lists.
+Original raw collapse `0x1405c3260` sorts incident faces with `0x1405931c0`,
+then removes them via `0x1405cf7d0`. The native collapse pass records that removal
+sequence in input identities. Cleanup removes three faces in adjacency order and
+immediately reuses the last, leaving the first two on the free list. Removed
+vertex identities and remaining face identities are pushed onto native LIFO
+queues; splits consume queues before allocating fresh high-water slots.
+
+`--schedule` compares both full free lists and pool extents after every one of
+312 passes, alongside geometry/attributes/constraints/adjacency. No oracle pool
+metadata is passed to native calculations. All comparisons pass (1,393 mutations).
+Collapse with nonmonotonic logical IDs remains explicitly rejected; Sharp's
+initial no-split phase keeps monotonic identities, followed only by split/flip.
+
+`solid_sharp_refine` now implements original `0x140bc4f90`: ten remesh/project
+iterations at radius*(2/3), maximum FLT_MAX, smoothing .01, then three iterations
+with minimum/smoothing zero and maximum radius*(4/3). It owns native identity and
+allocation state, constraints and cancellation/triangle-budget forwarding.
+`--driver` invokes the actual original `0x140bc4f90` against the same configured
+source provider, mesh and feature graph. All 24 complete calls match (1,393
+mutations), including pool history. Independent output inspection: 98 vertices,
+192 faces, one watertight consistently wound component, volume 5.188579553302744,
+Euler 2. Full build and all 65 tests pass.
+
+The full Make Solid Sharp wrapper `0x1409cf990` still needs warm-start and
+automatic-radius integration and comparison before product enablement. The
+fixture comparison does not establish performance or broader geometry behavior.

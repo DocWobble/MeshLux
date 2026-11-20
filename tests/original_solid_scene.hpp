@@ -249,6 +249,22 @@ public:
     std::memcpy(&result.mean_distance, object.data() + 0x24, 4);
     return result;
   }
+  void sharp_refine(original_test::Mesh &mesh, float radius, float offset,
+                    bool lock, void *context) {
+    alignas(8) std::array<std::byte, 0xc0> object{};
+    using Construct = void(__attribute__((ms_abi)) *)(void *);
+    image_.function<Construct>(0xbc2e10)(object.data());
+    void *input = mesh.data();
+    std::memcpy(object.data() + 8, &input, 8);
+    void *wrapper[2] = {image_.function<void *>(0x1330818), scene_.data()};
+    void *target = wrapper;
+    std::memcpy(object.data() + 0x10, &target, 8);
+    object[0x20] = std::byte(lock);
+    std::memcpy(object.data() + 0x2c, &offset, 4);
+    using Run =
+        void(__attribute__((ms_abi)) *)(void *, float, void *, unsigned);
+    image_.function<Run>(0xbc4f90)(object.data(), radius, context, 10);
+  }
   void smooth_project(original_test::Mesh &mesh) {
     using Run = void(__attribute__((ms_abi)) *)(void *, void *, unsigned, float,
                                                 void *);

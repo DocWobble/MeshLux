@@ -4,10 +4,12 @@
 #include <optional>
 namespace meshmixer::recovered {
 // Persistent storage identities for a split/flip phase over compact geometry.
-// Allocation vectors list reused or fresh logical slots in allocation order.
+// Allocation vectors hold free slots in next-allocation order; empty queues
+// allocate fresh slots from the corresponding high-water extent.
 struct SolidRemeshSlotOrder {
   std::vector<unsigned> vertices, faces;
   std::vector<unsigned> vertex_allocations, face_allocations;
+  unsigned vertex_extent = 0, face_extent = 0;
 };
 struct SolidRemeshConstraints {
   std::set<std::array<unsigned, 2>> edges;
@@ -45,6 +47,7 @@ solid_remesh_apply_collapse(const Mesh &, unsigned edge,
 struct SolidRemeshCollapsePass {
   std::unique_ptr<Mesh> mesh;
   std::map<unsigned, unsigned> vertex_ids, face_ids;
+  std::vector<unsigned> deleted_vertices, deleted_faces;
   unsigned proposals = 0, batches = 0, applied = 0;
   unsigned fixed_placements = 0, rejected_constraints = 0;
   SolidRemeshConstraints constraints;
@@ -59,6 +62,7 @@ struct SolidRemeshThreeFacePass {
   std::unique_ptr<Mesh> mesh;
   std::map<unsigned, unsigned> vertex_ids, face_ids;
   SolidRemeshConstraints constraints;
+  std::vector<unsigned> deleted_vertices, deleted_faces;
   unsigned candidates = 0, applied = 0, rejected_neighbors = 0;
 };
 // Original 0x1406d6ca0 closed, compact, unflagged three-face fan cleanup.
@@ -152,9 +156,9 @@ struct SolidRemeshPass {
 };
 // Recovered default subset of original 0x1406d38d0. Combined single-pass
 // comparisons cover geometry and adjacency; full Sharp iteration is separate.
-// Optional persistent slot order supports the split/flip-only phase
-// (minimum=0). Collapse/free-list history must be supplied by the owning
-// context.
+// Persistent slot order tracks deletion and reuse. Collapse currently requires
+// monotonically ordered logical slots (as in Sharp before its final split
+// phase).
 SolidRemeshPass
 solid_remesh_pass(const Mesh &, float minimum_length, float maximum_length,
                   float smoothing,

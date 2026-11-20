@@ -2,6 +2,7 @@
 #include "mesh.hpp"
 #include "solid_octree.hpp"
 #include "solid_raster.hpp"
+#include "solid_remesh.hpp"
 namespace meshmixer::recovered {
 struct SolidSharpTarget {
   SolidPoint point, normal;
@@ -26,4 +27,12 @@ struct SolidSharpPass {
 SolidSharpPass solid_sharp_project(Mesh &, float radius, float offset,
                                    bool lock_boundary, const SolidSharpQuery &,
                                    const std::function<bool()> &cancelled = {});
+// Original 0x140bc4f90 phase schedule after warm-start/configuration. Starts
+// with compact geometry and independently tracks logical slot deletion/reuse.
+SolidRemeshPass
+solid_sharp_refine(const Mesh &, float radius, float offset, bool lock_boundary,
+                   const SolidSharpQuery &,
+                   const SolidRemeshConstraints *constraints = nullptr,
+                   size_t maximum_triangles = 1000000,
+                   const std::function<bool()> &cancelled = {});
 } // namespace meshmixer::recovered

@@ -1,4 +1,5 @@
 #include "solid_sharp.hpp"
+#include "editing.hpp"
 #include <cmath>
 #include <cstring>
 #include <limits>
@@ -134,5 +135,49 @@ SolidSharpPass solid_sharp_project(Mesh &mesh, float radius, float offset,
   }
   report.mean_distance = report.total_distance / float(report.accepted_corners);
   return report;
+}
+SolidRemeshPass solid_sharp_refine(const Mesh &source, float radius,
+                                   float offset, bool lock_boundary,
+                                   const SolidSharpQuery &query,
+                                   const SolidRemeshConstraints *constraints,
+                                   size_t maximum_triangles,
+                                   const std::function<bool()> &cancelled) {
+  if (!(radius > 0) || !std::isfinite(radius) || !std::isfinite(offset) ||
+      !query)
+    throw std::invalid_argument("Invalid Sharp refinement settings");
+  SolidRemeshPass result;
+  result.mesh = copy_mesh(source);
+  result.constraints =
+      constraints ? *constraints : solid_remesh_constraints(source);
+  for (unsigned i = 0; i < source.vertex_pool().extent(); ++i)
+    result.slot_order.vertices.push_back(i);
+  for (unsigned i = 0; i < source.triangle_pool().extent(); ++i)
+    result.slot_order.faces.push_back(i);
+  result.slot_order.vertex_extent = source.vertex_pool().extent();
+  result.slot_order.face_extent = source.triangle_pool().extent();
+  for (unsigned iteration = 0; iteration < 13; ++iteration) {
+    if (cancelled && cancelled())
+      throw std::runtime_error("Make Solid cancelled");
+    auto stage = solid_remesh_pass(
+        *result.mesh, iteration < 10 ? radius * (2.f / 3.f) : 0.f,
+        iteration < 10 ? std::numeric_limits<float>::max()
+                       : radius * (4.f / 3.f),
+        iteration < 10 ? .01f : 0.f, &result.constraints, maximum_triangles,
+        cancelled, &result.slot_order);
+    if (iteration < 10)
+      solid_sharp_project(*stage.mesh, radius, offset, lock_boundary, query,
+                          cancelled);
+    result.splits += stage.splits;
+    result.collapses += stage.collapses;
+    result.cleanups += stage.cleanups;
+    result.flips += stage.flips;
+    result.flip_rejections += stage.flip_rejections;
+    result.mesh = std::move(stage.mesh);
+    result.constraints = std::move(stage.constraints);
+    result.slot_order = std::move(stage.slot_order);
+  }
+  result.vertex_keys = result.slot_order.vertices;
+  result.face_keys = result.slot_order.faces;
+  return result;
 }
 } // namespace meshmixer::recovered

@@ -1,7 +1,7 @@
 # MeshLux progress report
 
 Snapshot: **2026-11-20**. This is a development checkpoint, not a
-release candidate. Build and all **64 tests pass**. The combined-pass regression
+release candidate. Build and all **65 tests pass**. The combined-pass regression
 pushed in WIP `3c41d70` is now resolved with its strict comparison retained and
 expanded to cover adjacency order.
 
@@ -106,12 +106,12 @@ single-pass comparison. It does not establish the full repeated Sharp workflow.
 Commands run locally against the current source:
 
 ```sh
-cmake --build build-alpha --target solid-remesh-pass-differential -j 4
+cmake --build build-alpha -j 4
 ctest --test-dir build-alpha --output-on-failure -j 4
 ```
 
 - Build: **passed**.
-- Tests: **64 passed, 0 failed**, including the retained phase-schedule regression.
+- Tests: **65 passed, 0 failed**, including the retained phase-schedule regression.
 - The combined regression remains enabled, with strict comparisons and the
   original failing fixture retained.
 - Existing native GUI/workflow exercises and individual original-code
@@ -125,6 +125,9 @@ build-alpha/solid-remesh-pass-differential build-alpha/image-oracle build-alpha/
 
 Add `--repeat` to the comparison command (and choose another export path) to
 run the ten-call persistent-context comparison with splitting disabled.
+
+`--schedule` checks each of 13 passes and native pool history. `--driver` compares
+the native refinement function with the original complete refinement-loop call.
 
 Original-code tests require the locally preserved installation and extracted
 oracle fixture; those proprietary binaries and decompiler outputs are not added
@@ -155,17 +158,25 @@ face allocations are 9,3,4,1. The native split now sorts incident faces by logic
 slot, resolves equal-length proposals by logical endpoint IDs, and orders flip
 proposals by logical face slot. The exact comparisons remain unchanged.
 
-The phase test supplies one reference-derived allocation-state snapshot at the
-start of the final phase. Native code then consumes allocation queues and carries
-identities across all three final calls. No per-pass reference refresh controls
-those final native calls. This verifies operations over a supplied sparse state;
-it does not yet prove native tracking of deletion history from a fresh project.
-The thirteenth-pass first-fixture export independently has 98 vertices, 192
-faces, one watertight consistently wound component, volume 5.188579553 and Euler 2.
+The phase test now starts with fresh native identity state and **no
+reference-derived allocation inputs**. Collapse records removed faces in sorted
+logical order; cleanup records adjacency-order removals and immediate reuse of
+the last removed face. Both feed native LIFO free-slot queues. Splits consume
+free slots before growing pool extents. The harness compares both complete free
+lists and extents with the original after every pass, in addition to geometry,
+attributes, constraints and ordered adjacency. All 312 passes match.
 
-The next integration work is native deletion/free-list history, original
-warm-start/extraction and the full tool lifecycle. This schedule comparison
-starts from explicit fixture meshes and is not full Make Solid acceptance.
+A callable native `solid_sharp_refine` now performs the ten remesh/project passes
+and three final split/flip passes with the recovered radius ratios. A separate
+comparison invokes original `0x140bc4f90` directly: all 24 complete refinement-loop
+runs match, totaling 1,393 mutations. The output independently has 98 vertices,
+192 faces, one watertight consistently wound component, volume 5.188579553 and
+Euler 2. These are scoped fixture results, not full Make Solid acceptance.
+
+The next integration work is original warm-start, automatic radius selection and
+the full Make Solid tool lifecycle. Collapse with nonmonotonic logical slots is
+still explicitly unsupported; Sharp's initial no-split phase keeps monotonic
+live identities. Broader contexts require further work.
 
 The Sharp driver must interleave remeshing and recovered projection
 with the correct phase settings and repeated state changes, then be integrated
