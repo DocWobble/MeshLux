@@ -58,8 +58,10 @@ Do not remove your `.meshlux` documents or exported meshes.
    Solid Accuracy; Mesh Density is disabled. Diagonal voxel contacts may be
    rejected as nonmanifold until repair is implemented.
    Accept creates a new object and hides/preserves its source; Cancel restores
-   the source. Other original solid modes and
-   advanced options remain unfinished. Inspect the result before further work.
+   the source. Sharp Edge Preserve uses recovered remeshing and source projection;
+   start at 32/16 while its mutation layer is being optimized. The 64/32 bunny
+   currently takes about 47.5 seconds; cancellation remains available. Advanced
+   options and broad parity remain unfinished. Inspect the result before further work.
 5. Undo/redo edits, save a `.meshlux` intermediate, reopen it and continue editing.
    History currently resets on reopen. Export selected geometry to STL/OBJ and
    inspect the exported artifact in an independent application before fabrication.
@@ -68,5 +70,5 @@ Do not remove your `.meshlux` documents or exported meshes.
 
 The renderer and tool coverage remain limited. Sculpting, hollowing, supports,
 wall-thickness analysis and many other original functions are unfinished.
-[Make Solid details](MAKE_SOLID_ALPHA.md), [CSG details](CSG_ALPHA.md) and the
+[Make Solid details](MAKE_SOLID_RECOVERY.md), [CSG details](CSG_ALPHA.md) and the
 [acceptance status](ACCEPTANCE_STATUS.md) distinguish implementation from parity.

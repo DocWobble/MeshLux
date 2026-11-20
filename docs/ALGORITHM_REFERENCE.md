@@ -3,6 +3,10 @@
 Primary sources checked 2026-11-13. Published algorithms guide the rebuild;
 installed-version parameter parity and performance still require measurement.
 
+**Performance follow-up, 2026-11-20:** [measured efficiency research](MESHMIXER_EFFICIENCY_RESEARCH.md)
+connects original indexed mutation/pool behavior, primary publications and native
+profiles. The largest demonstrated gap is per-edit global mesh reconstruction.
+
 ## Core CSG reference
 
 **Ryan Schmidt and Tyson Brochu, Adaptive Mesh Booleans (2016).**
@@ -39,6 +43,16 @@ also contribute. These are historical observations, not MeshLux benchmarks.
 | **Barill, Dickson, Schmidt, Levin, Jacobson, Fast Winding Numbers for Soups and Clouds (2018)** — [project and code](https://www.dgp.toronto.edu/projects/fast-winding-numbers/) | Candidate acceleration for containment and solidification. | Hierarchical approximation to winding fields; useful for imperfect geometry. A later enhancement candidate, not proof of the original Boolean implementation. |
 | **Ryan Schmidt, geometry3Sharp** — [repository](https://github.com/gradientspace/geometry3Sharp) | Readable reference implementations of mutable meshes, remeshing, spatial queries and constraints. | Boost-licensed C#. Its README explicitly warns that `MeshBoolean` is not robust. That cut-and-match class is not the adaptive zipper Boolean described above. |
 | **Ryan Schmidt, Implicit Surface Modeling (2018)** — [author tutorial](https://www.gradientspace.com/tutorials/2018/2/20/implicit-surface-modeling) | Separate implicit modeling/solidification path. | Distance fields and isosurface extraction are useful tools; this is a distinct pipeline from the published adaptive Boolean. |
+
+## Mutable mesh implementation references
+
+Ryan Schmidt's [DMesh3 design article](https://www.gradientspace.com/tutorials/dmesh3)
+and [pinned edge operators](https://github.com/gradientspace/geometry3Sharp/blob/ece336493111ffe372a4bfc7fee5026d4127dade/mesh/DMesh3_edge_operators.cs)
+provide readable design/code references for stable IDs, local mutation and pool
+reuse. The same author's [geometry3cpp](https://github.com/gradientspace/geometry3cpp)
+contains a C++ dynamic-mesh port; it is a reference, not an adopted dependency or
+proof of installed-version numerical behavior. Preserve recovered scheduling,
+float order and adjacency semantics when replacing the native rebuild helpers.
 
 ## Planar boundary repair reference
 

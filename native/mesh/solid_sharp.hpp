@@ -49,4 +49,8 @@ solid_sharp_warm_start(const Mesh &, const SolidSharpQuery &,
 SolidRemeshPass solid_sharp_finish(const Mesh &, const SolidSharpQuery &,
                                    size_t maximum_triangles = 1000000,
                                    const std::function<bool()> &cancelled = {});
+// Native finalization: discard isolated two-face, opposite-winding collapsed
+// shells only. They enclose no volume; raw original-comparison stages retain
+// them.
+std::unique_ptr<Mesh> solid_strip_collapsed_shells(const Mesh &);
 } // namespace meshmixer::recovered

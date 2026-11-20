@@ -6,9 +6,11 @@ original executable is the behavioral reference. The current C++/Qt implementati
 is an incomplete reconstruction and does not yet satisfy that goal.
 
 Current checkpoint: [progress report](docs/PROGRESS_REPORT.md). The build and
-all 66 tests pass. The Sharp phase-schedule regression now matches 312 passes
-with native deletion/reuse tracking; 24 refinement-loop runs and 24 complete post-extraction Sharp wrapper runs also match. Sharp Edge Preserve is not enabled;
-full iterative driver and performance parity remain unfinished.
+all 70 tests pass. Sharp Edge Preserve is now connected to Make Solid in the
+native dialog and CLI, with original-code comparisons and independently inspected
+bunny exports. Full functionality and performance parity remain unfinished.
+[Measured performance research](docs/MESHMIXER_EFFICIENCY_RESEARCH.md) identifies
+per-edit mesh reconstruction as the next major implementation gap.
 
 Try the [native alpha workflow](docs/ALPHA_USAGE.md).
 
@@ -16,8 +18,9 @@ Make Solid now runs recovered original Fast/Accurate fields and seeded extractio
 Fast also applies the recovered three-pass smoothing and source-surface projection.
 Blocky now uses the recovered voxel-face mesher. Eleven box driver comparisons
 match original geometry bits/order. Curved-mesh Blocky results also match the
-original core but can be nonmanifold and are rejected. Sharp Edge Preserve and
-postprocessing remain unfinished. The cut-bunny core has a small unwanted component also
+original core but can be nonmanifold and are rejected. Sharp uses the recovered
+warm-start, radius calculation, mean-value smoothing, remeshing and projection.
+Additional postprocessing remains unfinished. The cut-bunny core has a small unwanted component also
 produced by the original core. See [recovery evidence](docs/MAKE_SOLID_RECOVERY.md).
 
 See [project scope and checkpoint](docs/PROJECT_SCOPE.md) and the
@@ -268,9 +271,11 @@ Update and Accept or Cancel. Accept adds a new solid
 object and hides/preserves the source. Both recovered cores support Undo/Redo,
 save/reopen and export, and can pass their results to subsequent Booleans. Blocky
 is available with voxel-face geometry; Mesh Density is unused in this mode.
-Sharp Edge Preserve and advanced options remain unfinished. Original-code
-comparisons cover eleven box core operations and three modes on curved meshes with
-shared input preparation; broad model and full tool parity remain unverified.
+Sharp Edge Preserve is enabled with the recovered original pipeline. Its preview,
+cancel, accept, undo/redo and saved-project export workflow is exercised in the
+native application. Start Sharp at moderate density: large meshes remain slow
+because mutation helpers rebuild the mesh per edit. Advanced options, broad model
+coverage and full tool/performance parity remain unverified.
 
 [CSG implementation and verification](docs/CSG_ALPHA.md) ·
 [Make Solid implementation and limits](docs/MAKE_SOLID_RECOVERY.md)
@@ -278,4 +283,5 @@ shared input preparation; broad model and full tool parity remain unverified.
 ```sh
 ./build/meshmixer-core boolean difference a.stl b.stl result.stl 1 .001
 ./build/meshmixer-core make-solid input.obj solid.stl 64 64 0
+./build/meshmixer-core make-solid input.obj sharp.stl 32 16 0 sharp
 ```

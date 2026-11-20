@@ -1,0 +1,130 @@
+{
+  "date": "2026-11-20",
+  "source_base_commit": "6c5e632b6d207d580b93061fe6797d465872cd25",
+  "source_state": "working tree with Sharp Make Solid integration",
+  "cpu": "AMD Ryzen 9 7950X3D",
+  "compiler": "GCC 13.3.0",
+  "profile_flags": [
+    "Release",
+    "-pg",
+    "-ffp-contract=off for recovered kernels"
+  ],
+  "tool": "GNU gprof; 0.01 second sampling interval; call counts instrumented",
+  "input_sha256": "2b6027287893ed1c00428c5a372608f022c057f97d45b30b3f13066a078b959d",
+  "original_executable_sha256": "73a5b989e2b5dfae4577f85a15c2d95668249f4759179bf4717d82fdef69e03b",
+  "release_core_sha256": "462371f662824771288f8bb52db3e6a513925f556e8399961f3f7aaba1c31c74",
+  "profile_core_sha256": "552006b4561c9a644e826bb5b3871a68a029fcc8474d8ce9538920c2564cfe8c",
+  "profile_outputs_byte_identical_to_release": true,
+  "runs": [
+    {
+      "accuracy": 32,
+      "density": 16,
+      "offset": 0,
+      "mode": "sharp",
+      "instrumented_wall_seconds": 2.493,
+      "observed_release_wall_seconds": 2.211,
+      "output_vertices": 734,
+      "output_faces": 1464,
+      "functions": {
+        "adjacency_restore": {
+          "sampled_self_percent": 21.8,
+          "sampled_self_seconds": 0.29,
+          "instrumented_calls": 854
+        },
+        "adjacency_snapshot": {
+          "sampled_self_percent": 10.53,
+          "sampled_self_seconds": 0.14,
+          "instrumented_calls": 854
+        },
+        "edge_reconnection": {
+          "sampled_self_percent": 14.29,
+          "sampled_self_seconds": 0.19,
+          "instrumented_calls": 2824782
+        },
+        "triangle_append": {
+          "sampled_self_percent": 0.75,
+          "sampled_self_seconds": 0.01,
+          "instrumented_calls": 941594
+        },
+        "split": {
+          "sampled_self_percent": 3.76,
+          "sampled_self_seconds": 0.05,
+          "instrumented_calls": 399
+        },
+        "collapse": {
+          "sampled_self_percent": 1.5,
+          "sampled_self_seconds": 0.02,
+          "instrumented_calls": 178
+        },
+        "flip": {
+          "sampled_self_percent": 4.51,
+          "sampled_self_seconds": 0.06,
+          "instrumented_calls": 214
+        }
+      }
+    },
+    {
+      "accuracy": 64,
+      "density": 32,
+      "offset": 0,
+      "mode": "sharp",
+      "instrumented_wall_seconds": 54.304,
+      "observed_release_wall_seconds": 47.492,
+      "output_vertices": 3768,
+      "output_faces": 7532,
+      "functions": {
+        "adjacency_restore": {
+          "sampled_self_percent": 25.96,
+          "sampled_self_seconds": 8.57,
+          "instrumented_calls": 3945
+        },
+        "adjacency_snapshot": {
+          "sampled_self_percent": 7.94,
+          "sampled_self_seconds": 2.62,
+          "instrumented_calls": 3945
+        },
+        "edge_reconnection": {
+          "sampled_self_percent": 14.06,
+          "sampled_self_seconds": 4.64,
+          "instrumented_calls": 69262458
+        },
+        "triangle_append": {
+          "sampled_self_percent": 2.7,
+          "sampled_self_seconds": 0.89,
+          "instrumented_calls": 23087486
+        },
+        "split": {
+          "sampled_self_percent": 4.6,
+          "sampled_self_seconds": 1.52,
+          "instrumented_calls": 1609
+        },
+        "collapse": {
+          "sampled_self_percent": 1.0,
+          "sampled_self_seconds": 0.33,
+          "instrumented_calls": 673
+        },
+        "flip": {
+          "sampled_self_percent": 5.18,
+          "sampled_self_seconds": 1.71,
+          "instrumented_calls": 1600
+        }
+      }
+    }
+  ],
+  "isolated_post_extraction_comparison": {
+    "accuracy": 32,
+    "density": 16,
+    "input_vertices": 518,
+    "input_faces": 1028,
+    "original_seconds": 0.0471632,
+    "native_seconds": 1.67051,
+    "private_copy_preparation_included": true,
+    "matching_raw_oriented_triangle_coordinates": true,
+    "scope": "Original wrapper runs in isolated PE harness with platform adapters; not full Wine/UI latency. Native timing excludes building the source query provider, which already exists for the original."
+  },
+  "limitations": [
+    "Single observations, not repeated statistical benchmarks.",
+    "gprof self-time samples exclude or misattribute some library, allocator and inlined work; percentages are not end-to-end wall fractions.",
+    "No original full-application performance parity established."
+  ]
+}

@@ -1304,3 +1304,39 @@ all 66 tests pass. `DeleteCriticalSection` is now bound to the isolated harness'
 single-thread platform adapter for original context cleanup; geometry is unpatched.
 Sharp still needs full field/extractor/product integration, real-asset coverage
 and performance work before enablement.
+
+## Working Sharp Make Solid integration and efficiency research (2026-11-20)
+
+`SolidType::Sharp` now connects recovered occupancy/extraction to
+`solid_sharp_finish`, final welding/validation, and the existing native tool
+transaction. The Qt combo exposes Sharp Edge Preserve and the CLI accepts an
+optional final `sharp` argument. GUI automation now exercises Sharp immediate
+cancel, preview cancel, density-change invalidation, accept, undo/redo, save,
+reopen and export. The saved Sharp result also reopens/exports in a fresh process.
+
+Full Sharp pipeline comparisons cover two box cases and the installed bunny
+at 32/16. The original/native bunny uses identically prepared planar boundaries;
+general original hole repair is not established. Raw Sharp geometry is compared
+before finalization, and complete production output is compared as exact
+oriented coordinate triangles (allowing storage renumbering). All 70 tests pass.
+
+Two coarse bunny attempts originally failed duplicate-face validation. The
+remesher left isolated opposite-face components enclosing no volume, a raw
+behavior also produced by the original. Native-only finalization now removes
+exactly isolated two-face opposite shells, leaving open sheets, attached
+duplicates and all valid components untouched. Tests protect those boundaries.
+It does not suppress other invalid topology or change the raw oracle stages.
+Full Make Solid failure messages now expose duplicate faces, isolated vertices
+and nonmanifold vertices as well as the previous counts.
+
+Independently inspected Sharp exports are one watertight consistently wound
+component, Euler 2: bunny 16/8 (132 vertices, 260 faces, volume
+25463.60905912703), 32/16 (734,1464,27011.187922744575), and 64/32
+(3768,7532,27577.878699537116). GUI and fresh-process saved-project exports
+both have 286 vertices, 568 faces and volume 7.9814158404703965.
+
+Performance is still a major gap. Release CLI observations are 2.211 s for
+32/16 and 47.492 s for 64/32. A separate gprof build and primary-source research
+show repeated whole-mesh reconstruction dominates: see
+[measured efficiency research](MESHMIXER_EFFICIENCY_RESEARCH.md). This research
+does not implement the next mutable-storage optimization or establish parity.

@@ -2,34 +2,79 @@
 #include "mesh_fixtures.hpp"
 #include "mesh_io.hpp"
 #include "original_solid_scene.hpp"
+#include "original_windows_tls.hpp"
 #include "solid.hpp"
 #include "solid_blocky.hpp"
 #include "solid_driver.hpp"
+#include <chrono>
 #include <iostream>
 using namespace meshmixer::recovered;
+double __attribute__((ms_abi)) remesh_atan(double x) { return std::atan(x); }
+float __attribute__((ms_abi)) remesh_cos(float x) { return std::cos(x); }
+double __attribute__((ms_abi)) remesh_acos(double x) { return std::acos(x); }
+double __attribute__((ms_abi)) remesh_sin(double x) { return std::sin(x); }
+double __attribute__((ms_abi)) remesh_cos_double(double x) {
+  return std::cos(x);
+}
+void __attribute__((ms_abi)) remesh_notify() {}
+void *__attribute__((ms_abi)) remesh_warning(void *s, const char *m) {
+  std::cerr << m << '\n';
+  return s;
+}
+void *__attribute__((ms_abi)) remesh_manipulator(void *s, void *) { return s; }
 int main(int argc, char **argv) {
-  if (argc != 2 && argc != 3)
+  if (argc != 2 && argc != 3 && argc != 4)
     return 2;
   try {
+    bool sharp = argc >= 3 && std::string(argv[2]) == "--sharp";
+    bool asset = sharp ? argc == 4 : argc == 3;
+    if (argc == 4 && !sharp)
+      return 2;
     original_test::Image image(argv[1]);
+    static float nan = std::numeric_limits<float>::quiet_NaN();
+    if (sharp) {
+      image.bind_import("_FNan", &nan);
+      image.bind_import("atan", &remesh_atan);
+      image.bind_import("cosf", &remesh_cos);
+      image.bind_import("acos", &remesh_acos);
+      image.bind_import("sin", &remesh_sin);
+      image.bind_import("cos", &remesh_cos_double);
+      image.bind_import("DeleteCriticalSection", &solid_test::critical);
+      image.replace_platform_helper(0xacbbc0, &remesh_notify);
+      image.replace_platform_helper(0x0cde70, &remesh_warning);
+      image.bind_import("??6?$basic_ostream@DU?$char_traits@D@std@@@std@@"
+                        "QEAAAEAV01@P6AAEAV01@AEAV01@@Z@Z",
+                        &remesh_manipulator);
+      using Init = void(__attribute__((ms_abi)) *)();
+      image.function<Init>(0x11180)();
+      image.function<Init>(0x10f60)();
+    }
+    original_test::WindowsTls tls;
     unsigned cases = 0, corrected = 0;
     for (SolidType type :
-         {SolidType::Accurate, SolidType::Fast, SolidType::Blocky})
-      for (unsigned resolution :
-           (argc == 3 ? std::vector<unsigned>{64}
-                      : std::vector<unsigned>{13, 21, 16}))
-        for (float offset : (argc == 3 ? std::vector<float>{0}
-                                       : std::vector<float>{0, .07f, -.07f})) {
+         (sharp ? std::vector<SolidType>{SolidType::Sharp}
+                : std::vector<SolidType>{SolidType::Accurate, SolidType::Fast,
+                                         SolidType::Blocky}))
+      for (unsigned resolution : (sharp && asset ? std::vector<unsigned>{32}
+                                  : sharp        ? std::vector<unsigned>{13, 21}
+                                  : asset        ? std::vector<unsigned>{64}
+                                          : std::vector<unsigned>{13, 21, 16}))
+        for (float offset :
+             ((sharp || asset) ? std::vector<float>{0}
+                               : std::vector<float>{0, .07f, -.07f})) {
           if ((resolution == 16 && offset != 0) ||
               (type != SolidType::Accurate && offset != 0))
             continue;
           bool distance = type == SolidType::Accurate;
-          unsigned density = argc == 3 ? 64 : resolution == 16 ? 16 : 17;
+          unsigned density = sharp              ? (asset ? 16 : 9)
+                             : asset            ? 64
+                             : resolution == 16 ? 16
+                                                : 17;
           auto source = resolution == 16
                             ? fixtures::cube(3, 0, 0, 2)
                             : fixtures::cube(.31f, -.27f, .17f, 1.7f);
-          if (argc == 3) {
-            auto imported = read_mesh_file(argv[2]);
+          if (asset) {
+            auto imported = read_mesh_file(sharp ? argv[3] : argv[2]);
             if (imported.size() != 1)
               throw std::runtime_error("Expected one input mesh");
             source = weld_exact(*imported[0].mesh);
@@ -82,11 +127,11 @@ int main(int argc, char **argv) {
                               ? original.blocky(field)
                               : original.extract(originalSource, field, offset,
                                                  density, distance);
-          Mesh referenceRaw;
+          auto referenceRaw = std::make_unique<Mesh>();
           for (const auto &p : geometry.vertices)
-            referenceRaw.append_vertex(p.data());
+            referenceRaw->append_vertex(p.data());
           for (const auto &f : geometry.triangles)
-            referenceRaw.append_triangle(f[0], f[1], f[2]);
+            referenceRaw->append_triangle(f[0], f[1], f[2]);
           if (type == SolidType::Fast && !geometry.triangles.empty()) {
             original_test::Mesh post(image);
             for (const auto &p : geometry.vertices)
@@ -99,10 +144,82 @@ int main(int argc, char **argv) {
             for (unsigned id = 0; id < geometry.vertices.size(); ++id) {
               SolidPoint p;
               read_vertex(view, id, p.data(), nullptr);
-              referenceRaw.vertex_pool().record(id).position = p;
+              referenceRaw->vertex_pool().record(id).position = p;
             }
           }
-          auto reference = weld_exact(referenceRaw);
+          std::unique_ptr<Mesh> sharpRaw;
+          if (sharp) {
+            SolidSharpSurface surface(triangles);
+            auto native_start=std::chrono::steady_clock::now();
+            sharpRaw =
+                solid_sharp_finish(*referenceRaw, [&](const SolidPoint &p) {
+                  return surface(p);
+                }).mesh;
+            auto native_seconds =
+                std::chrono::duration<double>(std::chrono::steady_clock::now() -
+                                              native_start)
+                    .count();
+            auto original_start = std::chrono::steady_clock::now();
+            original_test::Mesh post(image);
+            for (const auto &p : geometry.vertices)
+              post.vertex(p.data());
+            for (const auto &f : geometry.triangles)
+              post.triangle(f[0], f[1], f[2]);
+            original.sharp_finish(post);
+            auto original_seconds =
+                std::chrono::duration<double>(std::chrono::steady_clock::now() -
+                                              original_start)
+                    .count();
+            std::cout << "Sharp post-extraction timing (private-copy "
+                         "preparation included): input "
+                      << geometry.vertices.size() << " vertices "
+                      << geometry.triangles.size() << " faces; original "
+                      << original_seconds << " s; native " << native_seconds
+                      << " s\n";
+            auto &view =
+                *reinterpret_cast<const VertexStorageHeader *>(post.data());
+            referenceRaw = std::make_unique<Mesh>();
+            std::map<unsigned, unsigned> ids;
+            for (unsigned id = 0; id < vertex_storage_extent(view); ++id)
+              if (vertex_slot_is_live(view, id)) {
+                SolidPoint p;
+                read_vertex(view, id, p.data(), nullptr);
+                ids[id] = referenceRaw->append_vertex(p.data());
+              }
+            for (unsigned id = 0; id < triangle_storage_extent(view); ++id)
+              if (triangle_slot_is_live(view, id)) {
+                unsigned f[3];
+                read_triangle(view, id, f);
+                referenceRaw->append_triangle(ids.at(f[0]), ids.at(f[1]),
+                                              ids.at(f[2]));
+              }
+          }
+          auto canonical = [](const Mesh &mesh) {
+            std::vector<std::array<SolidPoint, 3>> faces;
+            auto view = mesh.view();
+            for (unsigned id = 0; id < mesh.triangle_pool().extent(); ++id) {
+              if (!triangle_slot_is_live(view, id))
+                continue;
+              auto f = mesh.triangle_pool().record(id).vertices;
+              std::array<SolidPoint, 3> t;
+              for (unsigned i = 0; i < 3; ++i)
+                t[i] = mesh.vertex_pool().record(f[i]).position;
+              auto best = t;
+              for (unsigned i = 0; i < 2; ++i) {
+                std::rotate(t.begin(), t.begin() + 1, t.end());
+                best = std::min(best, t);
+              }
+              faces.push_back(best);
+            }
+            std::sort(faces.begin(), faces.end());
+            return faces;
+          };
+          if (sharp && canonical(*sharpRaw) != canonical(*referenceRaw))
+            throw std::runtime_error(
+                "Sharp raw original/native oriented geometry differs");
+          auto reference = weld_exact(*referenceRaw);
+          if (sharp)
+            reference = solid_strip_collapsed_shells(*reference);
           auto referenceReport = inspect_mesh(*reference);
           std::cout << "Original stage result: "
                     << reference->triangle_pool().state().live_count
@@ -203,26 +320,36 @@ int main(int argc, char **argv) {
                     native->triangle_pool().extent())
               throw std::runtime_error(
                   "Original/native complete field+extraction counts differ");
-            for (unsigned id = 0; id < native->vertex_pool().extent(); ++id)
-              if (reference->vertex_pool().record(id).position !=
-                  native->vertex_pool().record(id).position)
-                throw std::runtime_error(
-                    "Original/native complete operation vertex bits differ");
-            for (unsigned id = 0; id < native->triangle_pool().extent(); ++id)
-              if (reference->triangle_pool().record(id).vertices !=
-                  native->triangle_pool().record(id).vertices)
-                throw std::runtime_error("Original/native complete operation "
-                                         "triangle order differs");
+            if (sharp) {
+              if (canonical(*reference) != canonical(*native))
+                throw std::runtime_error("Sharp oriented geometry bits differ");
+            } else {
+              for (unsigned id = 0; id < native->vertex_pool().extent(); ++id)
+                if (reference->vertex_pool().record(id).position !=
+                    native->vertex_pool().record(id).position)
+                  throw std::runtime_error(
+                      "Original/native complete operation vertex bits differ");
+              for (unsigned id = 0; id < native->triangle_pool().extent(); ++id)
+                if (reference->triangle_pool().record(id).vertices !=
+                    native->triangle_pool().record(id).vertices)
+                  throw std::runtime_error("Original/native complete operation "
+                                           "triangle order differs");
+            }
           }
+          if (sharp && !referenceReport.volume_reliable)
+            throw std::runtime_error("Sharp reference is not a valid solid");
           ++cases;
           for (void *p : original_test::allocations)
             std::free(p);
           original_test::allocations.clear();
         }
-    std::cout << cases - corrected
-              << " original/native operations match geometry bits and order; "
-              << corrected
-              << " original seed failures corrected and refinement checked\n";
+    std::cout
+        << cases - corrected
+        << (sharp
+                ? " original/native operations match oriented geometry bits; "
+                : " original/native operations match geometry bits and order; ")
+        << corrected
+        << " original seed failures corrected and refinement checked\n";
   } catch (const std::exception &e) {
     std::cerr << e.what() << '\n';
     return 1;

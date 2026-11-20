@@ -5,6 +5,7 @@
 #include "solid_octree.hpp"
 #include "solid_polygonizer.hpp"
 #include "solid_relax.hpp"
+#include "solid_sharp.hpp"
 #include <algorithm>
 #include <cmath>
 #include <limits>
@@ -24,7 +25,8 @@ std::unique_ptr<Mesh> make_solid(const Mesh &source,
     throw std::invalid_argument("Invalid Make Solid parameters");
   if (options.solid_type != SolidType::Accurate &&
       options.solid_type != SolidType::Fast &&
-      options.solid_type != SolidType::Blocky)
+      options.solid_type != SolidType::Blocky &&
+      options.solid_type != SolidType::Sharp)
     throw std::invalid_argument("Unsupported Solid Type");
   const bool distance = options.solid_type == SolidType::Accurate;
   if (!distance && options.offset_distance != 0)
@@ -242,12 +244,21 @@ std::unique_ptr<Mesh> make_solid(const Mesh &source,
       position = nearest(position);
     }
   }
+  if (options.solid_type == SolidType::Sharp) {
+    SolidSharpSurface surface(triangles);
+    auto refined = solid_sharp_finish(
+        *result, [&](const SolidPoint &p) { return surface(p); },
+        options.maximum_triangles, options.cancelled);
+    result = std::move(refined.mesh);
+  }
   if (scale != 1)
     for (unsigned id = 0; id < result->vertex_pool().extent(); ++id)
       for (float &v : result->vertex_pool().record(id).position)
         v /= scale;
   // Validate the actual float positions that STL consumers will weld.
   result = weld_exact(*result);
+  if (options.solid_type == SolidType::Sharp)
+    result = solid_strip_collapsed_shells(*result);
   auto after = inspect_mesh(*result);
   if (after.volume_reliable && after.signed_volume > 0 &&
       !after.isolated_vertices)
@@ -259,7 +270,10 @@ std::unique_ptr<Mesh> make_solid(const Mesh &source,
       " boundaries " + std::to_string(after.boundary_count) + " degenerate " +
       std::to_string(after.degenerate_faces) + " winding " +
       std::to_string(after.winding_edges) + " nonmanifold edges " +
-      std::to_string(after.nonmanifold_edges) +
+      std::to_string(after.nonmanifold_edges) + " nonmanifold vertices " +
+      std::to_string(after.nonmanifold_vertices) + " duplicate faces " +
+      std::to_string(after.duplicate_faces) + " isolated vertices " +
+      std::to_string(after.isolated_vertices) +
       "; increase Solid Accuracy or Mesh Density");
 }
 } // namespace meshmixer::recovered

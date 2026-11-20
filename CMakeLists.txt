@@ -151,6 +151,9 @@ if(BUILD_TESTING AND BUILD_ORIGINAL_CODE_TESTS AND CMAKE_SYSTEM_PROCESSOR MATCHE
   target_link_libraries(solid-operation-differential PRIVATE mm-recovered-mesh)
   add_dependencies(solid-operation-differential image-oracle-fixture)
   add_test(NAME solid-operation-original-differential COMMAND solid-operation-differential "${CMAKE_CURRENT_BINARY_DIR}/image-oracle")
+  add_test(NAME solid-sharp-pipeline-original-differential COMMAND solid-operation-differential "${CMAKE_CURRENT_BINARY_DIR}/image-oracle" --sharp)
+  add_test(NAME solid-sharp-bunny-pipeline-original-differential COMMAND solid-operation-differential "${CMAKE_CURRENT_BINARY_DIR}/image-oracle" --sharp "${CMAKE_CURRENT_SOURCE_DIR}/evidence/installed/meshmixer/models/bunnyr.obj")
+  add_test(NAME native-bunny-sharp-make-solid COMMAND meshmixer-core make-solid "${CMAKE_CURRENT_SOURCE_DIR}/evidence/installed/meshmixer/models/bunnyr.obj" "${CMAKE_CURRENT_BINARY_DIR}/bunny-sharp-regression.stl" 32 16 0 sharp)
   add_test(NAME solid-bunny-core-original-differential COMMAND solid-operation-differential
     "${CMAKE_CURRENT_BINARY_DIR}/image-oracle"
     "${CMAKE_CURRENT_SOURCE_DIR}/evidence/installed/meshmixer/models/bunnyr.obj")
@@ -336,3 +339,9 @@ set(CPACK_PACKAGE_NAME MeshLux)
 set(CPACK_PACKAGE_VERSION "0.1.0-alpha1")
 set(CPACK_PACKAGE_FILE_NAME "MeshLux-0.1.0-alpha1-linux-${CMAKE_SYSTEM_PROCESSOR}")
 include(CPack)
+
+if(BUILD_TESTING)
+  add_executable(solid-sharp-cleanup-test tests/solid_sharp_cleanup.cpp)
+  target_link_libraries(solid-sharp-cleanup-test PRIVATE mm-recovered-mesh)
+  add_test(NAME native-sharp-collapsed-shells COMMAND solid-sharp-cleanup-test)
+endif()

@@ -3,6 +3,7 @@
 #include "mesh_fixtures.hpp"
 #include "original_mesh.hpp"
 #include "original_solid_scene.hpp"
+#include "original_windows_tls.hpp"
 #include "solid_remesh.hpp"
 #include "stl.hpp"
 #include <asm/prctl.h>
@@ -16,24 +17,7 @@ using namespace meshmixer::recovered;
 double __attribute__((ms_abi)) root(double x) { return std::sqrt(x); }
 float __attribute__((ms_abi)) root_float(float x) { return std::sqrt(x); }
 void __attribute__((ms_abi)) critical(void *) {}
-class WindowsTls {
-  unsigned long previous = 0;
-  std::array<std::byte, 0x60> teb{};
-  std::array<std::byte, 0x20> local{};
-  void *slot = local.data();
-
-public:
-  WindowsTls() {
-    int epoch = std::numeric_limits<int>::min();
-    std::memcpy(local.data() + 0x10, &epoch, 4);
-    void *slots = &slot;
-    std::memcpy(teb.data() + 0x58, &slots, 8);
-    if (syscall(SYS_arch_prctl, ARCH_GET_GS, &previous) ||
-        syscall(SYS_arch_prctl, ARCH_SET_GS, teb.data()))
-      throw std::runtime_error("Cannot install isolated Windows TLS");
-  }
-  ~WindowsTls() { syscall(SYS_arch_prctl, ARCH_SET_GS, previous); }
-};
+using original_test::WindowsTls;
 double __attribute__((ms_abi)) arc_cosine(double x) { return std::acos(x); }
 double __attribute__((ms_abi)) sine(double x) { return std::sin(x); }
 double __attribute__((ms_abi)) cosine_double(double x) { return std::cos(x); }

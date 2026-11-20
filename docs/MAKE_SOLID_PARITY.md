@@ -8,7 +8,7 @@ goal. The reported cut-bunny failure remains a required real project case.
 Current checkpoint: see the dated [progress report](PROGRESS_REPORT.md).
 The recovered split, collapse, cleanup, flip, smoothing and feature-constraint
 stages now compose into 24 original-matching single passes, including exact
-geometry, face-slot correspondence and ordered adjacency. All 66 tests pass.
+geometry, face-slot correspondence and ordered adjacency. All 70 tests pass.
 Ten-call no-split remeshing matches 240 persistent-context passes; interleaving
 projection also matches 240 passes. The 13-pass phase schedule now matches 312
 passes, including final splits and reused slots. Native deletion/free-list state
@@ -16,8 +16,11 @@ is now compared after every pass without reference-derived allocation inputs.
 The callable native refinement loop also matches 24 runs of original
 `0x140bc4f90`. The full post-extraction Sharp path now also matches 24 original wrapper calls,
 including warm-start, radius statistics and Sharp's enabled mean-value smoothing.
-Full field-to-result/product integration, broader context policies and production
-performance remain unfinished; Sharp is unavailable.
+Sharp is now enabled in the native dialog and CLI. Full field-to-result
+comparisons cover two boxes and the prepared bunny; native preview, cancel,
+parameter invalidation, accept, undo/redo, export and saved-project reopening are
+exercised. Broad context/asset coverage, full postprocessing and performance
+remain unfinished. See the [measured performance findings](MESHMIXER_EFFICIENCY_RESEARCH.md).
 
 ## Required surface
 
@@ -49,7 +52,7 @@ repeated operations, state changes, save/reopen and independent export inspectio
 Retain failing cases and prove the user-reported chain works without weakening
 validity checks. Account for cancellation, memory/resource limits and performance.
 
-## Current evidence and gaps
+## Earlier evidence and gaps (historical checkpoints)
 
 - Grid layout: reconstructed and compared bit-for-bit with original machine code
   on 10,000 deterministic valid cases.
@@ -98,7 +101,7 @@ The active goal remains open until the mathematical and functional requirements
 above have evidence covering their actual scope. See MAKE_SOLID_RECOVERY.md for
 address-indexed findings and local pseudocode locations.
 
-## Latest integration evidence
+## Earlier integration evidence (historical checkpoints)
 
 The product now uses recovered octree/raycast fields and seeded extraction.
 Six complete original/native driver cases match geometry bits and ordering.

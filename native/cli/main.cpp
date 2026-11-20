@@ -113,9 +113,10 @@ int remesh_main(int argc, char **argv) {
 }
 
 int solid_main(int argc, char **argv) {
-  if (argc < 5 || argc > 7)
-    throw std::invalid_argument("usage: meshmixer-core make-solid INPUT OUTPUT "
-                                "ACCURACY [DENSITY] [OFFSET]");
+  if (argc < 5 || argc > 8)
+    throw std::invalid_argument(
+        "usage: meshmixer-core make-solid INPUT OUTPUT "
+        "ACCURACY [DENSITY] [OFFSET] [accurate|fast|blocky|sharp]");
   auto resolution = [](const char *text) {
     size_t consumed;
     auto value = std::stoul(text, &consumed);
@@ -128,11 +129,24 @@ int solid_main(int argc, char **argv) {
   options.solid_accuracy = resolution(argv[4]);
   options.mesh_density =
       argc >= 6 ? resolution(argv[5]) : options.solid_accuracy;
-  if (argc == 7) {
+  if (argc >= 7) {
     size_t consumed;
     options.offset_distance = std::stod(argv[6], &consumed);
     if (consumed != std::strlen(argv[6]))
       throw std::invalid_argument("Invalid solid offset");
+  }
+  if (argc == 8) {
+    std::string mode = argv[7];
+    if (mode == "accurate")
+      options.solid_type = SolidType::Accurate;
+    else if (mode == "fast")
+      options.solid_type = SolidType::Fast;
+    else if (mode == "blocky")
+      options.solid_type = SolidType::Blocky;
+    else if (mode == "sharp")
+      options.solid_type = SolidType::Sharp;
+    else
+      throw std::invalid_argument("Unknown Solid Type");
   }
   auto imported = read_mesh_file(argv[2]);
   std::vector<const Mesh *> views;

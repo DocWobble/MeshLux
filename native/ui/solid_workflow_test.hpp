@@ -24,7 +24,7 @@ exerciseSolid(const QString &directory,
           "Solid intermediate save failed");
   auto run = [&](bool accept, bool immediateCancel = false,
                  bool invalidate = false, double worldOffset = 0,
-                 bool fast = false, bool blocky = false) {
+                 bool fast = false, bool blocky = false, bool sharp = false) {
     QTimer automation;
     unsigned ticks = 0;
     QTimer::singleShot(0, [&] {
@@ -34,15 +34,15 @@ exerciseSolid(const QString &directory,
       auto type = dialog->findChild<QComboBox *>("solidType");
       require(type && type->currentText() == "Fast",
               "Make Solid default is not Fast");
-      type->setCurrentIndex(blocky ? 2 : fast ? 0 : 1);
+      type->setCurrentIndex(sharp ? 3 : blocky ? 2 : fast ? 0 : 1);
       require(dialog->findChild<QDoubleSpinBox *>("solidOffset")->isEnabled() ==
-                  (!fast && !blocky),
+                  (!fast && !blocky && !sharp),
               "Solid Type did not control Accurate-only offset");
       require(dialog->findChild<QSpinBox *>("solidDensity")->isEnabled() ==
                   !blocky,
               "Blocky enabled an unused Mesh Density parameter");
-      dialog->findChild<QSpinBox *>("solidAccuracy")->setValue(16);
-      dialog->findChild<QSpinBox *>("solidDensity")->setValue(16);
+      dialog->findChild<QSpinBox *>("solidAccuracy")->setValue(sharp ? 13 : 16);
+      dialog->findChild<QSpinBox *>("solidDensity")->setValue(sharp ? 9 : 16);
       dialog->findChild<QDoubleSpinBox *>("solidOffset")->setValue(worldOffset);
       dialog->findChild<QPushButton *>("solidUpdate")->click();
       if (immediateCancel)
@@ -58,7 +58,10 @@ exerciseSolid(const QString &directory,
         require(!window.solidAction->isEnabled(),
                 "Solid preview re-enabled editing");
         if (invalidate) {
-          dialog->findChild<QDoubleSpinBox *>("solidOffset")->setValue(.1);
+          if (sharp)
+            dialog->findChild<QSpinBox *>("solidDensity")->setValue(10);
+          else
+            dialog->findChild<QDoubleSpinBox *>("solidOffset")->setValue(.1);
           require(!buttons->button(QDialogButtonBox::Ok)->isEnabled() &&
                       window.objects[0].mesh == original.objects[0].mesh,
                   "Solid parameter change retained stale preview");
@@ -79,6 +82,9 @@ exerciseSolid(const QString &directory,
   };
   const auto history = window.history.size();
   run(false, true);
+  run(false, true, false, 0, false, false, true);
+  run(false, false, false, 0, false, false, true);
+  run(false, false, true, 0, false, false, true);
   run(false);
   run(false, false, false, 0, true);
   run(false, false, false, 0, false, true);
@@ -86,7 +92,7 @@ exerciseSolid(const QString &directory,
   require(window.objects[0].mesh == original.objects[0].mesh &&
               window.history.size() == history,
           "Solid cancel changed source/history");
-  run(true);
+  run(true, false, false, 0, false, false, true);
   require(window.objects.size() == 3,
           "Solid Accept did not create a new object");
   auto solid = window.objects.back().mesh;

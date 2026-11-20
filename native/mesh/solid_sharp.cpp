@@ -233,4 +233,39 @@ SolidRemeshPass solid_sharp_finish(const Mesh &source,
   return solid_sharp_refine(*mesh, lengths.mean, 0, true, query, nullptr,
                             maximum_triangles, cancelled, true);
 }
+std::unique_ptr<Mesh> solid_strip_collapsed_shells(const Mesh &source) {
+  FaceSelection removed;
+  auto view = source.view();
+  for (unsigned id = 0; id < source.triangle_pool().extent(); ++id) {
+    if (!triangle_slot_is_live(view, id))
+      continue;
+    auto f = source.triangle_pool().record(id).vertices;
+    auto *adj = source.vertex_pool().record(f[0]).adjacency;
+    if (adj->triangle_count != 2)
+      continue;
+    unsigned other =
+        adj->triangles[0] == id ? adj->triangles[1] : adj->triangles[0];
+    if (other <= id)
+      continue;
+    bool isolated = true;
+    for (unsigned v : f) {
+      auto *a = source.vertex_pool().record(v).adjacency;
+      isolated &= a->triangle_count == 2 &&
+                  ((a->triangles[0] == id && a->triangles[1] == other) ||
+                   (a->triangles[1] == id && a->triangles[0] == other));
+    }
+    if (!isolated)
+      continue;
+    auto g = source.triangle_pool().record(other).vertices;
+    for (unsigned i = 0; i < 3; ++i) {
+      if (g == std::array<unsigned, 3>{f[0], f[2], f[1]}) {
+        removed.insert(id);
+        removed.insert(other);
+        break;
+      }
+      g = {g[1], g[2], g[0]};
+    }
+  }
+  return copy_mesh(source, removed);
+}
 } // namespace meshmixer::recovered
