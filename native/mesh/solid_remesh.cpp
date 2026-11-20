@@ -69,6 +69,22 @@ void SolidRemeshConstraints::collapse(unsigned removed, unsigned retained) {
     ++degrees[edge[1]];
   }
 }
+void SolidRemeshConstraints::remap(const std::map<unsigned, unsigned> &ids) {
+  std::set<std::array<unsigned, 2>> next;
+  for (auto edge : edges) {
+    auto a = ids.find(edge[0]), b = ids.find(edge[1]);
+    if (a == ids.end() || b == ids.end() || a->second == b->second)
+      throw std::invalid_argument("Invalid feature vertex remap");
+    next.insert(
+        {std::min(a->second, b->second), std::max(a->second, b->second)});
+  }
+  edges = std::move(next);
+  degrees.clear();
+  for (auto edge : edges) {
+    ++degrees[edge[0]];
+    ++degrees[edge[1]];
+  }
+}
 SolidRemeshConstraints solid_remesh_constraints(const Mesh &mesh,
                                                 float threshold) {
   if (!std::isfinite(threshold))
@@ -660,7 +676,8 @@ solid_remesh_flip_pass(const Mesh &source, float limit,
 
 SolidRemeshCollapsePass
 solid_remesh_collapse_pass(const Mesh &source, float minimum,
-                           const std::function<bool()> &cancelled) {
+                           const std::function<bool()> &cancelled,
+                           const SolidRemeshConstraints *constraints) {
   if (!std::isfinite(minimum) || minimum < 0)
     throw std::invalid_argument("Invalid collapse-pass minimum length");
   auto cancel = [&] {
@@ -675,6 +692,8 @@ solid_remesh_collapse_pass(const Mesh &source, float minimum,
     throw std::invalid_argument(
         "Collapse pass requires closed manifold geometry");
   SolidRemeshCollapsePass result;
+  if (constraints)
+    result.constraints = *constraints;
   result.mesh = copy_mesh(source);
   auto view = source.view();
   for (unsigned id = 0; id < source.vertex_pool().extent(); ++id) {
@@ -733,16 +752,52 @@ solid_remesh_collapse_pass(const Mesh &source, float minimum,
       if (!solid_remesh_can_collapse(*result.mesh, edge))
         continue;
       auto endpoints = result.mesh->edge_pool().record(edge).vertices;
+      auto &features = result.constraints;
+      bool blocked = false;
+      for (unsigned incident :
+           result.mesh->edge_pool().record(edge).triangles) {
+        const auto &f = result.mesh->triangle_pool().record(incident).vertices;
+        if (features.contains(f[0], f[1]) && features.contains(f[1], f[2]) &&
+            features.contains(f[2], f[0]))
+          blocked = true;
+      }
+      bool on0 = features.has_vertex(endpoints[0]),
+           on1 = features.has_vertex(endpoints[1]);
+      bool fixed0 = features.junction(endpoints[0]),
+           fixed1 = features.junction(endpoints[1]);
+      if (on0 && !on1)
+        fixed0 = true;
+      if (on1 && !on0)
+        fixed1 = true;
+      if (on0 && on1 && !features.contains(endpoints[0], endpoints[1]))
+        fixed0 = fixed1 = true;
+      if (blocked || (fixed0 && fixed1)) {
+        ++result.rejected_constraints;
+        continue;
+      }
+      unsigned retained = fixed1 ? endpoints[1] : endpoints[0];
       const auto &a = result.mesh->vertex_pool().record(endpoints[0]),
                  &b = result.mesh->vertex_pool().record(endpoints[1]);
       auto placement = solid_remesh_linear_sample(a.position, b.position,
                                                   a.normal, b.normal);
+      if (fixed0)
+        placement.position = a.position;
+      if (fixed1)
+        placement.position = b.position;
       auto collapsed =
-          solid_remesh_apply_collapse(*result.mesh, edge, endpoints[0]);
+          solid_remesh_apply_collapse(*result.mesh, edge, retained);
       auto &v = collapsed.mesh->vertex_pool().record(
-          collapsed.vertex_ids.at(endpoints[0]));
+          collapsed.vertex_ids.at(retained));
+      if (fixed0 || fixed1) {
+        const auto &original = result.mesh->vertex_pool().record(retained);
+        v.unknown32 = original.unknown32;
+        v.auxiliary = original.auxiliary;
+        ++result.fixed_placements;
+      }
       v.position = placement.position;
       v.normal = placement.normal;
+      features.collapse(collapsed.removed_vertex, collapsed.retained_vertex);
+      features.remap(collapsed.vertex_ids);
       auto update = [](auto &mapping, const auto &next) {
         for (auto i = mapping.begin(); i != mapping.end();) {
           auto found = next.find(i->second);

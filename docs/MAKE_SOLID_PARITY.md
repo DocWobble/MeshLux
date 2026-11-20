@@ -25,8 +25,9 @@ Feature-constraint construction now matches 23,200 original directed edge
 queries and 3,600 vertex queries; constrained smoothing matches 400 original
 runs. Constraint graph updates now match 6,000 sequential operations, and 30
 constrained split passes match the original. Constrained flip integration now matches 90 successive original passes,
-including both feature rejection rules. Constrained collapse integration,
-compaction remapping, other context policies and full Sharp pipeline integration
+including both feature rejection rules. Constrained collapse and feature-map compaction now match 150 original passes,
+including fixed positions and retained attributes. Additional context policies,
+cleanup, combined state/order behavior and full Sharp pipeline integration
 remain unfinished.
 
 ## Required surface

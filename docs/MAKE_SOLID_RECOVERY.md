@@ -9,6 +9,43 @@ Likewise the closed-mesh Manifold Boolean backend is a temporary fallback, not
 recovery of Meshmixer's adaptive Boolean mathematics.
 
 
+## Constrained collapse placement and compaction — 2026-11-19
+
+Integrated the feature-policy subset of `0x1406d4190` into the uniform linear
+collapse pass. An incident triangle with all three edges constrained blocks
+collapse. Junctions (feature degree > 2) are fixed. If exactly one endpoint
+belongs to the feature network, that endpoint is fixed. If both belong but the
+edge between them is not constrained, both are fixed. Two fixed endpoints
+block collapse. Otherwise a fixed endpoint survives, or the lower edge endpoint
+survives when neither is fixed.
+
+Placement uses recovered linear interpolation before mutation. For a fixed
+endpoint, its position and extra/auxiliary attributes are retained; the context
+still supplies the interpolated normal. The feature map then moves links from
+the removed endpoint to the survivor, removes self-links/coalesces duplicates,
+and is remapped through the immutable native vertex compaction. The pass
+returns the updated feature map alongside source-to-result correspondence.
+Input mesh and constraint map remain private-copy inputs. Boundary/frozen/region
+flags, other provider policies, position overlays and optional inversion checks
+remain outside the current closed, compact, unflagged input contract.
+
+150 complete original/native constrained collapse passes match, exercising
+399 collapses, 62 fixed placements and 872 feature-policy rejections across two
+shapes, five geometric limits, three coordinate variations and five feature
+thresholds. Comparisons include live source IDs, position/normal bits, nonzero
+extra/auxiliary vertex attributes, ordered triangles and all directed feature
+queries in original ID space, including removed IDs and junction membership.
+This verifies the native compaction map against the preserved original mesh's
+uncompacted records. All 59 tests pass after rebuilding.
+
+Independent trimesh inspection of the exported constrained-collapse bipyramid
+found 6 vertices, 8 faces, one watertight consistently wound component, volume
+1.507469508 and Euler number 2. This is a real edited export; it does not establish
+full Sharp behavior. The four main default remeshing stages now each have
+feature-aware comparisons, while extra cleanup, combined state/order behavior,
+full Sharp projection/driver integration and production performance remain
+unfinished.
+
 ## Constrained flip candidate and complete pass — 2026-11-19
 
 Recovered the feature checks within `0x1406d8550`, using flip-info

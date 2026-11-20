@@ -11,6 +11,7 @@ struct SolidRemeshConstraints {
   bool junction(unsigned id) const;
   void split(unsigned a, unsigned b, unsigned inserted);
   void collapse(unsigned removed, unsigned retained);
+  void remap(const std::map<unsigned, unsigned> &vertex_ids);
 };
 // Original 0x1406d5030 feature-edge policy; Sharp passes cosine_threshold=0.
 // Boundaries are excluded. Normal arithmetic is original 0x1405cb1f0.
@@ -39,12 +40,15 @@ struct SolidRemeshCollapsePass {
   std::unique_ptr<Mesh> mesh;
   std::map<unsigned, unsigned> vertex_ids, face_ids;
   unsigned proposals = 0, batches = 0, applied = 0;
+  unsigned fixed_placements = 0, rejected_constraints = 0;
+  SolidRemeshConstraints constraints;
 };
 // Uniform linear-placement pass, closed manifold input, zero vertex flags and
-// no external constraints, frozen vertices, observers or cached positions.
+// optional feature constraints; no frozen sets, observers or cached positions.
 SolidRemeshCollapsePass
 solid_remesh_collapse_pass(const Mesh &, float minimum_length,
-                           const std::function<bool()> &cancelled = {});
+                           const std::function<bool()> &cancelled = {},
+                           const SolidRemeshConstraints *constraints = nullptr);
 // Original context smoothing: simultaneous float centroid blending, default
 // uniform mode, optional feature constraints, no area weights, masks or
 // overlays.
