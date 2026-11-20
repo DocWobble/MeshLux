@@ -210,3 +210,11 @@ original-code runs match accepted point bits, triangle IDs and random-call
 counts. The helper currently uses linear spacing queries. Complete thickness
 processing still requires integration and directed inside-query traversal;
 minimum thickness remains unavailable in the GUI.
+
+## Directed geometry queries
+
+Connected recovered directed octree rays to Make Solid's inside-query provider.
+Ten thousand raw ray comparisons match original records; 20,000 geometric
+inside classifications match the original with equal random consumption,
+including closed-cube interior queries. Full thickness stage integration remains
+unfinished; this checkpoint does not enable its GUI control.

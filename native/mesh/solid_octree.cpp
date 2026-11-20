@@ -169,4 +169,62 @@ std::vector<SolidRayHit> SolidQueryTree::axis_hits(const SolidPoint &point,
                      });
   return hits;
 }
+std::vector<SolidRayHit>
+SolidQueryTree::directed_hits(const SolidPoint &point,
+                              const SolidPoint &direction) const {
+  SolidPoint inverse;
+  for (unsigned a = 0; a < 3; ++a) {
+    if (!std::isfinite(point[a]) || !std::isfinite(direction[a]))
+      throw std::invalid_argument("Nonfinite directed solid ray");
+    inverse[a] = 1.f / direction[a];
+  }
+  auto intersects = [&](const SolidOctreeNode &n) {
+    bool inside = true;
+    for (unsigned a = 0; a < 3; ++a)
+      inside = inside && point[a] >= n.bounds[a] && point[a] <= n.bounds[a + 3];
+    if (inside)
+      return true;
+    auto interval = [&](unsigned a) {
+      unsigned sign = inverse[a] < 0.f;
+      return std::array<float, 2>{
+          (n.bounds[a + 3 * sign] - point[a]) * inverse[a],
+          (n.bounds[a + 3 * (1 - sign)] - point[a]) * inverse[a]};
+    };
+    auto x = interval(0), y = interval(1);
+    if (!(x[0] <= y[1] && y[0] <= x[1]))
+      return false;
+    if (x[0] < y[0])
+      x[0] = y[0];
+    if (y[1] < x[1])
+      x[1] = y[1];
+    auto z = interval(2);
+    return x[0] <= z[1] && z[0] <= x[1];
+  };
+  std::vector<SolidRayHit> hits;
+  auto visit = [&](auto &&self, const SolidOctreeNode &n) -> void {
+    if (!intersects(n))
+      return;
+    for (unsigned id : n.triangles) {
+      SolidDoubleTriangle t;
+      for (unsigned v = 0; v < 3; ++v)
+        for (unsigned a = 0; a < 3; ++a)
+          t[v][a] = triangles_[id][v][a];
+      auto hit =
+          solid_ray_triangle({point[0], point[1], point[2]},
+                             {direction[0], direction[1], direction[2]}, t);
+      if (hit) {
+        float parameter = float(hit->parameter);
+        SolidRayHit result{{}, id};
+        for (unsigned a = 0; a < 3; ++a)
+          result.point[a] = direction[a] * parameter + point[a];
+        hits.push_back(result);
+      }
+    }
+    for (const auto &child : n.children)
+      if (child)
+        self(self, *child);
+  };
+  visit(visit, *root_);
+  return hits;
+}
 } // namespace meshmixer::recovered

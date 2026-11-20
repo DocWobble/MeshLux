@@ -1524,3 +1524,32 @@ inward offset, inside queries, measurement and sphere update, with production
 resource bounds. The general directed inside-query traversal needed by those
 queries remains an integration requirement; substituting axis-only queries
 would change the reference behavior. No GUI control was added at this stage.
+
+## Directed octree and geometric inside queries (2026-11-20)
+
+Added native `SolidQueryTree::directed_hits` from `0x1406712e0` and its wrapper
+`0x140671600`. The ray object `0x14066d5a0` stores float inverse direction and
+sign choices. Node traversal first accepts an origin within the bounds;
+otherwise the float slab predicate `0x14062d440` tests X/Y overlap, narrows
+that interval, and tests Z overlap. It does not add an unrelated positive-ray
+box cutoff. Each node visits its triangle IDs then child slots in index order.
+The existing recovered double triangle predicate supplies a parameter rounded
+to float before float direction multiplication and origin addition.
+
+Expanded the octree original-code comparison with 10,000 raw directed rays.
+Hit counts, order, triangle IDs and point bits match. The geometry includes
+random triangles at several scales and closed cubes; queries include deliberate
+interior cube points and rays aimed through triangle centres. Another 20,000
+comparisons run the complete original tree-backed inside classifier with four
+rays, both parity mode 0 and oriented-normal mode 2, against native traversal
+and voting. Classification and random-call consumption agree. The existing
+nearest and axis comparisons remain in that test.
+
+Production Make Solid now supplies directed traversal and a per-operation
+CRT-compatible random stream to its recovered inside classifier. Fixed-axis
+mode 3 remains unchanged. The stream is isolated from concurrent tools; the
+original application's global random state after arbitrary unrelated tools is
+not claimed to match. First-hit mode 1 and sorted directed-hit tie semantics
+remain separate requirements, not covered by this raw traversal comparison.
+The minimum-thickness workflow itself still needs the recovered stages
+connected, resource limits and real geometry/output validation.

@@ -24,6 +24,9 @@ public:
   SolidNearestTriangle nearest(const SolidPoint &) const;
   std::vector<SolidRayHit> axis_hits(const SolidPoint &, unsigned axis,
                                      bool sorted = true) const;
+  // Original 0x1406712e0 directed traversal; raw node/child ordering.
+  std::vector<SolidRayHit> directed_hits(const SolidPoint &,
+                                         const SolidPoint &) const;
   const SolidOctreeNode &root() const { return *root_; }
   const auto &triangles() const { return triangles_; }
 };

@@ -147,10 +147,20 @@ std::unique_ptr<Mesh> make_solid(const Mesh &source,
     }
     return crossings;
   };
+  // Per-operation CRT-compatible stream, isolated from other tools/threads.
+  unsigned insideRandomState = 1;
+  auto insideRandom = [&] {
+    insideRandomState = insideRandomState * 214013u + 2531011u;
+    return (insideRandomState >> 16) & 32767u;
+  };
   auto inside = [&](const SolidPoint &point, unsigned rays, unsigned mode) {
     return solid_classify_inside(
-        point, rays, mode, crossingAxis, {}, {},
-        [&](unsigned id) { return doubleTriangles.at(id); }, {});
+        point, rays, mode, crossingAxis,
+        [&](const SolidPoint &p, const SolidPoint &d) {
+          cancel();
+          return tree.directed_hits(p, d);
+        },
+        {}, [&](unsigned id) { return doubleTriangles.at(id); }, insideRandom);
   };
   auto field = solid_rasterize_rays(
       policy.layout, policy.band, policy.compute_band, axis,

@@ -1,3 +1,4 @@
+#include "mesh_fixtures.hpp"
 #include "original_image.hpp"
 #include "solid_octree.hpp"
 #include <cmath>
@@ -6,6 +7,16 @@
 using namespace meshmixer::recovered;
 void __attribute__((ms_abi)) critical(void *) {}
 int __attribute__((ms_abi)) finite_double(double v) { return std::isfinite(v); }
+unsigned random_state, random_calls;
+int __attribute__((ms_abi)) crt_random() {
+  ++random_calls;
+  random_state = random_state * 214013u + 2531011u;
+  return (random_state >> 16) & 32767;
+}
+double __attribute__((ms_abi)) sqrt_double(double x) { return std::sqrt(x); }
+double __attribute__((ms_abi)) cos_double(double x) { return std::cos(x); }
+double __attribute__((ms_abi)) sin_double(double x) { return std::sin(x); }
+double __attribute__((ms_abi)) atan_double(double x) { return std::atan(x); }
 struct Geometry {
   void **table;
   std::vector<std::array<SolidPoint, 3>> triangles;
@@ -81,6 +92,17 @@ int main(int argc, char **argv) {
     image.bind_import("LeaveCriticalSection", &critical);
     image.bind_import("_finite", &finite_double);
     image.bind_import("sqrtf", &sqrt_float);
+    image.bind_import("rand", &crt_random);
+    image.bind_import("sqrt", &sqrt_double);
+    image.bind_import("cos", &cos_double);
+    image.bind_import("sin", &sin_double);
+    image.bind_import("atan", &atan_double);
+    using Initialize = void(__attribute__((ms_abi)) *)();
+    image.function<Initialize>(0x111b0)();
+    image.function<Initialize>(0x11240)();
+    using Classify = bool(__attribute__((ms_abi)) *)(void *, const float *,
+                                                     unsigned, unsigned);
+    auto classify = image.function<Classify>(0x6766d0);
     using Construct = void(__attribute__((ms_abi)) *)(void *);
     using Allocate = OriginalNode *(__attribute__((ms_abi)) *)(void *);
     using Reserve = void(__attribute__((ms_abi)) *)(void *, unsigned long long);
@@ -94,6 +116,9 @@ int main(int argc, char **argv) {
                                         unsigned, RawVector<SolidRayHit> *);
     using SortedRay = void(__attribute__((ms_abi)) *)(
         void *, const float *, unsigned, RawVector<SolidRayHit> *, bool);
+    using Directed = void(__attribute__((ms_abi)) *)(
+        void *, const float *, const float *, RawVector<SolidRayHit> *, bool);
+    auto directed = image.function<Directed>(0x671600);
     using Nearest = bool(__attribute__((ms_abi)) *)(
         void *, OriginalNode *, const float *, float *, float *, unsigned *);
     auto ray = image.function<Ray>(0x670a40);
@@ -114,6 +139,17 @@ int main(int argc, char **argv) {
         for (auto &p : t)
           for (unsigned a = 0; a < 3; ++a)
             p[a] = center[a] + size * offset(random);
+      }
+      if (trial % 4 == 0) {
+        auto cube = fixtures::cube();
+        geometry.triangles.clear();
+        for (unsigned id = 0; id < cube->triangle_pool().extent(); ++id) {
+          std::array<SolidPoint, 3> t;
+          auto f = cube->triangle_pool().record(id).vertices;
+          for (unsigned v = 0; v < 3; ++v)
+            t[v] = cube->vertex_pool().record(f[v]).position;
+          geometry.triangles.push_back(t);
+        }
       }
       SolidQueryTree native(geometry.triangles);
       alignas(8) char tree[0x150] = {};
@@ -169,6 +205,8 @@ int main(int argc, char **argv) {
             point[a] = ((t[0][a] + t[1][a]) + t[2][a]) * (1.f / 3.f);
           point[axis] -= 20.f;
         }
+        if (trial % 4 == 0 && query % 4 == 1)
+          point = {0, 0, 0};
         SolidNearestTriangle reference;
         bool found = nearest(tree, root, point.data(), reference.point.data(),
                              &reference.distance, &reference.triangle);
@@ -182,6 +220,47 @@ int main(int argc, char **argv) {
         std::vector<SolidRayHit> buffer(geometry.triangles.size() + 1);
         RawVector<SolidRayHit> output{buffer.data(), buffer.data(),
                                       buffer.data() + buffer.size()};
+        SolidPoint direction{offset(random), offset(random), offset(random)};
+        if (query % 2 == 0) {
+          const auto &t = geometry.triangles[query % geometry.triangles.size()];
+          for (unsigned a = 0; a < 3; ++a)
+            direction[a] =
+                ((t[0][a] + t[1][a]) + t[2][a]) * (1.f / 3.f) - point[a];
+        }
+        directed(tree, point.data(), direction.data(), &output, false);
+        auto directedHits = native.directed_hits(point, direction);
+        if (directedHits.size() != std::size_t(output.end - output.begin) ||
+            (!directedHits.empty() &&
+             std::memcmp(directedHits.data(), output.begin,
+                         directedHits.size() * 16)))
+          throw std::runtime_error("Directed octree hits differ trial " +
+                                   std::to_string(trial) + " query " +
+                                   std::to_string(query));
+        for (unsigned mode : {0u, 2u}) {
+          unsigned seed = trial * 100 + query + 1;
+          random_state = seed;
+          random_calls = 0;
+          bool expected = classify(tree, point.data(), 4, mode);
+          unsigned expected_calls = random_calls;
+          random_state = seed;
+          random_calls = 0;
+          bool actual = solid_classify_inside(
+              point, 4, mode, {},
+              [&](const SolidPoint &p, const SolidPoint &d) {
+                return native.directed_hits(p, d);
+              },
+              {},
+              [&](unsigned id) {
+                SolidDoubleTriangle t;
+                for (unsigned v = 0; v < 3; ++v)
+                  for (unsigned a = 0; a < 3; ++a)
+                    t[v][a] = geometry.triangles[id][v][a];
+                return t;
+              },
+              [] { return unsigned(crt_random()); });
+          if (actual != expected || random_calls != expected_calls)
+            throw std::runtime_error("Geometric inside classification differs");
+        }
         for (bool sorted : {false, true}) {
           output.end = output.begin;
           if (sorted)
@@ -203,7 +282,8 @@ int main(int argc, char **argv) {
       original_test::allocations.clear();
     }
     std::cout << "100 original/native octree root/insertion layouts and 10000 "
-                 "nearest, raw and sorted axis queries match\n";
+                 "nearest, raw and sorted axis queries, 10000 directed rays "
+                 "and 20000 geometric inside classifications match\n";
   } catch (const std::exception &e) {
     std::cerr << e.what() << '\n';
     return 1;
