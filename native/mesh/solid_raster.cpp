@@ -48,6 +48,43 @@ void solid_stamp_thickness_sphere(const SolidGridLayout &grid,
           value = distance;
       }
 }
+SolidThicknessMeasurement
+solid_measure_thickness(const SolidPoint &center, float radius,
+                        unsigned iterations, const SolidNearestQuery &nearest) {
+  if (!nearest || !std::isfinite(radius) || radius < 0 || iterations > 1000000)
+    throw std::invalid_argument("Invalid thickness measurement");
+  for (float p : center)
+    if (!std::isfinite(p))
+      throw std::invalid_argument("Invalid thickness centre");
+  SolidThicknessMeasurement result{center, 0};
+  for (unsigned i = 0; i < iterations; ++i) {
+    auto q = nearest(result.center);
+    SolidPoint direction;
+    for (unsigned a = 0; a < 3; ++a)
+      direction[a] = q[a] - result.center[a];
+    float length = float(std::sqrt(
+        double((direction[1] * direction[1] + direction[0] * direction[0]) +
+               direction[2] * direction[2])));
+    if (length <= 1e-6f) {
+      length = 0;
+      direction = {};
+    } else {
+      float inv = 1.f / length;
+      for (auto &d : direction)
+        d *= inv;
+    }
+    if (length < radius) {
+      float step = (radius - length) * .25f;
+      float cap = radius * .2f;
+      if (step < cap)
+        cap = step;
+      for (unsigned a = 0; a < 3; ++a)
+        result.center[a] = result.center[a] - direction[a] * cap;
+      result.distance = length;
+    }
+  }
+  return result;
+}
 void solid_fill_rays(const SolidGridLayout &grid, std::vector<float> &values,
                      float inside, const SolidAxisRayQuery &ray,
                      const SolidTriangleNormalQuery &normal) {

@@ -1457,3 +1457,37 @@ feature**. Sample generation, measurement, acceptance thresholds, cancellation
 and sphere sequencing still need recovery and full-tool validation before
 production integration. No proxy thickness control was added to the GUI.
 Original pseudocode remains ignored local analysis, outside distributed code.
+
+## Thickness centre measurement (2026-11-20)
+
+Recovered task callbacks behind vtables `0x141341a00` and `0x1413419b0`.
+The first worker `0x1406b7fd0` reads each 24-byte source surface sample, obtains
+its triangle normal via `0x1405cb0f0`, offsets the sample inward by one quarter
+of the source mean triangle-edge length, and keeps candidates passing the
+original inside query (four rays). The second worker `0x1406b8170` invokes
+`0x1406ba610` for each 16-byte centre/distance candidate with 30 iterations.
+
+Native `solid_measure_thickness` now reproduces `0x1406ba610`. Each iteration
+queries the nearest source point, subtracts the current centre and computes
+float y²+x²+z² followed by double sqrt rounded to float. Length <= 1e-6 zeros
+the direction and length; otherwise float reciprocal normalization applies.
+If distance is below target radius, move away by
+`min((radius-distance)*0.25f, radius*0.2f)` and retain that distance. The stored
+distance is the most recent short-distance iteration, not an unconditional
+final query or minimum over the iterations. Zero iterations produces distance 0.
+
+The direct executable comparison checks 1,000 measurements across 0–34
+iterations, varied positions/radii, coincident and near-coincident nearest
+points, and a nonuniform affine nearest-point provider. Final centre/distance
+float bits and the entire ordered query sequence match. Geometric nearest
+provider correctness remains covered separately by the existing query oracles.
+
+Additional dispatch evidence: target radius is
+`max(requestedThickness, cellSize)*0.5f`; stamp radius is
+`max(targetRadius, cellSize*0.75f)`. Post-measurement candidates require strict
+`distance > 0.001f` and `distance < targetRadius*0.95f`, then another inside
+query before the sphere field union. Surface sampling uses original
+`0x140751440`: random triangle choice and barycentrics with rejection, minimum
+spacing and termination rules. Replacing it with every vertex or arbitrary
+uniform samples would change tool results; this stage is still pending.
+Minimum thickness remains unexposed until that stage and integration work.

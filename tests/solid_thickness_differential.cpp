@@ -6,9 +6,7 @@
 #include <random>
 using namespace meshmixer::recovered;
 double __attribute__((ms_abi)) root(double x) { return std::sqrt(x); }
-float __attribute__((ms_abi)) floor_original(float x) {
-  return std::floor(x);
-}
+float __attribute__((ms_abi)) floor_original(float x) { return std::floor(x); }
 struct OriginalGrid {
   void *vtable = nullptr;
   SolidPoint origin;
@@ -17,6 +15,23 @@ struct OriginalGrid {
   unsigned padding = 0;
   float *values;
 };
+namespace {
+std::vector<SolidPoint> visited;
+unsigned mode;
+SolidPoint nearest(const SolidPoint &p) {
+  visited.push_back(p);
+  if (mode == 0)
+    return p;
+  if (mode == 1)
+    return {p[0] + 1e-8f, p[1], p[2]};
+  return {p[0] * .5f + .03125f, p[1] * .75f - .125f, p[2] * .25f + .0625f};
+}
+void __attribute__((ms_abi)) original_nearest(void *, const float *p, float *q,
+                                              void *) {
+  auto point = nearest({p[0], p[1], p[2]});
+  std::memcpy(q, point.data(), 12);
+}
+} // namespace
 int main(int argc, char **argv) {
   if (argc != 2)
     return 2;
@@ -61,6 +76,36 @@ int main(int argc, char **argv) {
         throw std::runtime_error("Thickness sphere field differs trial " +
                                  std::to_string(trial));
     }
+    using Measure = void(__attribute__((ms_abi)) *)(float *, float *, float,
+                                                    void *, void *, unsigned);
+    auto measure = image.function<Measure>(0x6ba610);
+    std::array<void *, 5> table{};
+    table[4] = reinterpret_cast<void *>(&original_nearest);
+    auto *vtable = table.data();
+    unsigned calls = 0;
+    for (unsigned trial = 0; trial < 1000; ++trial) {
+      mode = trial % 9;
+      SolidPoint center{unit(random) * 5.f, unit(random) * 5.f,
+                        unit(random) * 5.f};
+      float radius = std::abs(unit(random)) * 8.f;
+      unsigned iterations = trial % 35;
+      auto expected = center;
+      float distance = -1;
+      visited.clear();
+      measure(expected.data(), &distance, radius, &vtable, nullptr, iterations);
+      auto expected_visits = visited;
+      visited.clear();
+      auto actual =
+          solid_measure_thickness(center, radius, iterations, nearest);
+      calls += visited.size();
+      if (std::memcmp(expected.data(), actual.center.data(), 12) ||
+          std::memcmp(&distance, &actual.distance, 4) ||
+          visited != expected_visits)
+        throw std::runtime_error("Thickness measurement differs trial " +
+                                 std::to_string(trial));
+    }
+    std::cout << "1000 original/native thickness measurements match, " << calls
+              << " nearest queries\n";
     std::cout << "1000 original/native thickness sphere grids match bitwise\n";
   } catch (const std::exception &e) {
     std::cerr << e.what() << '\n';

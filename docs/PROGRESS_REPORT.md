@@ -194,3 +194,10 @@ checkpoint does not claim a working thickness feature. Details are in
 
 Build and all 71 checks passed after this recovery addition, including GUI
 workflows and independent-process project reopening.
+
+## Thickness measurement recovery
+
+Added the original iterative centre-motion and distance measurement math.
+One thousand direct original-code comparisons match final float bits and all
+nearest-query sequences, including zero/near-zero directions. Source sample
+generation and full minimum-thickness tool integration remain unfinished.

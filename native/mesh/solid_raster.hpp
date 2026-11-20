@@ -26,7 +26,6 @@ struct SolidBandOptions {
   int radius = 1;
   bool robust_inside = false;
 };
-using SolidNearestQuery = std::function<SolidPoint(const SolidPoint &)>;
 using SolidInsideQuery =
     std::function<bool(const SolidPoint &, unsigned, unsigned)>;
 // Original 0x1406baa30: union one thickness sphere into the cell-centred field.
@@ -34,6 +33,16 @@ using SolidInsideQuery =
 void solid_stamp_thickness_sphere(const SolidGridLayout &, std::vector<float> &,
                                   const SolidPoint &, float radius,
                                   int padding);
+using SolidNearestQuery = std::function<SolidPoint(const SolidPoint &)>;
+struct SolidThicknessMeasurement {
+  SolidPoint center;
+  float distance = 0;
+};
+// Original 0x1406ba610: relax a candidate away from nearest source points.
+SolidThicknessMeasurement solid_measure_thickness(const SolidPoint &,
+                                                  float target_radius,
+                                                  unsigned iterations,
+                                                  const SolidNearestQuery &);
 // Serial original raycast rasterization orchestration (0x140742450).
 std::vector<float>
 solid_rasterize_rays(const SolidGridLayout &, const SolidBandOptions &,
