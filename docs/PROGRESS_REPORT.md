@@ -1,7 +1,7 @@
 # MeshLux progress report
 
 Snapshot: **2026-11-20**. This is a development checkpoint, not a
-release candidate. Build and all **62 tests pass**. The combined-pass regression
+release candidate. Build passes; **63 of 64 tests pass**. The combined-pass regression
 pushed in WIP `3c41d70` is now resolved with its strict comparison retained and
 expanded to cover adjacency order.
 
@@ -111,7 +111,7 @@ ctest --test-dir build-alpha --output-on-failure -j 4
 ```
 
 - Build: **passed**.
-- Tests: **62 passed, 0 failed**.
+- Tests: **63 passed, 1 failed**: the new `solid-remesh-schedule-original-differential`.
 - The combined regression remains enabled, with strict comparisons and the
   original failing fixture retained.
 - Existing native GUI/workflow exercises and individual original-code
@@ -139,8 +139,24 @@ and ordered adjacency after every pass. The exported first fixture after ten
 passes has 8 vertices, 12 faces, consistent winding, a watertight surface, volume
 3.835755761 and Euler number 2 by independent trimesh inspection.
 
-This does not interleave projection or enable split-slot reuse. Those are the
-next integration requirements for the complete Sharp phase schedule.
+A further 240 passes now interleave original remeshing and actual source-surface
+projection, matching positions, attributes, distance statistics and ordered
+adjacency after each call (84 mutations). The tenth-pass projected export is
+watertight and consistently wound: 8 vertices, 12 faces, volume 5.188578293,
+Euler 2. This remains a scoped fixture comparison, not full Make Solid acceptance.
+
+The enabled `--schedule` regression adds the final three passes with minimum 0,
+smoothing 0 and restored maximum length, using radius = 1.5 * minimum and maximum
+= 2 * minimum. It fails at case 36, the first split-enabled pass of the third
+fixture: face 26, corner 0 is original vertex 0 versus native vertex 7. All vertex
+positions/normals and live slots pass before that check. A temporary diagnostic
+with flips disabled on both sides reproduces the same mismatch; that diagnostic
+change was reverted. The split-stage ordering or slot-correspondence discrepancy
+is unresolved. The test remains enabled with exact comparisons.
+
+The next implementation work must resolve that discrepancy before complete Sharp
+integration. This schedule test starts from explicit fixture meshes; original
+warm-start/extraction and full tool lifecycle still need combined verification.
 
 The Sharp driver must interleave remeshing and recovered projection
 with the correct phase settings and repeated state changes, then be integrated

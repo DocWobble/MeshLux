@@ -2,6 +2,7 @@
 #include "inspection.hpp"
 #include "mesh_fixtures.hpp"
 #include "original_mesh.hpp"
+#include "original_solid_scene.hpp"
 #include "solid_remesh.hpp"
 #include "stl.hpp"
 #include <asm/prctl.h>
@@ -33,6 +34,9 @@ public:
   }
   ~WindowsTls() { syscall(SYS_arch_prctl, ARCH_SET_GS, previous); }
 };
+double __attribute__((ms_abi)) arc_cosine(double x) { return std::acos(x); }
+double __attribute__((ms_abi)) sine(double x) { return std::sin(x); }
+double __attribute__((ms_abi)) cosine_double(double x) { return std::cos(x); }
 double __attribute__((ms_abi)) arctangent(double x) { return std::atan(x); }
 float __attribute__((ms_abi)) cosine(float x) { return std::cos(x); }
 void __attribute__((ms_abi)) notify() {}
@@ -48,7 +52,11 @@ int main(int argc, char **argv) {
   if (argc != 2 && argc != 3 && argc != 4)
     return 2;
   try {
-    const bool repeated = argc == 4 && std::string(argv[3]) == "--repeat";
+    const bool schedule = argc == 4 && std::string(argv[3]) == "--schedule";
+    const bool project =
+        schedule || (argc == 4 && std::string(argv[3]) == "--project");
+    const bool repeated =
+        project || (argc == 4 && std::string(argv[3]) == "--repeat");
     if (argc == 4 && !repeated)
       return 2;
     original_test::Image image(argv[1]);
@@ -61,6 +69,9 @@ int main(int argc, char **argv) {
     image.bind_import("EnterCriticalSection", &critical);
     image.bind_import("LeaveCriticalSection", &critical);
     image.bind_import("atan", &arctangent);
+    image.bind_import("acos", &arc_cosine);
+    image.bind_import("sin", &sine);
+    image.bind_import("cos", &cosine_double);
     image.bind_import("cosf", &cosine);
     image.replace_platform_helper(0xacbbc0, &notify);
     image.replace_platform_helper(0x0cde70, &warning_text);
@@ -72,8 +83,8 @@ int main(int argc, char **argv) {
     image.function<Init>(0x10f60)();
     WindowsTls tls;
     // Reuse the original context and sparse pools for ten calls. Splitting is
-    // disabled: compaction preserves live ID order while identity maps retain
-    // the original slots. Projection is deliberately outside this test.
+    // disabled in --repeat/--project. --schedule adds three split-enabled
+    // passes and composes allocated slots from the original free lists.
     unsigned cases = 0, applied = 0, rejected_flips = 0;
     for (unsigned shape : {0u, 1u})
       for (float maximum : {.4f, .9f})
@@ -130,6 +141,22 @@ int main(int argc, char **argv) {
               const auto &f = mesh->triangle_pool().record(id).vertices;
               original.triangle(f[0], f[1], f[2]);
             }
+            std::vector<std::array<SolidPoint, 3>> source_triangles;
+            for (unsigned id = 0; id < mesh->triangle_pool().extent(); ++id) {
+              std::array<SolidPoint, 3> t;
+              auto f = mesh->triangle_pool().record(id).vertices;
+              for (unsigned v = 0; v < 3; ++v)
+                t[v] = mesh->vertex_pool().record(f[v]).position;
+              source_triangles.push_back(t);
+            }
+            std::unique_ptr<solid_test::OriginalSolidScene> original_surface;
+            std::unique_ptr<SolidSharpSurface> surface;
+            if (project) {
+              original_surface =
+                  std::make_unique<solid_test::OriginalSolidScene>(
+                      image, source_triangles);
+              surface = std::make_unique<SolidSharpSurface>(source_triangles);
+            }
             alignas(8) std::array<std::byte, 0x500> context{};
             using Construct = void(__attribute__((ms_abi)) *)(void *);
             using Insert = void(__attribute__((ms_abi)) *)(
@@ -178,25 +205,80 @@ int main(int argc, char **argv) {
               vertex_identity[i] = i;
             for (unsigned i = 0; i < face_identity.size(); ++i)
               face_identity[i] = i;
-            for (unsigned iteration = 0; iteration < (repeated ? 10u : 1u);
+            for (unsigned iteration = 0; iteration < (schedule   ? 13u
+                                                      : repeated ? 10u
+                                                                 : 1u);
                  ++iteration) {
+              auto allocation_order = [](const auto &pool, unsigned extent) {
+                std::vector<unsigned> order;
+                unsigned id = pool.free_head;
+                while (id != 0x7fffffff) {
+                  if (order.size() > extent)
+                    throw std::runtime_error("Cyclic oracle free list");
+                  order.push_back(id);
+                  auto bits = unsigned(pool.begin[id / pool.block_size]
+                                           .records[id % pool.block_size]
+                                           .reference_count);
+                  id = (bits & 0x80000000u) ? ~bits : bits;
+                }
+                for (unsigned i = 0; i < 4096; ++i)
+                  order.push_back(extent + i);
+                return order;
+              };
+              auto &before =
+                  *reinterpret_cast<VertexStorageHeader *>(original.data());
+              auto vertex_allocations = allocation_order(
+                  *reinterpret_cast<PoolState<VertexRecord> *>(
+                      static_cast<std::byte *>(original.data()) + 0xe0),
+                  vertex_storage_extent(before));
+              auto face_allocations = allocation_order(
+                  *reinterpret_cast<PoolState<TriangleRecord> *>(
+                      static_cast<std::byte *>(original.data()) + 0x148),
+                  triangle_storage_extent(before));
+              float pass_minimum = schedule && iteration >= 10 ? 0.f : maximum;
+              float pass_upper =
+                  schedule && iteration >= 10 ? maximum * 2.f : upper;
+              float pass_smoothing =
+                  schedule && iteration >= 10 ? 0.f : smoothing;
+              std::memcpy(context.data() + 0x174, &pass_minimum, 4);
+              std::memcpy(context.data() + 0x178, &pass_upper, 4);
+              std::memcpy(context.data() + 0x11c, &pass_smoothing, 4);
               using Pass = void(__attribute__((ms_abi)) *)(void *, void *);
               image.function<Pass>(0x6d38d0)(context.data(), nullptr);
               auto native = [&] {
                 try {
-                  return solid_remesh_pass(*mesh, maximum, upper, smoothing,
-                                           &constraints, 10000);
+                  return solid_remesh_pass(*mesh, pass_minimum, pass_upper,
+                                           pass_smoothing, &constraints, 10000);
                 } catch (const std::exception &e) {
                   throw std::runtime_error("Combined case " +
                                            std::to_string(cases) + ": " +
                                            e.what());
                 }
               }();
+              if (project && iteration < 10) {
+                auto a = original_surface->sharp_project(
+                    original, schedule ? maximum * 1.5f : .7f, .03f, false);
+                auto b = solid_sharp_project(
+                    *native.mesh, schedule ? maximum * 1.5f : .7f, .03f, false,
+                    [&](const SolidPoint &p) { return (*surface)(p); });
+                if (std::memcmp(&a.total_distance, &b.total_distance, 4) ||
+                    (!(std::isnan(a.mean_distance) &&
+                       std::isnan(b.mean_distance)) &&
+                     std::memcmp(&a.mean_distance, &b.mean_distance, 4)))
+                  throw std::runtime_error(
+                      "Interleaved projection statistics differ case " +
+                      std::to_string(cases));
+              }
               if (repeated) {
                 for (auto &key : native.vertex_keys)
-                  key = vertex_identity.at(key);
+                  key =
+                      key < vertex_identity.size()
+                          ? vertex_identity.at(key)
+                          : vertex_allocations.at(key - vertex_identity.size());
                 for (auto &key : native.face_keys)
-                  key = face_identity.at(key);
+                  key = key < face_identity.size()
+                            ? face_identity.at(key)
+                            : face_allocations.at(key - face_identity.size());
               }
               std::map<unsigned, unsigned> vertex_ids, face_ids;
               for (unsigned id = 0; id < native.vertex_keys.size(); ++id)
@@ -249,7 +331,10 @@ int main(int argc, char **argv) {
                   if (f[i] != reverse.at(nf[i]))
                     throw std::runtime_error(
                         "Combined pass triangle order differs case " +
-                        std::to_string(cases));
+                        std::to_string(cases) + " face " + std::to_string(id) +
+                        " corner " + std::to_string(i) + " original " +
+                        std::to_string(f[i]) + " native " +
+                        std::to_string(reverse.at(nf[i])));
               }
               using EdgeQuery =
                   bool(__attribute__((ms_abi)) *)(void *, unsigned, unsigned);
@@ -313,7 +398,11 @@ int main(int argc, char **argv) {
     std::cout << rejected_flips << " flip mutations rejected\n";
     if (!applied)
       throw std::runtime_error("No combined mutations exercised");
-    std::cout << cases << (repeated ? " persistent" : " combined")
+    std::cout << cases
+              << (schedule   ? " scheduled"
+                  : project  ? " projected persistent"
+                  : repeated ? " persistent"
+                             : " combined")
               << " original/native passes match; " << applied << " mutations\n";
   } catch (const std::exception &e) {
     std::cerr << e.what() << '\n';

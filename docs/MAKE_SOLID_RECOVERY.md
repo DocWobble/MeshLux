@@ -1180,3 +1180,29 @@ consistently wound: 8 vertices, 12 faces, volume 3.8357557607104416, Euler 2.
 All 62 tests pass. This test excludes interleaved Sharp projection and the final
 three split-enabled passes. It does not establish general pool-reuse parity,
 full Sharp behavior or performance.
+
+## Interleaved Sharp projection and final-phase regression (2026-11-20)
+
+The combined harness `--project` retains an original context and source-surface
+provider over ten remesh/project iterations on each of 24 fixtures. All 240
+passes match vertex bits, auxiliary attributes, constraints, ordered adjacency
+and projection distance statistics; 84 remeshing mutations occur. The projected
+tenth-pass first fixture independently has 8 vertices, 12 faces, watertight
+consistent winding, volume 5.188578292568431 and Euler 2.
+
+`--schedule` restores split thresholds for three final passes after ten projected
+iterations (radius=1.5*minimum, maximum=2*minimum). The harness reads the original
+vertex/face free lists before each call to compose correspondence for newly
+allocated slots; those maps do not control native geometry calculations. The
+enabled CTest regression fails at case 36, face 26, corner 0: original vertex 0
+versus native vertex 7. Vertex float bits and liveness comparisons pass first.
+Temporarily disabling final-pass flips on both original and native sides yields
+the same discrepancy; those diagnostic edits were reverted. This narrows the
+failure to split-stage processing/correspondence, but does not yet prove its
+cause. Original raw split `0x1405d1550` sorts incident face IDs via
+`0x1405931c0`; native raw split sorts compact IDs. Storage order is a lead for
+further investigation.
+
+Build passes; 63/64 tests pass, with the new full phase-schedule test left enabled
+and failing. Sharp remains unavailable. Original warm-start/extraction, broader
+assets and production performance remain outside this comparison.
