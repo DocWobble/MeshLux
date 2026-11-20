@@ -56,12 +56,12 @@ struct SolidRemeshFlip {
   unsigned edge;
   std::array<unsigned, 2> endpoints, opposite;
 };
-// Original 0x1406d8550 mode-0 geometric candidate, without external
-// constraints, cached-position overlays or optional inversion checking. No
+// Original 0x1406d8550 mode-0 geometric candidate with optional feature
+// constraints, without cached-position overlays or inversion checking. No
 // mutation.
-std::optional<SolidRemeshFlip>
-solid_remesh_flip_candidate(const Mesh &, unsigned face,
-                            float midpoint_limit = .2f);
+std::optional<SolidRemeshFlip> solid_remesh_flip_candidate(
+    const Mesh &, unsigned face, float midpoint_limit = .2f,
+    const SolidRemeshConstraints *constraints = nullptr);
 struct SolidRemeshFlipResult {
   std::unique_ptr<Mesh> mesh;
   std::map<unsigned, unsigned> vertex_ids, face_ids;
@@ -75,10 +75,12 @@ struct SolidRemeshFlipPass {
   unsigned proposals = 0, applied = 0;
 };
 // Original serial mode-0 proposal/recheck pass, compact closed manifold input.
-// External constraints, position overlays and inversion checking are excluded.
+// Optional feature constraints; position overlays and inversion checks
+// excluded.
 SolidRemeshFlipPass
 solid_remesh_flip_pass(const Mesh &, float midpoint_limit = .2f,
-                       const std::function<bool()> &cancelled = {});
+                       const std::function<bool()> &cancelled = {},
+                       const SolidRemeshConstraints *constraints = nullptr);
 
 struct SolidRemeshSample {
   SolidPoint position, normal;

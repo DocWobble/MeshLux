@@ -165,7 +165,8 @@ solid_remesh_collapse_candidate(const Mesh &mesh, unsigned face,
   return std::array<unsigned, 2>{f[shortest], f[(shortest + 1) % 3]};
 }
 std::optional<SolidRemeshFlip>
-solid_remesh_flip_candidate(const Mesh &mesh, unsigned face, float limit) {
+solid_remesh_flip_candidate(const Mesh &mesh, unsigned face, float limit,
+                            const SolidRemeshConstraints *constraints) {
   if (!std::isfinite(limit))
     throw std::invalid_argument("Nonfinite remesh midpoint limit");
   if (!triangle_slot_is_live(mesh.view(), face))
@@ -225,6 +226,11 @@ solid_remesh_flip_candidate(const Mesh &mesh, unsigned face, float limit) {
     if ((limit * limit) * lengths[i] < squared(before, after))
       return {};
   }
+  // Reject a constrained old edge or a new diagonal joining feature vertices.
+  if (constraints &&
+      (constraints->contains(a, b) ||
+       (constraints->has_vertex(c) && constraints->has_vertex(d))))
+    return {};
   return SolidRemeshFlip{edge, {a, b}, {c, d}};
 }
 SolidRemeshFlipResult solid_remesh_apply_flip(const Mesh &source,
@@ -611,7 +617,8 @@ solid_remesh_split_pass(const Mesh &source, float maximum,
 
 SolidRemeshFlipPass
 solid_remesh_flip_pass(const Mesh &source, float limit,
-                       const std::function<bool()> &cancelled) {
+                       const std::function<bool()> &cancelled,
+                       const SolidRemeshConstraints *constraints) {
   auto cancel = [&] {
     if (cancelled && cancelled())
       throw std::runtime_error("Make Solid cancelled");
@@ -633,7 +640,7 @@ solid_remesh_flip_pass(const Mesh &source, float limit,
     cancel();
     if (!triangle_slot_is_live(view, id))
       throw std::invalid_argument("Flip-pass face slots must be compact");
-    if (solid_remesh_flip_candidate(source, id, limit))
+    if (solid_remesh_flip_candidate(source, id, limit, constraints))
       proposals.push_back(id);
   }
   SolidRemeshFlipPass result;
@@ -641,7 +648,8 @@ solid_remesh_flip_pass(const Mesh &source, float limit,
   result.mesh = copy_mesh(source);
   for (unsigned id : proposals) {
     cancel();
-    if (auto candidate = solid_remesh_flip_candidate(*result.mesh, id, limit)) {
+    if (auto candidate =
+            solid_remesh_flip_candidate(*result.mesh, id, limit, constraints)) {
       auto flip = solid_remesh_apply_flip(*result.mesh, candidate->edge);
       result.mesh = std::move(flip.mesh);
       ++result.applied;

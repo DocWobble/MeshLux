@@ -9,6 +9,36 @@ Likewise the closed-mesh Manifold Boolean backend is a temporary fallback, not
 recovery of Meshmixer's adaptive Boolean mathematics.
 
 
+## Constrained flip candidate and complete pass — 2026-11-19
+
+Recovered the feature checks within `0x1406d8550`, using flip-info
+`0x1405ca130` to identify the replacement diagonal's endpoints. The candidate
+rejects a constrained old edge. It also rejects a replacement diagonal if both
+opposite vertices belong to the feature graph, even when that pair is not
+already a constrained edge. This second condition is not interchangeable with
+checking old-edge membership alone.
+
+Native `solid_remesh_flip_candidate` and `solid_remesh_flip_pass` now accept
+an optional feature map and apply both checks during initial collection and
+post-mutation rechecks. No feature-map update occurs after an accepted flip,
+matching the original `0x1406da2b0` path. The existing scope still excludes
+position-cache overlays, frozen/region restrictions and optional inversion
+checks beyond the already recovered default geometric checks.
+
+Ninety successive complete original/native constrained passes match counts,
+position/normal bits and ordered triangles: cube and irregular bipyramid,
+five geometric limits, three feature thresholds and three passes. The test
+also compares individual candidate decisions and verifies every directed
+feature-map query after each pass. Cases exercise 183 accepted flips,
+198 constrained-old-edge rejections and 198 replacement-diagonal rejections
+where the old edge itself is not constrained. The full 58-test suite passes
+after rebuilding. The private input map remains unchanged.
+
+Split, flip and smoothing passes now enforce their recovered feature policies.
+Constrained mesh-collapse decisions/placement, compaction remapping, additional
+context policies, cleanup and complete Sharp integration remain unfinished.
+Separate passing stages do not establish a working full Sharp pipeline.
+
 ## Constraint updates through splits and collapses — 2026-11-19
 
 Recovered split update `0x1406c8620`, bidirectional insertion `0x1406c7d90`
