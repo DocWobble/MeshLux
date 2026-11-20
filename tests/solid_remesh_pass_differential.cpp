@@ -52,7 +52,9 @@ int main(int argc, char **argv) {
   if (argc != 2 && argc != 3 && argc != 4)
     return 2;
   try {
-    const bool driver = argc == 4 && std::string(argv[3]) == "--driver";
+    const bool wrapper = argc == 4 && std::string(argv[3]) == "--wrapper";
+    const bool driver =
+        wrapper || (argc == 4 && std::string(argv[3]) == "--driver");
     const bool schedule =
         driver || (argc == 4 && std::string(argv[3]) == "--schedule");
     const bool project =
@@ -70,6 +72,7 @@ int main(int argc, char **argv) {
     image.bind_import("InitializeCriticalSection", &critical);
     image.bind_import("EnterCriticalSection", &critical);
     image.bind_import("LeaveCriticalSection", &critical);
+    image.bind_import("DeleteCriticalSection", &critical);
     image.bind_import("atan", &arctangent);
     image.bind_import("acos", &arc_cosine);
     image.bind_import("sin", &sine);
@@ -113,6 +116,17 @@ int main(int argc, char **argv) {
             for (unsigned id = 0; id < mesh->vertex_pool().extent(); ++id)
               mesh->vertex_pool().record(id).position[0] +=
                   .03f * float(variation) * float(id % 3);
+            // Wrapper chooses its own radius/features. Vary physical scale and
+            // aspect ratio instead of the manual driver's now-unused settings.
+            if (wrapper)
+              for (unsigned id = 0; id < mesh->vertex_pool().extent(); ++id) {
+                auto &p = mesh->vertex_pool().record(id).position;
+                float scale = maximum == .9f ? .001f : 1.f;
+                for (auto &x : p)
+                  x *= scale;
+                if (threshold == .75f)
+                  p[2] *= .2f;
+              }
             for (unsigned id = 0; id < mesh->vertex_pool().extent(); ++id) {
               auto &v = mesh->vertex_pool().record(id);
               float length = std::sqrt((v.position[0] * v.position[0] +
@@ -244,7 +258,41 @@ int main(int argc, char **argv) {
               std::memcpy(context.data() + 0x178, &pass_upper, 4);
               std::memcpy(context.data() + 0x11c, &pass_smoothing, 4);
               using Pass = void(__attribute__((ms_abi)) *)(void *, void *);
-              if (driver) {
+              if (wrapper) {
+                auto a = original_surface->edge_lengths(original),
+                     b = solid_sharp_edge_lengths(*mesh);
+                if (std::memcmp(&a, &b, sizeof(a)))
+                  throw std::runtime_error("Edge statistics differ");
+                original_test::Mesh warm(image);
+                for (unsigned id = 0; id < mesh->vertex_pool().extent(); ++id)
+                  warm.vertex(mesh->vertex_pool().record(id).position.data());
+                for (unsigned id = 0; id < mesh->triangle_pool().extent();
+                     ++id) {
+                  auto f = mesh->triangle_pool().record(id).vertices;
+                  warm.triangle(f[0], f[1], f[2]);
+                }
+                original_surface->smooth_project(warm);
+                auto native_warm = solid_sharp_warm_start(
+                    *mesh, [&](const SolidPoint &p) { return (*surface)(p); });
+                auto &warm_view =
+                    *reinterpret_cast<VertexStorageHeader *>(warm.data());
+                for (unsigned id = 0; id < native_warm->vertex_pool().extent();
+                     ++id) {
+                  float p[3];
+                  read_vertex(warm_view, id, p, nullptr);
+                  if (std::memcmp(
+                          p,
+                          native_warm->vertex_pool().record(id).position.data(),
+                          12))
+                    throw std::runtime_error("Warm-start position differs at " +
+                                             std::to_string(id));
+                }
+                auto c = original_surface->edge_lengths(warm),
+                     d = solid_sharp_edge_lengths(*native_warm);
+                if (std::memcmp(&c, &d, sizeof(c)))
+                  throw std::runtime_error("Warmed edge statistics differ");
+                original_surface->sharp_finish(original);
+              } else if (driver) {
                 float r = maximum * 1.5f, min = r * (2.f / 3.f),
                       max = r * (4.f / 3.f);
                 std::memcpy(context.data() + 0x174, &min, 4);
@@ -255,6 +303,11 @@ int main(int argc, char **argv) {
                 image.function<Pass>(0x6d38d0)(context.data(), nullptr);
               auto native = [&] {
                 try {
+                  if (wrapper)
+                    return solid_sharp_finish(
+                        *mesh,
+                        [&](const SolidPoint &p) { return (*surface)(p); },
+                        10000);
                   if (driver)
                     return solid_sharp_refine(
                         *mesh, maximum * 1.5f, .03f, false,
@@ -340,7 +393,13 @@ int main(int argc, char **argv) {
                     std::memcmp(n, v.normal.data(), 12))
                   throw std::runtime_error(
                       "Combined pass vertex bits differ case " +
-                      std::to_string(cases) + " vertex " + std::to_string(id));
+                      std::to_string(cases) + " vertex " + std::to_string(id) +
+                      " position differs " +
+                      std::to_string(
+                          bool(std::memcmp(p, v.position.data(), 12))) +
+                      " normal differs " +
+                      std::to_string(
+                          bool(std::memcmp(n, v.normal.data(), 12))));
               }
               std::map<unsigned, unsigned> reverse;
               for (auto [a, b] : vertex_ids)
@@ -376,29 +435,30 @@ int main(int argc, char **argv) {
                   bool(__attribute__((ms_abi)) *)(void *, unsigned, unsigned);
               using VertexQuery =
                   bool(__attribute__((ms_abi)) *)(void *, unsigned);
-              for (unsigned a = 0; a < vertex_storage_extent(view); ++a) {
-                auto na = vertex_ids.find(a);
-                bool membership = na != vertex_ids.end() &&
-                                  native.constraints.has_vertex(na->second);
-                bool junction = na != vertex_ids.end() &&
-                                native.constraints.junction(na->second);
-                if (image.function<VertexQuery>(0x6c87b0)(
-                        original_constraints[0], a) != membership ||
-                    image.function<VertexQuery>(0x6def80)(context.data(), a) !=
-                        junction)
-                  throw std::runtime_error(
-                      "Collapse feature vertex remap differs");
-                for (unsigned b = 0; b < vertex_storage_extent(view); ++b) {
-                  auto nb = vertex_ids.find(b);
-                  bool edge =
-                      na != vertex_ids.end() && nb != vertex_ids.end() &&
-                      native.constraints.contains(na->second, nb->second);
-                  if (image.function<EdgeQuery>(0x6c8550)(
-                          original_constraints[0], a, b) != edge)
+              if (!wrapper)
+                for (unsigned a = 0; a < vertex_storage_extent(view); ++a) {
+                  auto na = vertex_ids.find(a);
+                  bool membership = na != vertex_ids.end() &&
+                                    native.constraints.has_vertex(na->second);
+                  bool junction = na != vertex_ids.end() &&
+                                  native.constraints.junction(na->second);
+                  if (image.function<VertexQuery>(0x6c87b0)(
+                          original_constraints[0], a) != membership ||
+                      image.function<VertexQuery>(0x6def80)(context.data(),
+                                                            a) != junction)
                     throw std::runtime_error(
-                        "Collapse feature edge remap differs");
+                        "Collapse feature vertex remap differs");
+                  for (unsigned b = 0; b < vertex_storage_extent(view); ++b) {
+                    auto nb = vertex_ids.find(b);
+                    bool edge =
+                        na != vertex_ids.end() && nb != vertex_ids.end() &&
+                        native.constraints.contains(na->second, nb->second);
+                    if (image.function<EdgeQuery>(0x6c8550)(
+                            original_constraints[0], a, b) != edge)
+                      throw std::runtime_error(
+                          "Collapse feature edge remap differs");
+                  }
                 }
-              }
 
               try {
                 original_test::compare_adjacency(original.data(), *native.mesh,
@@ -439,7 +499,8 @@ int main(int argc, char **argv) {
     if (!applied)
       throw std::runtime_error("No combined mutations exercised");
     std::cout << cases
-              << (driver     ? " complete-driver"
+              << (wrapper    ? " complete-wrapper"
+                  : driver   ? " complete-driver"
                   : schedule ? " scheduled"
                   : project  ? " projected persistent"
                   : repeated ? " persistent"

@@ -70,12 +70,13 @@ SolidRemeshThreeFacePass solid_remesh_three_face_pass(
     const Mesh &, const SolidRemeshConstraints *constraints = nullptr,
     const std::function<bool()> &cancelled = {});
 // Original context smoothing: simultaneous float centroid blending, default
-// uniform mode, optional feature constraints, no area weights, masks or
-// overlays.
+// uniform or recovered mean-value mode, optional feature constraints; no
+// area-weight flag, masks or overlays.
 std::unique_ptr<Mesh>
 solid_remesh_smooth_pass(const Mesh &, unsigned iterations, float strength,
                          const std::function<bool()> &cancelled = {},
-                         const SolidRemeshConstraints *constraints = nullptr);
+                         const SolidRemeshConstraints *constraints = nullptr,
+                         bool mean_value_smoothing = false);
 struct SolidRemeshFlip {
   unsigned edge;
   std::array<unsigned, 2> endpoints, opposite;
@@ -165,6 +166,7 @@ solid_remesh_pass(const Mesh &, float minimum_length, float maximum_length,
                   const SolidRemeshConstraints *constraints = nullptr,
                   size_t maximum_triangles = 1000000,
                   const std::function<bool()> &cancelled = {},
-                  const SolidRemeshSlotOrder *slot_order = nullptr);
+                  const SolidRemeshSlotOrder *slot_order = nullptr,
+                  bool mean_value_smoothing = false);
 
 } // namespace meshmixer::recovered

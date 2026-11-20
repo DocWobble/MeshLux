@@ -1,7 +1,7 @@
 # MeshLux progress report
 
 Snapshot: **2026-11-20**. This is a development checkpoint, not a
-release candidate. Build and all **65 tests pass**. The combined-pass regression
+release candidate. Build and all **66 tests pass**. The combined-pass regression
 pushed in WIP `3c41d70` is now resolved with its strict comparison retained and
 expanded to cover adjacency order.
 
@@ -111,7 +111,7 @@ ctest --test-dir build-alpha --output-on-failure -j 4
 ```
 
 - Build: **passed**.
-- Tests: **65 passed, 0 failed**, including the retained phase-schedule regression.
+- Tests: **66 passed, 0 failed**, including the retained phase-schedule regression.
 - The combined regression remains enabled, with strict comparisons and the
   original failing fixture retained.
 - Existing native GUI/workflow exercises and individual original-code
@@ -128,6 +128,8 @@ run the ten-call persistent-context comparison with splitting disabled.
 
 `--schedule` checks each of 13 passes and native pool history. `--driver` compares
 the native refinement function with the original complete refinement-loop call.
+`--wrapper` compares warm-start, automatic radius and Sharp-specific configuration
+against the original post-extraction wrapper.
 
 Original-code tests require the locally preserved installation and extracted
 oracle fixture; those proprietary binaries and decompiler outputs are not added
@@ -173,8 +175,24 @@ runs match, totaling 1,393 mutations. The output independently has 98 vertices,
 192 faces, one watertight consistently wound component, volume 5.188579553 and
 Euler 2. These are scoped fixture results, not full Make Solid acceptance.
 
-The next integration work is original warm-start, automatic radius selection and
-the full Make Solid tool lifecycle. Collapse with nonmonotonic logical slots is
+The native post-extraction `solid_sharp_finish` now includes original warm-start,
+automatic radius selection and the complete refinement path. The new `--wrapper`
+comparison invokes original `0x1409cf990` directly: 24 runs across cube/bipyramid
+variations, two scales (1 and .001), and two aspect ratios match exact geometry,
+attributes, ordered adjacency and pool history (459 mutations). Separate checks
+compare warm-start positions and edge-length statistics before and after it.
+
+This exposed a missing setup detail: `0x14050ed60` enables context `+0x10a`,
+selecting mean-value centroids. Earlier direct-loop comparisons correctly matched
+the constructor-default uniform path, but did not establish that Sharp setting.
+The native finish now enables recovered mean-value weights. The first wrapper
+export independently has 26 vertices, 48 faces, one watertight consistently wound
+component, volume 4.653102508 and Euler 2. Some more difficult wrapper fixtures
+produce duplicate-triangle warnings in the original and matching raw native
+intermediates; these are not claims of printable output.
+
+The next integration work is the field/extractor-to-Sharp path, broader asset
+verification, performance and the full Make Solid tool lifecycle. Collapse with nonmonotonic logical slots is
 still explicitly unsupported; Sharp's initial no-split phase keeps monotonic
 live identities. Broader contexts require further work.
 

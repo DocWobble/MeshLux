@@ -968,10 +968,86 @@ solid_remesh_collapse_pass(const Mesh &source, float minimum,
   return result;
 }
 
+namespace {
+SolidPoint mean_value_centroid(const Mesh &mesh, unsigned vertex,
+                               const std::vector<unsigned> &neighbors) {
+  const auto &p = mesh.vertex_pool().record(vertex).position;
+  std::vector<float> weights;
+  double total = 0;
+  for (unsigned other : neighbors) {
+    auto q = mesh.vertex_pool().record(other).position;
+    std::array<double, 3> d;
+    for (unsigned a = 0; a < 3; ++a)
+      d[a] = double(q[a]) - double(p[a]);
+    double length = std::sqrt((d[1] * d[1] + d[0] * d[0]) + d[2] * d[2]);
+    float weight = 0;
+    if (length > 1e-12 && length >= 1e-5) {
+      double inv = 1. / length;
+      for (auto &x : d)
+        x *= inv;
+      unsigned edge = ~0u;
+      auto *adj = mesh.vertex_pool().record(vertex).adjacency;
+      auto find = [&](unsigned id) {
+        auto v = mesh.edge_pool().record(id).vertices;
+        if (v[0] == other || v[1] == other)
+          edge = id;
+      };
+      for (unsigned i = 0; i < std::min(adj->edge_count, 7u); ++i)
+        find(adj->edges[i]);
+      for (auto *node = adj->edge_overflow; node; node = node->next)
+        find(node->id);
+      double sum = 0;
+      for (unsigned face : mesh.edge_pool().record(edge).triangles) {
+        if (face == ~0u)
+          continue;
+        unsigned opposite = ~0u;
+        for (unsigned v : mesh.triangle_pool().record(face).vertices)
+          if (v != vertex && v != other)
+            opposite = v;
+        auto r = mesh.vertex_pool().record(opposite).position;
+        std::array<double, 3> e;
+        for (unsigned a = 0; a < 3; ++a)
+          e[a] = double(r[a]) - double(p[a]);
+        double el = std::sqrt((e[0] * e[0] + e[1] * e[1]) + e[2] * e[2]);
+        if (el <= 1e-12)
+          e = {};
+        else {
+          double inv = 1. / el;
+          for (auto &x : e)
+            x *= inv;
+        }
+        double dot = (e[1] * d[1] + e[0] * d[0]) + e[2] * d[2];
+        double x = e[1] * d[2] - e[2] * d[1], y = e[2] * d[0] - e[0] * d[2],
+               z = e[0] * d[1] - e[1] * d[0];
+        double cross = std::sqrt((y * y + x * x) + z * z);
+        double contribution = cross / (std::clamp(dot, -1., 1.) + 1.);
+        if (std::isfinite(contribution))
+          sum += contribution;
+      }
+      weight = float(sum / length);
+      total += double(weight);
+    }
+    weights.push_back(weight);
+  }
+  if (total < .0001) {
+    std::fill(weights.begin(), weights.end(), 1.f);
+    total = double(float(neighbors.size()));
+  }
+  SolidPoint result{};
+  for (unsigned i = 0; i < neighbors.size(); ++i) {
+    float weight = weights[i] / float(total);
+    auto q = mesh.vertex_pool().record(neighbors[i]).position;
+    for (unsigned a = 0; a < 3; ++a)
+      result[a] = q[a] * weight + result[a];
+  }
+  return result;
+}
+} // namespace
 std::unique_ptr<Mesh>
 solid_remesh_smooth_pass(const Mesh &source, unsigned iterations,
                          float strength, const std::function<bool()> &cancelled,
-                         const SolidRemeshConstraints *constraints) {
+                         const SolidRemeshConstraints *constraints,
+                         bool mean_value_smoothing) {
   if (!std::isfinite(strength))
     throw std::invalid_argument("Invalid remesher smoothing strength");
   auto cancel = [&] {
@@ -1027,6 +1103,8 @@ solid_remesh_smooth_pass(const Mesh &source, unsigned iterations,
         for (float &v : centroid)
           v = inverse * v;
       }
+      if (mean_value_smoothing)
+        centroid = mean_value_centroid(*mesh, id, neighbors[id]);
       const auto &p = mesh->vertex_pool().record(id).position;
       for (unsigned axis = 0; axis < 3; ++axis)
         next[id][axis] = (1.f - strength) * p[axis] + centroid[axis] * strength;
@@ -1166,7 +1244,8 @@ SolidRemeshPass solid_remesh_pass(const Mesh &source, float minimum,
                                   const SolidRemeshConstraints *constraints,
                                   size_t maximum_triangles,
                                   const std::function<bool()> &cancelled,
-                                  const SolidRemeshSlotOrder *slot_order) {
+                                  const SolidRemeshSlotOrder *slot_order,
+                                  bool mean_value_smoothing) {
   SolidRemeshSlotOrder order;
   if (slot_order) {
     order = *slot_order;
@@ -1268,8 +1347,9 @@ SolidRemeshPass solid_remesh_pass(const Mesh &source, float minimum,
   result.flips = flip.applied;
   result.mesh = std::move(flip.mesh);
   if (smoothing > 0)
-    result.mesh = solid_remesh_smooth_pass(*result.mesh, 1, smoothing,
-                                           cancelled, &result.constraints);
+    result.mesh =
+        solid_remesh_smooth_pass(*result.mesh, 1, smoothing, cancelled,
+                                 &result.constraints, mean_value_smoothing);
   if (slot_order)
     result.slot_order = std::move(order);
   return result;

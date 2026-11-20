@@ -6,8 +6,8 @@ original executable is the behavioral reference. The current C++/Qt implementati
 is an incomplete reconstruction and does not yet satisfy that goal.
 
 Current checkpoint: [progress report](docs/PROGRESS_REPORT.md). The build and
-all 65 tests pass. The Sharp phase-schedule regression now matches 312 passes
-with native deletion/reuse tracking; 24 complete refinement-loop runs also match. Sharp Edge Preserve is not enabled;
+all 66 tests pass. The Sharp phase-schedule regression now matches 312 passes
+with native deletion/reuse tracking; 24 refinement-loop runs and 24 complete post-extraction Sharp wrapper runs also match. Sharp Edge Preserve is not enabled;
 full iterative driver and performance parity remain unfinished.
 
 Try the [native alpha workflow](docs/ALPHA_USAGE.md).

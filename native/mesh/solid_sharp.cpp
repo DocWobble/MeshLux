@@ -1,5 +1,6 @@
 #include "solid_sharp.hpp"
 #include "editing.hpp"
+#include "solid_relax.hpp"
 #include <cmath>
 #include <cstring>
 #include <limits>
@@ -141,7 +142,8 @@ SolidRemeshPass solid_sharp_refine(const Mesh &source, float radius,
                                    const SolidSharpQuery &query,
                                    const SolidRemeshConstraints *constraints,
                                    size_t maximum_triangles,
-                                   const std::function<bool()> &cancelled) {
+                                   const std::function<bool()> &cancelled,
+                                   bool mean_value_smoothing) {
   if (!(radius > 0) || !std::isfinite(radius) || !std::isfinite(offset) ||
       !query)
     throw std::invalid_argument("Invalid Sharp refinement settings");
@@ -163,7 +165,7 @@ SolidRemeshPass solid_sharp_refine(const Mesh &source, float radius,
         iteration < 10 ? std::numeric_limits<float>::max()
                        : radius * (4.f / 3.f),
         iteration < 10 ? .01f : 0.f, &result.constraints, maximum_triangles,
-        cancelled, &result.slot_order);
+        cancelled, &result.slot_order, mean_value_smoothing);
     if (iteration < 10)
       solid_sharp_project(*stage.mesh, radius, offset, lock_boundary, query,
                           cancelled);
@@ -179,5 +181,56 @@ SolidRemeshPass solid_sharp_refine(const Mesh &source, float radius,
   result.vertex_keys = result.slot_order.vertices;
   result.face_keys = result.slot_order.faces;
   return result;
+}
+SolidSharpEdgeLengths solid_sharp_edge_lengths(const Mesh &mesh) {
+  SolidSharpEdgeLengths result{std::numeric_limits<float>::max(),
+                               std::numeric_limits<float>::min(), 0};
+  unsigned faces = 0;
+  auto view = mesh.view();
+  for (unsigned id = 0; id < mesh.triangle_pool().extent(); ++id) {
+    if (!triangle_slot_is_live(view, id))
+      continue;
+    ++faces;
+    auto f = mesh.triangle_pool().record(id).vertices;
+    for (unsigned i = 0; i < 3; ++i) {
+      auto a = mesh.vertex_pool().record(f[i]).position;
+      auto b = mesh.vertex_pool().record(f[(i + 1) % 3]).position;
+      float x = a[0] - b[0], y = a[1] - b[1], z = a[2] - b[2];
+      float length = float(std::sqrt(double((y * y + x * x) + z * z)));
+      if (length > result.maximum)
+        result.maximum = length;
+      if (length < result.minimum)
+        result.minimum = length;
+      result.mean = length / 3.f + result.mean;
+    }
+  }
+  result.mean = result.mean / float(faces);
+  return result;
+}
+std::unique_ptr<Mesh>
+solid_sharp_warm_start(const Mesh &source, const SolidSharpQuery &query,
+                       const std::function<bool()> &cancelled) {
+  if (!query)
+    throw std::invalid_argument("Missing Sharp source surface");
+  if (cancelled && cancelled())
+    throw std::runtime_error("Make Solid cancelled");
+  auto mesh = copy_mesh(source);
+  solid_uniform_relax(*mesh, 3, .3f, cancelled);
+  for (unsigned id = 0; id < mesh->vertex_pool().extent(); ++id) {
+    if (cancelled && cancelled())
+      throw std::runtime_error("Make Solid cancelled");
+    auto &p = mesh->vertex_pool().record(id).position;
+    p = query(p).point;
+  }
+  return mesh;
+}
+SolidRemeshPass solid_sharp_finish(const Mesh &source,
+                                   const SolidSharpQuery &query,
+                                   size_t maximum_triangles,
+                                   const std::function<bool()> &cancelled) {
+  auto mesh = solid_sharp_warm_start(source, query, cancelled);
+  auto lengths = solid_sharp_edge_lengths(*mesh);
+  return solid_sharp_refine(*mesh, lengths.mean, 0, true, query, nullptr,
+                            maximum_triangles, cancelled, true);
 }
 } // namespace meshmixer::recovered

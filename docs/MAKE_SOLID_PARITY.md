@@ -8,14 +8,16 @@ goal. The reported cut-bunny failure remains a required real project case.
 Current checkpoint: see the dated [progress report](PROGRESS_REPORT.md).
 The recovered split, collapse, cleanup, flip, smoothing and feature-constraint
 stages now compose into 24 original-matching single passes, including exact
-geometry, face-slot correspondence and ordered adjacency. All 65 tests pass.
+geometry, face-slot correspondence and ordered adjacency. All 66 tests pass.
 Ten-call no-split remeshing matches 240 persistent-context passes; interleaving
 projection also matches 240 passes. The 13-pass phase schedule now matches 312
 passes, including final splits and reused slots. Native deletion/free-list state
 is now compared after every pass without reference-derived allocation inputs.
 The callable native refinement loop also matches 24 runs of original
-`0x140bc4f90`. Warm-start/radius-selection integration, remaining context policies
-and production performance remain unfinished; Sharp is unavailable.
+`0x140bc4f90`. The full post-extraction Sharp path now also matches 24 original wrapper calls,
+including warm-start, radius statistics and Sharp's enabled mean-value smoothing.
+Full field-to-result/product integration, broader context policies and production
+performance remain unfinished; Sharp is unavailable.
 
 ## Required surface
 

@@ -230,7 +230,8 @@ Recovered the default uniform path of `0x1406d6230`, callback
 `0x1406dc240` (vtable `0x141344f58`), neighbor centroid `0x1405f25a0`
 and strength modifier `0x1406dae40`. Disassembly of the driver call at
 `0x1406d3ed1` sets iterations to one and the area-weight flag to false.
-Constructor `+0x10a` selects uniform rather than cotangent centroids.
+Constructor `+0x10a=0` selects uniform centroids. The later Sharp setup enables
+`+0x10a=1`, selecting mean-value centroids (see the wrapper recovery below).
 The default modifier is zero without attribute/position providers, so the
 callback uses the context strength directly. The context's full mask,
 constraint, boundary and overlay paths are still separate work.
@@ -1262,3 +1263,44 @@ Euler 2. Full build and all 65 tests pass.
 The full Make Solid Sharp wrapper `0x1409cf990` still needs warm-start and
 automatic-radius integration and comparison before product enablement. The
 fixture comparison does not establish performance or broader geometry behavior.
+
+## Complete post-extraction Sharp wrapper and mean-value mode (2026-11-20)
+
+Native `solid_sharp_finish` now follows original `0x1409cf990`: three uniform
+relaxation passes at .3, nearest-source projection (`0x1409d0150`), automatic
+mean-edge radius (`0x1405ed880`), feature construction and full refinement. Edge
+statistics sample all three edges of every live triangle in storage order; each
+float length is divided by 3 before accumulation, then divided by triangle count.
+It is not a unique-edge average. The minimum starts at FLT_MAX and maximum at
+FLT_MIN, preserving the original empty/degenerate statistics behavior.
+
+The original wrapper first failed exact positions despite matching warm-start
+and radius statistics. Recovering `0x14050ed60`, called by `0x140bc50d0`, showed
+that Sharp enables context `+0x10a=1`. The earlier direct-loop tests used the
+constructor default zero and therefore validated uniform centroids, not Sharp's
+enabled mode. `0x1405f2c00` obtains neighbor order through `0x1405d2e40`, then
+weights through `0x1405f0ac0`. These are mean-value weights, not cotangents:
+
+- Normalize the center-to-neighbor vector in double precision. Edge lengths below
+  1e-5 get zero weight; normalization uses a 1e-12 cutoff.
+- For the opposite vertex of each incident edge face, normalize center-to-opposite
+  and compute cross magnitude divided by 1+clamped dot: the half-angle tangent.
+  Add finite contributions, divide by edge length, and round that weight to float.
+- Sum float weights in double. Below total .0001, replace with uniform weights.
+  Normalize by dividing each float weight by float(total).
+- Accumulate weighted neighbor positions in float adjacency order, then use the
+  existing simultaneous strength blend. Feature vertices remain locked.
+
+After implementing this mode, all 24 `--wrapper` runs match the actual original
+`0x1409cf990`, including pool history, exact positions/normals/attributes and
+ordered adjacency (459 mutations). Fixtures vary source scale (1/.001) and aspect
+ratio as well as geometry. Warm-start positions and raw/warmed edge statistics
+are separately checked. Some fixtures reproduce original duplicate-triangle
+warnings; matching raw geometry does not imply a valid final solid.
+
+The first wrapper export independently has 26 vertices, 48 faces, one watertight
+consistently wound component, volume 4.653102507581433, Euler 2. Full build and
+all 66 tests pass. `DeleteCriticalSection` is now bound to the isolated harness's
+single-thread platform adapter for original context cleanup; geometry is unpatched.
+Sharp still needs full field/extractor/product integration, real-asset coverage
+and performance work before enablement.

@@ -34,5 +34,19 @@ solid_sharp_refine(const Mesh &, float radius, float offset, bool lock_boundary,
                    const SolidSharpQuery &,
                    const SolidRemeshConstraints *constraints = nullptr,
                    size_t maximum_triangles = 1000000,
-                   const std::function<bool()> &cancelled = {});
+                   const std::function<bool()> &cancelled = {},
+                   bool mean_value_smoothing = false);
+struct SolidSharpEdgeLengths {
+  float minimum, maximum, mean;
+};
+// Original 0x1405ed880: triangle-corner edge samples, float accumulation.
+SolidSharpEdgeLengths solid_sharp_edge_lengths(const Mesh &);
+std::unique_ptr<Mesh>
+solid_sharp_warm_start(const Mesh &, const SolidSharpQuery &,
+                       const std::function<bool()> &cancelled = {});
+// Original 0x1409cf990 post-extraction Sharp path: Fast warm-start, automatic
+// mean-edge radius, feature construction, and full refinement schedule.
+SolidRemeshPass solid_sharp_finish(const Mesh &, const SolidSharpQuery &,
+                                   size_t maximum_triangles = 1000000,
+                                   const std::function<bool()> &cancelled = {});
 } // namespace meshmixer::recovered

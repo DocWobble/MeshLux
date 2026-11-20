@@ -265,6 +265,27 @@ public:
         void(__attribute__((ms_abi)) *)(void *, float, void *, unsigned);
     image_.function<Run>(0xbc4f90)(object.data(), radius, context, 10);
   }
+  SolidSharpEdgeLengths edge_lengths(original_test::Mesh &mesh) {
+    SolidSharpEdgeLengths result;
+    using Run =
+        void(__attribute__((ms_abi)) *)(void *, float *, float *, float *);
+    image_.function<Run>(0x5ed880)(mesh.data(), &result.minimum,
+                                   &result.maximum, &result.mean);
+    return result;
+  }
+  void sharp_finish(original_test::Mesh &mesh) {
+    image_.bind_import("_time64", &fixed_time);
+    image_.bind_import("srand", &fixed_seed);
+    alignas(8) std::array<std::byte, 0x40> operation{}, output{};
+    std::array<void *, 7> worker{};
+    worker[6] = scene_.data();
+    void *worker_ptr = worker.data(), *mesh_ptr = mesh.data();
+    std::memcpy(operation.data() + 0x30, &worker_ptr, 8);
+    std::memcpy(output.data() + 0x38, &mesh_ptr, 8);
+    void *result[2] = {output.data(), nullptr};
+    using Run = void(__attribute__((ms_abi)) *)(void *, void *);
+    image_.function<Run>(0x9cf990)(operation.data(), result);
+  }
   void smooth_project(original_test::Mesh &mesh) {
     using Run = void(__attribute__((ms_abi)) *)(void *, void *, unsigned, float,
                                                 void *);
