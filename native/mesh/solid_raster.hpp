@@ -34,6 +34,17 @@ void solid_stamp_thickness_sphere(const SolidGridLayout &, std::vector<float> &,
                                   const SolidPoint &, float radius,
                                   int padding);
 using SolidNearestQuery = std::function<SolidPoint(const SolidPoint &)>;
+struct SolidSurfaceSample {
+  SolidPoint point;
+  unsigned triangle;
+};
+// Original 0x140751440 sampling schedule, with an explicit CRT-range source.
+std::vector<SolidSurfaceSample>
+solid_sample_surface(const std::vector<std::array<SolidPoint, 3>> &,
+                     float spacing_radius, unsigned consecutive_failures,
+                     unsigned maximum_samples,
+                     const std::function<unsigned()> &random,
+                     const std::function<bool()> &cancelled = {});
 struct SolidThicknessMeasurement {
   SolidPoint center;
   float distance = 0;

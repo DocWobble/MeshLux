@@ -1,4 +1,5 @@
 #include "original_image.hpp"
+#include "original_mesh.hpp"
 #include "solid_raster.hpp"
 #include <cmath>
 #include <cstring>
@@ -16,6 +17,26 @@ struct OriginalGrid {
   float *values;
 };
 namespace {
+unsigned rng_state, rng_calls;
+int __attribute__((ms_abi)) next_random() {
+  ++rng_calls;
+  rng_state = rng_state * 214013u + 2531011u;
+  return (rng_state >> 16) & 32767;
+}
+float __attribute__((ms_abi)) sqrt_float(float x) { return std::sqrt(x); }
+struct RawSample {
+  float radius;
+  SolidPoint point;
+  unsigned triangle, other;
+};
+struct RawSampler {
+  void *mesh;
+  unsigned *faces_begin, *faces_end, *faces_capacity;
+  RawSample *samples_begin, *samples_end, *samples_capacity;
+  float radius = 0;
+  bool enabled = true, accelerated = false;
+};
+static_assert(offsetof(RawSampler, enabled) == 0x3c);
 std::vector<SolidPoint> visited;
 unsigned mode;
 SolidPoint nearest(const SolidPoint &p) {
@@ -104,6 +125,61 @@ int main(int argc, char **argv) {
         throw std::runtime_error("Thickness measurement differs trial " +
                                  std::to_string(trial));
     }
+    image.bind_import("rand", &next_random);
+    image.bind_import("sqrtf", &sqrt_float);
+    using Sample =
+        void(__attribute__((ms_abi)) *)(void *, float, unsigned, int, unsigned);
+    auto sample = image.function<Sample>(0x751440);
+    for (unsigned trial = 0; trial < 100; ++trial) {
+      std::vector<std::array<SolidPoint, 3>> triangles{
+          {{{0, 0, 0}, {2, 0, 0}, {0, 2, 0}}},
+          {{{0, 0, 1}, {0, 2, 1}, {2, 0, 1}}}};
+      for (auto &t : triangles)
+        for (auto &p : t)
+          for (auto &x : p)
+            x += unit(random) * .1f;
+      original_test::Mesh mesh(image);
+      for (const auto &t : triangles) {
+        unsigned start = 0;
+        for (unsigned i = 0; i < 3; ++i) {
+          auto id = mesh.vertex(t[i].data());
+          if (!i)
+            start = id;
+        }
+        mesh.triangle(start, start + 1, start + 2);
+      }
+      std::array<unsigned, 2> ids{0, 1};
+      std::vector<RawSample> output(200);
+      RawSampler raw{mesh.data(),
+                     ids.data(),
+                     ids.data() + 2,
+                     ids.data() + 2,
+                     output.data(),
+                     output.data(),
+                     output.data() + output.size()};
+      float radius = .02f + float(trial % 10) * .045f;
+      unsigned limit = 20 + trial % 20, failures = 5 + trial % 15;
+      rng_state = trial + 1;
+      rng_calls = 0;
+      sample(&raw, radius, failures, 1, limit);
+      unsigned expected_calls = rng_calls;
+      rng_state = trial + 1;
+      rng_calls = 0;
+      auto actual =
+          solid_sample_surface(triangles, radius, failures, limit,
+                               [] { return unsigned(next_random()); });
+      if (actual.size() != std::size_t(raw.samples_end - raw.samples_begin) ||
+          rng_calls != expected_calls)
+        throw std::runtime_error("Surface sampling schedule differs trial " +
+                                 std::to_string(trial));
+      for (unsigned i = 0; i < actual.size(); ++i)
+        if (actual[i].triangle != output[i].triangle ||
+            std::memcmp(actual[i].point.data(), output[i].point.data(), 12))
+          throw std::runtime_error("Surface sample bits differ trial " +
+                                   std::to_string(trial));
+    }
+    std::cout << "100 original/native surface sampling runs match points and "
+                 "random-call order\n";
     std::cout << "1000 original/native thickness measurements match, " << calls
               << " nearest queries\n";
     std::cout << "1000 original/native thickness sphere grids match bitwise\n";

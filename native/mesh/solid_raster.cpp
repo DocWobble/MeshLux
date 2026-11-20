@@ -48,6 +48,62 @@ void solid_stamp_thickness_sphere(const SolidGridLayout &grid,
           value = distance;
       }
 }
+std::vector<SolidSurfaceSample>
+solid_sample_surface(const std::vector<std::array<SolidPoint, 3>> &triangles,
+                     float radius, unsigned failures, unsigned maximum,
+                     const std::function<unsigned()> &random,
+                     const std::function<bool()> &cancelled) {
+  if (!random || !(radius > 0) || !std::isfinite(radius) || !maximum ||
+      !failures)
+    throw std::invalid_argument("Invalid surface sampler options");
+  for (const auto &t : triangles)
+    for (const auto &p : t)
+      for (float x : p)
+        if (!std::isfinite(x))
+          throw std::invalid_argument("Nonfinite surface sample input");
+  auto unit = [&] {
+    auto r = random();
+    if (r > 32767)
+      throw std::invalid_argument("Sampler random source exceeds CRT range");
+    return float(double(r) / 32767.);
+  };
+  std::vector<SolidSurfaceSample> result;
+  if (triangles.empty())
+    return result;
+  unsigned rejected = 0;
+  do {
+    if (cancelled && cancelled())
+      throw std::runtime_error("Make Solid cancelled");
+    if (result.size() >= maximum)
+      break;
+    unsigned id = std::min(unsigned(unit() * float(triangles.size())),
+                           unsigned(triangles.size() - 1));
+    float radial = unit(), split = unit();
+    float root = std::sqrt(radial), w2 = root * split;
+    float w0 = 1.f - root, w1 = (1.f - split) * root;
+    SolidPoint p;
+    for (unsigned a = 0; a < 3; ++a)
+      p[a] = (w0 * triangles[id][0][a] + w1 * triangles[id][1][a]) +
+             w2 * triangles[id][2][a];
+    bool blocked = false;
+    for (const auto &old : result) {
+      float dx = old.point[0] - p[0], dy = old.point[1] - p[1],
+            dz = old.point[2] - p[2];
+      float distance = float(std::sqrt(double((dy * dy + dx * dx) + dz * dz)));
+      if (distance < radius + radius) {
+        blocked = true;
+        break;
+      }
+    }
+    if (blocked)
+      ++rejected;
+    else {
+      result.push_back({p, id});
+      rejected = 0;
+    }
+  } while (rejected < failures);
+  return result;
+}
 SolidThicknessMeasurement
 solid_measure_thickness(const SolidPoint &center, float radius,
                         unsigned iterations, const SolidNearestQuery &nearest) {

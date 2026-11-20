@@ -201,3 +201,12 @@ Added the original iterative centre-motion and distance measurement math.
 One thousand direct original-code comparisons match final float bits and all
 nearest-query sequences, including zero/near-zero directions. Source sample
 generation and full minimum-thickness tool integration remain unfinished.
+
+## Thickness surface sampler recovery
+
+Implemented the original random triangle/barycentric proposal schedule,
+spacing rejection and consecutive-failure termination. One hundred direct
+original-code runs match accepted point bits, triangle IDs and random-call
+counts. The helper currently uses linear spacing queries. Complete thickness
+processing still requires integration and directed inside-query traversal;
+minimum thickness remains unavailable in the GUI.

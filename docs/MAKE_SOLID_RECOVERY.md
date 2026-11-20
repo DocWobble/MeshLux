@@ -1491,3 +1491,36 @@ query before the sphere field union. Surface sampling uses original
 spacing and termination rules. Replacing it with every vertex or arbitrary
 uniform samples would change tool results; this stage is still pending.
 Minimum thickness remains unexposed until that stage and integration work.
+
+## Thickness source sampling schedule (2026-11-20)
+
+Native `solid_sample_surface` now reproduces `0x140751440` for explicit finite
+triangles, positive sample radius, positive failure limit and sample ceiling.
+Each proposal consumes exactly three CRT-range random integers. The first
+selects a triangle uniformly by index (not area weighting), with endpoint
+clamping. The next two produce `root=sqrtf(float(r1/32767.0))` and
+`split=float(r2/32767.0)`, then barycentric weights
+`1-root`, `(1-split)*root`, and `root*split`. Float coordinate sums preserve the
+original two-add order.
+
+Reject a proposal if float distance to any accepted sample is strictly less
+than the sum of sample radii. Distance uses y²+x²+z² float arithmetic, double
+sqrt rounded to float. An accepted proposal resets the consecutive rejection
+count; rejected proposals increment it. Stop at the failure limit or sample
+ceiling. The original uses spatial buckets when enabled; the native helper
+currently evaluates the same predicate by linear traversal. It supports
+cancellation and validates its explicit random source. It does not silently
+truncate a production tool operation because it is not yet wired into one.
+
+One hundred direct original sampler runs compare every accepted point bit,
+triangle provenance, sample count and total random-call count. Inputs vary
+triangle coordinates, spacing radii, sample ceilings, rejection limits and CRT
+streams. These use the original non-accelerated predicate path; accelerated
+original sampling and large-input performance remain unverified. The existing
+1,000 measurement and 1,000 sphere-field comparisons also remain in this test.
+
+Before enabling minimum thickness, connect the sampling stage to the recovered
+inward offset, inside queries, measurement and sphere update, with production
+resource bounds. The general directed inside-query traversal needed by those
+queries remains an integration requirement; substituting axis-only queries
+would change the reference behavior. No GUI control was added at this stage.
