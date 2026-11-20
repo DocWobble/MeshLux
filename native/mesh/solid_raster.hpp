@@ -39,12 +39,15 @@ struct SolidSurfaceSample {
   unsigned triangle;
 };
 // Original 0x140751440 sampling schedule, with an explicit CRT-range source.
+// Accelerated buckets reproduce 0x140753680/0x140750230; bucket_size is the
+// setup radius (not sample radius), defaulting to ten sample radii.
 std::vector<SolidSurfaceSample>
 solid_sample_surface(const std::vector<std::array<SolidPoint, 3>> &,
                      float spacing_radius, unsigned consecutive_failures,
                      unsigned maximum_samples,
                      const std::function<unsigned()> &random,
-                     const std::function<bool()> &cancelled = {});
+                     const std::function<bool()> &cancelled = {},
+                     bool accelerated = true, float bucket_size = 0);
 struct SolidThicknessMeasurement {
   SolidPoint center;
   float distance = 0;

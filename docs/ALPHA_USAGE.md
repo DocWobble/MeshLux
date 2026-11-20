@@ -90,3 +90,7 @@ measurement and sphere-field stages. Zero disables it. For example:
 
 The result changes actual exported geometry. This initial integration still
 needs broad scan validation and complete original-tool comparison.
+
+Thickness sampling now uses the recovered original bucket search. Its default
+sample ceiling is one million; reaching it reports an error without a partial
+commit. The earlier bunny Min Thickness 1 budget failure now completes.

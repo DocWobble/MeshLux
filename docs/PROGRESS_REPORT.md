@@ -244,3 +244,14 @@ claim that current linear native sampling matches the full original tool.
 The characterization is retained; faithful bucket-query recovery is pending.
 A bunny request at Min Thickness 1 also reached the explicit sample budget,
 so large-source thickness performance remains incomplete.
+
+## Accelerated sampler integrated
+
+Recovered and implemented original bucket keys, search ranges and enumeration.
+Five hundred accelerated-original runs and 500 linear-original runs match their
+native counterparts, including point bits and random consumption. Sampling uses
+the accelerated path in Make Solid. The one-million-sample default ceiling lets
+the previous bunny thickness request finish: one observed 13.115-second run,
+5,540 triangles, independently one watertight consistently wound component with
+changed geometry. Desktop workflow and fresh-process export passed. Complete
+original-tool thickness parity remains unproven.

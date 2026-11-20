@@ -1,0 +1,43 @@
+{
+  "sampler_differential_runs": {
+    "original_accelerated": 500,
+    "original_linear": 500
+  },
+  "comparison": "Accepted point float bits, triangle IDs, counts and random-call consumption",
+  "default_maximum_samples": 1000000,
+  "bunny": {
+    "accuracy": 64,
+    "density": 32,
+    "minimum_thickness": 1,
+    "elapsed_single_seconds": 13.115,
+    "vertices": 2772,
+    "faces": 5540,
+    "watertight": true,
+    "winding_consistent": true,
+    "components": 1,
+    "euler": 2,
+    "volume": 27262.963596348633,
+    "zero_thickness_volume": 27262.281380544493,
+    "stl_differs": true
+  },
+  "plate": {
+    "vertices": 21370,
+    "faces": 42736,
+    "watertight": true,
+    "winding_consistent": true,
+    "components": 1,
+    "volume": 2.17431326109538,
+    "ray_thicknesses": [
+      0.4465538307680921,
+      0.4430644656081053,
+      0.445374991751752
+    ]
+  },
+  "desktop_smoke_exit": 0,
+  "fresh_process_export_exit": 0,
+  "limitations": [
+    "Single runtime observation concurrent with test suite",
+    "Full original thickness phase comparison pending",
+    "No global wall-thickness guarantee from the bunny inspection"
+  ]
+}

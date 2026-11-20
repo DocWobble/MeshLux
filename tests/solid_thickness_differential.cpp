@@ -130,7 +130,7 @@ int main(int argc, char **argv) {
     using Sample =
         void(__attribute__((ms_abi)) *)(void *, float, unsigned, int, unsigned);
     auto sample = image.function<Sample>(0x751440);
-    for (unsigned trial = 0; trial < 100; ++trial) {
+    for (unsigned trial = 0; trial < 1000; ++trial) {
       std::vector<std::array<SolidPoint, 3>> triangles{
           {{{0, 0, 0}, {2, 0, 0}, {0, 2, 0}}},
           {{{0, 0, 1}, {0, 2, 1}, {2, 0, 1}}}};
@@ -138,6 +138,11 @@ int main(int argc, char **argv) {
         for (auto &p : t)
           for (auto &x : p)
             x += unit(random) * .1f;
+      float scale = std::ldexp(1.f, (int(trial % 4) - 1) * 8);
+      for (auto &t : triangles)
+        for (auto &p : t)
+          for (auto &x : p)
+            x *= scale;
       original_test::Mesh mesh(image);
       for (const auto &t : triangles) {
         unsigned start = 0;
@@ -163,7 +168,7 @@ int main(int argc, char **argv) {
       rng_calls = 0;
       alignas(16) std::array<std::byte, 0x400> accelerated{};
       void *sampler = &raw;
-      if (trial == 11) {
+      if (trial % 2) {
         using Construct = void(__attribute__((ms_abi)) *)(void *);
         using Configure = void(__attribute__((ms_abi)) *)(void *, float);
         image.function<Construct>(0x7504d0)(accelerated.data());
@@ -172,48 +177,15 @@ int main(int argc, char **argv) {
         sampler = accelerated.data();
       }
       sample(sampler, radius, failures, 1, limit);
-      if (trial == 11)
+      if (trial % 2)
         std::memcpy(&raw, accelerated.data(), sizeof raw);
       unsigned expected_calls = rng_calls;
       rng_state = trial + 1;
       rng_calls = 0;
-      auto actual =
-          solid_sample_surface(triangles, radius, failures, limit,
-                               [] { return unsigned(next_random()); });
-      if (trial == 11) {
-        float closest = 1e30f;
-        for (auto *a = raw.samples_begin; a != raw.samples_end; ++a)
-          for (auto *b = raw.samples_begin; b != a; ++b) {
-            float dx = a->point[0] - b->point[0],
-                  dy = a->point[1] - b->point[1],
-                  dz = a->point[2] - b->point[2];
-            closest = std::min(
-                closest,
-                float(std::sqrt(double((dy * dy + dx * dx) + dz * dz))));
-          }
-        if (raw.samples_end - raw.samples_begin != 31 ||
-            expected_calls != 108 || rng_calls != 111 ||
-            !(closest < radius + radius))
-          throw std::runtime_error(
-              "Accelerated sampler characterization changed");
-        std::cout << "Original accelerated trial 11: 31 samples, 108 draws, "
-                     "minimum spacing "
-                  << closest << " versus linear radius sum " << radius + radius
-                  << '\n';
-        // The production original uses buckets with a 1.1*max-radius search.
-        // Preserve that observed discrepancy, then compare the linear path.
-        raw.samples_end = raw.samples_begin;
-        raw.radius = 0;
-        raw.accelerated = false;
-        rng_state = trial + 1;
-        rng_calls = 0;
-        sample(&raw, radius, failures, 1, limit);
-        expected_calls = rng_calls;
-        rng_state = trial + 1;
-        rng_calls = 0;
-        actual = solid_sample_surface(triangles, radius, failures, limit,
-                                      [] { return unsigned(next_random()); });
-      }
+      auto actual = solid_sample_surface(
+          triangles, radius, failures, limit,
+          [] { return unsigned(next_random()); }, {}, bool(trial % 2),
+          radius * 10.f);
       if (actual.size() != std::size_t(raw.samples_end - raw.samples_begin) ||
           rng_calls != expected_calls)
         throw std::runtime_error(
@@ -227,7 +199,7 @@ int main(int argc, char **argv) {
           throw std::runtime_error("Surface sample bits differ trial " +
                                    std::to_string(trial));
     }
-    std::cout << "100 original/native surface sampling runs (50 accelerated) "
+    std::cout << "1000 original/native surface sampling runs (500 accelerated) "
                  "match points and "
                  "random-call order\n";
     std::cout << "1000 original/native thickness measurements match, " << calls

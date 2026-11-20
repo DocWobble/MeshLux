@@ -1621,3 +1621,44 @@ returned `Make Solid thickness sample budget exceeded` after one observed
 7.234-second run. No result was committed. Current default budget is 100,000
 samples. Larger-source sampling performance and the accelerated schedule are
 remaining functional/performance gaps in the exposed initial thickness workflow.
+
+## Recovered accelerated sampling (2026-11-20)
+
+Recovered bucket insertion `0x140753850` and range enumeration `0x140750230`.
+Setup origin is the minimum bounds of selected face vertices. Cell width is
+`max(longestExtent*0.0078125f, setupRadius)`; the production setup radius is the
+thickness target radius, distinct from the sample radius (target*0.1f).
+Insertion keys use floorf((point-origin)/width). Query lower/upper keys use
+floorf(((point +/- searchRadius)-origin)/width), retaining float operation order.
+Cells enumerate X fastest, then Y, then Z; samples within each cell retain
+insertion order. Search radius is 1.1 times maximum accepted sample radius.
+The exact radius-sum predicate remains unchanged.
+
+Native sampling now implements this accelerated schedule with a sparse map of
+buckets. The linear path remains explicitly selectable for reference callers.
+Expanded to 1,000 direct original runs: 500 accelerated and 500 linear. Accepted
+point bits, provenance, counts and random consumption agree on each path,
+including the former trial-11 mismatch. The corpus now varies coordinate scale
+from 1/256 to 65536, exercising both setup-radius and extent-derived cell widths.
+This resolves the observed bucket-schedule gap on that corpus, not every
+possible original tool workflow.
+
+The default thickness sample ceiling is now one million. The original 100,000
+ceiling remains explicitly testable via SolidOptions; reaching any ceiling still
+throws and preserves input. Under the old ceiling the bucketed bunny attempt
+reported the budget error in 0.604 s versus the earlier linear 7.234 s; these
+paths have different sample traces, so this is not an equal-work speed ratio.
+
+With the new ceiling, bunny Accurate 64/32, Min Thickness 1 completed in one
+13.115-second run (concurrent with suite verification), producing 2,772 vertices
+and 5,540 triangles. Independent inspection: one watertight consistently wound
+component, Euler 2, volume 27262.963596348633 versus zero-thickness baseline
+27262.281380544493. The STLs differ. This demonstrates completion and geometric
+effect, not a global wall-thickness guarantee over the bunny.
+
+The plate 64/64 with Min Thickness 0.4 now exports 21,370 vertices and 42,736
+faces, one watertight consistently wound component, Euler 2, volume
+2.17431326109538. Three inspected vertical thicknesses are 0.4465538307680921,
+0.4430644656081053 and 0.445374991751752. Normal desktop build, GUI thickness
+workflow and separate-process reopening/export passed. Full original thickness
+phase/tool comparison and broad damaged-scan testing remain pending.

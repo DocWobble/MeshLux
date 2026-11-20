@@ -179,7 +179,7 @@ std::unique_ptr<Mesh> make_solid(const Mesh &source,
     float inward = solid_sharp_edge_lengths(*clean).minimum * .25f;
     auto surfaceSamples = solid_sample_surface(
         triangles, radius * .1f, 50, options.maximum_thickness_samples,
-        insideRandom, options.cancelled);
+        insideRandom, options.cancelled, true, radius);
     if (surfaceSamples.size() == options.maximum_thickness_samples)
       throw std::runtime_error("Make Solid thickness sample budget exceeded");
     std::vector<SolidThicknessMeasurement> candidates;

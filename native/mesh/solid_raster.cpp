@@ -2,6 +2,7 @@
 #include <algorithm>
 #include <cmath>
 #include <limits>
+#include <map>
 #include <optional>
 #include <stdexcept>
 namespace meshmixer::recovered {
@@ -52,9 +53,10 @@ std::vector<SolidSurfaceSample>
 solid_sample_surface(const std::vector<std::array<SolidPoint, 3>> &triangles,
                      float radius, unsigned failures, unsigned maximum,
                      const std::function<unsigned()> &random,
-                     const std::function<bool()> &cancelled) {
+                     const std::function<bool()> &cancelled, bool accelerated,
+                     float bucket_size) {
   if (!random || !(radius > 0) || !std::isfinite(radius) || !maximum ||
-      !failures)
+      !failures || !std::isfinite(bucket_size) || bucket_size < 0)
     throw std::invalid_argument("Invalid surface sampler options");
   for (const auto &t : triangles)
     for (const auto &p : t)
@@ -70,6 +72,33 @@ solid_sample_surface(const std::vector<std::array<SolidPoint, 3>> &triangles,
   std::vector<SolidSurfaceSample> result;
   if (triangles.empty())
     return result;
+  SolidPoint origin = triangles[0][0], upper = origin;
+  for (const auto &t : triangles)
+    for (const auto &p : t)
+      for (unsigned a = 0; a < 3; ++a) {
+        origin[a] = std::min(origin[a], p[a]);
+        upper[a] = std::max(upper[a], p[a]);
+      }
+  float extent = std::max(
+      {upper[0] - origin[0], upper[1] - origin[1], upper[2] - origin[2]});
+  float width = std::max(extent * .0078125f,
+                         bucket_size > 0 ? bucket_size : radius * 10.f);
+  if (!(width > 0) || !std::isfinite(width))
+    throw std::invalid_argument("Unrepresentable surface sampler cell size");
+  using Cell = std::array<int, 3>;
+  std::map<Cell, std::vector<unsigned>> buckets;
+  auto cell = [&](const SolidPoint &p, float padding) {
+    Cell key;
+    for (unsigned a = 0; a < 3; ++a) {
+      float v = std::floor(((p[a] + padding) - origin[a]) / width);
+      if (!std::isfinite(v) ||
+          double(v) < double(std::numeric_limits<int>::min()) ||
+          double(v) > double(std::numeric_limits<int>::max() - 1))
+        throw std::runtime_error("Unrepresentable surface sampling bucket");
+      key[a] = int(v);
+    }
+    return key;
+  };
   unsigned rejected = 0;
   do {
     if (cancelled && cancelled())
@@ -86,18 +115,38 @@ solid_sample_surface(const std::vector<std::array<SolidPoint, 3>> &triangles,
       p[a] = (w0 * triangles[id][0][a] + w1 * triangles[id][1][a]) +
              w2 * triangles[id][2][a];
     bool blocked = false;
-    for (const auto &old : result) {
+    auto close = [&](const SolidSurfaceSample &old) {
       float dx = old.point[0] - p[0], dy = old.point[1] - p[1],
             dz = old.point[2] - p[2];
       float distance = float(std::sqrt(double((dy * dy + dx * dx) + dz * dz)));
-      if (distance < radius + radius) {
-        blocked = true;
-        break;
-      }
+      return distance < radius + radius;
+    };
+    if (accelerated) {
+      float search = result.empty() ? 0.f : radius * 1.1f;
+      auto lo = cell(p, -search), hi = cell(p, search);
+      for (int z = lo[2]; z <= hi[2] && !blocked; ++z)
+        for (int y = lo[1]; y <= hi[1] && !blocked; ++y)
+          for (int x = lo[0]; x <= hi[0] && !blocked; ++x) {
+            auto found = buckets.find({x, y, z});
+            if (found != buckets.end())
+              for (unsigned id : found->second)
+                if (close(result[id])) {
+                  blocked = true;
+                  break;
+                }
+          }
+    } else {
+      for (const auto &old : result)
+        if (close(old)) {
+          blocked = true;
+          break;
+        }
     }
     if (blocked)
       ++rejected;
     else {
+      if (accelerated)
+        buckets[cell(p, 0)].push_back(unsigned(result.size()));
       result.push_back({p, id});
       rejected = 0;
     }
