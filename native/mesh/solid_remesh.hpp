@@ -129,4 +129,20 @@ solid_remesh_split_pass(const Mesh &, float maximum_length,
                         const std::function<bool()> &cancelled = {},
                         const SolidRemeshConstraints *constraints = nullptr);
 
+struct SolidRemeshPass {
+  std::unique_ptr<Mesh> mesh;
+  SolidRemeshConstraints constraints;
+  // Current compact slots -> original/generated slots within this pass.
+  std::vector<unsigned> vertex_keys, face_keys;
+  unsigned splits = 0, collapses = 0, cleanups = 0, flips = 0;
+};
+// WIP composition of original 0x1406d38d0: combined oracle currently fails
+// face-slot/order correspondence. Not yet suitable for Sharp integration.
+SolidRemeshPass
+solid_remesh_pass(const Mesh &, float minimum_length, float maximum_length,
+                  float smoothing,
+                  const SolidRemeshConstraints *constraints = nullptr,
+                  size_t maximum_triangles = 1000000,
+                  const std::function<bool()> &cancelled = {});
+
 } // namespace meshmixer::recovered

@@ -9,6 +9,15 @@ Likewise the closed-mesh Manifold Boolean backend is a temporary fallback, not
 recovery of Meshmixer's adaptive Boolean mathematics.
 
 
+## WIP combined driver checkpoint — 2026-11-20
+
+The composed `solid_remesh_pass` now runs the recovered stages in driver order,
+but its full original-driver comparison fails on face-slot/order correspondence
+in case 6. The current build succeeds with 60/61 tests passing. This does not
+enable Sharp or supersede the scoped nature of the individual stage evidence.
+See the [progress report](PROGRESS_REPORT.md) for the exact failure, reproduction,
+working hypothesis and remaining work. The failing regression is kept enabled.
+
 ## Three-face fan cleanup — 2026-11-19
 
 Recovered `0x1406d6ca0`, its collector `0x1406dc510` (vtable

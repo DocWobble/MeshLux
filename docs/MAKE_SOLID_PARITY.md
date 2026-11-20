@@ -5,30 +5,12 @@ native Linux. The product Accurate backend now uses recovered original field/ext
 Completing individual helpers or passing the current suite does not complete this
 goal. The reported cut-bunny failure remains a required real project case.
 
-The serial mode-0 remesher flip pass now matches 30 successive original pass
-comparisons (183 flips); see the recovery log. This advances Sharp's internal
-remeshing dependencies but does not complete or enable Sharp mode. Collapse,
-context smoothing and complete driver integration remain outstanding.
-
-Uniform collapse proposal math now matches 18,000 original decisions, including
-exact threshold boundaries and degenerate faces. Original runtime constant
-initialization is exercised rather than guessed. Interior-edge default collapse application now matches 801 original mutations,
-with 199 matching connectivity rejections. Uniform linear collapse scheduling now matches 30 complete original passes
-(150 collapses). General boundary handling, remesher context constraints,
-the remaining smoothing constraint paths and full Sharp integration remain
-unfinished. Default uniform context smoothing now matches 30 successive
-original passes, preserving unrelated vertex attributes. Oversized
-collapse thresholds can produce zero-volume original results; matching those
-results is not evidence of fabrication suitability.
-
-Feature-constraint construction now matches 23,200 original directed edge
-queries and 3,600 vertex queries; constrained smoothing matches 400 original
-runs. Constraint graph updates now match 6,000 sequential operations, and 30
-constrained split passes match the original. Constrained flip integration now matches 90 successive original passes,
-including both feature rejection rules. Constrained collapse and feature-map compaction now match 150 original passes,
-including fixed positions and retained attributes. Three-face fan cleanup now matches 270 complete original runs with seeded
-face metadata. Additional context policies, combined state/order behavior,
-bookkeeping and full Sharp pipeline integration remain unfinished.
+Current checkpoint: see the dated [progress report](PROGRESS_REPORT.md).
+The recovered split, collapse, cleanup, flip, smoothing and feature-constraint
+stages have scoped original-executable comparisons. Their combined sequence is
+now implemented as WIP, but its original comparison fails on face-slot/order
+correspondence. The current build succeeds with 60 of 61 tests passing.
+Sharp remains unavailable; no complete mode or performance parity is claimed.
 
 ## Required surface
 

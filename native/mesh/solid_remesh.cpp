@@ -989,4 +989,72 @@ solid_remesh_three_face_pass(const Mesh &source,
   return result;
 }
 
+SolidRemeshPass solid_remesh_pass(const Mesh &source, float minimum,
+                                  float maximum, float smoothing,
+                                  const SolidRemeshConstraints *constraints,
+                                  size_t maximum_triangles,
+                                  const std::function<bool()> &cancelled) {
+  if (!std::isfinite(minimum) || minimum < 0 || !std::isfinite(maximum) ||
+      maximum <= 0 || !std::isfinite(smoothing) || smoothing < 0)
+    throw std::invalid_argument("Invalid combined remesher settings");
+  if (cancelled && cancelled())
+    throw std::runtime_error("Make Solid cancelled");
+  SolidRemeshPass result;
+  if (constraints)
+    result.constraints = *constraints;
+  result.mesh = copy_mesh(source);
+  for (unsigned id = 0; id < source.vertex_pool().extent(); ++id)
+    result.vertex_keys.push_back(id);
+  for (unsigned id = 0; id < source.triangle_pool().extent(); ++id)
+    result.face_keys.push_back(id);
+  auto remap = [](auto &keys, const auto &ids, size_t size) {
+    std::vector<unsigned> next(size, ~0u);
+    for (auto [old, out] : ids)
+      next[out] = keys.at(old);
+    keys = std::move(next);
+  };
+  if (maximum < std::numeric_limits<float>::max()) {
+    auto stage =
+        solid_remesh_split_pass(*result.mesh, maximum, maximum_triangles,
+                                cancelled, &result.constraints);
+    result.splits = stage.split_edges.size();
+    for (unsigned id = result.vertex_keys.size();
+         id < stage.mesh->vertex_pool().extent(); ++id)
+      result.vertex_keys.push_back(id);
+    for (unsigned id = result.face_keys.size();
+         id < stage.mesh->triangle_pool().extent(); ++id)
+      result.face_keys.push_back(id);
+    result.mesh = std::move(stage.mesh);
+    result.constraints = std::move(stage.constraints);
+  }
+  if (minimum > 0) {
+    auto stage = solid_remesh_collapse_pass(*result.mesh, minimum, cancelled,
+                                            &result.constraints);
+    result.collapses = stage.applied;
+    remap(result.vertex_keys, stage.vertex_ids,
+          stage.mesh->vertex_pool().extent());
+    remap(result.face_keys, stage.face_ids,
+          stage.mesh->triangle_pool().extent());
+    result.mesh = std::move(stage.mesh);
+    result.constraints = std::move(stage.constraints);
+    auto cleanup = solid_remesh_three_face_pass(*result.mesh,
+                                                &result.constraints, cancelled);
+    result.cleanups = cleanup.applied;
+    remap(result.vertex_keys, cleanup.vertex_ids,
+          cleanup.mesh->vertex_pool().extent());
+    remap(result.face_keys, cleanup.face_ids,
+          cleanup.mesh->triangle_pool().extent());
+    result.mesh = std::move(cleanup.mesh);
+    result.constraints = std::move(cleanup.constraints);
+  }
+  auto flip =
+      solid_remesh_flip_pass(*result.mesh, .2f, cancelled, &result.constraints);
+  result.flips = flip.applied;
+  result.mesh = std::move(flip.mesh);
+  if (smoothing > 0)
+    result.mesh = solid_remesh_smooth_pass(*result.mesh, 1, smoothing,
+                                           cancelled, &result.constraints);
+  return result;
+}
+
 } // namespace meshmixer::recovered

@@ -5,6 +5,10 @@ recreate its functionality and workflows in a native Linux application. The inst
 original executable is the behavioral reference. The current C++/Qt implementation
 is an incomplete reconstruction and does not yet satisfy that goal.
 
+Current checkpoint: [progress report](docs/PROGRESS_REPORT.md). The build succeeds;
+60 of 61 tests pass. The new combined-remesher comparison has a known failure.
+Sharp Edge Preserve is not enabled.
+
 Try the [native alpha workflow](docs/ALPHA_USAGE.md).
 
 Make Solid now runs recovered original Fast/Accurate fields and seeded extraction.
