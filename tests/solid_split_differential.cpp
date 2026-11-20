@@ -1,3 +1,4 @@
+#include "compare_original_adjacency.hpp"
 #include "inspection.hpp"
 #include "mesh_fixtures.hpp"
 #include "original_mesh.hpp"
@@ -114,6 +115,14 @@ int main(int argc, char **argv) {
                 native->mesh->triangle_pool().extent())
           throw std::runtime_error(
               "Split counts or new vertex identity differ");
+        std::vector<unsigned> vk(native->mesh->vertex_pool().extent()),
+            fk(native->mesh->triangle_pool().extent());
+        for (unsigned id = 0; id < vk.size(); ++id)
+          vk[id] = id;
+        for (unsigned id = 0; id < fk.size(); ++id)
+          fk[id] = id;
+        original_test::compare_adjacency(original.data(), *native->mesh, vk,
+                                         fk);
         for (unsigned id = 0; id < vertex_storage_extent(view); ++id) {
           const auto &a =
               view.blocks[id / view.block_size].records[id % view.block_size];

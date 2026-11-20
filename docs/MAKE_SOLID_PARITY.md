@@ -7,10 +7,10 @@ goal. The reported cut-bunny failure remains a required real project case.
 
 Current checkpoint: see the dated [progress report](PROGRESS_REPORT.md).
 The recovered split, collapse, cleanup, flip, smoothing and feature-constraint
-stages have scoped original-executable comparisons. Their combined sequence is
-now implemented as WIP, but its original comparison fails on face-slot/order
-correspondence. The current build succeeds with 60 of 61 tests passing.
-Sharp remains unavailable; no complete mode or performance parity is claimed.
+stages now compose into 24 original-matching single passes, including exact
+geometry, face-slot correspondence and ordered adjacency. All 61 tests pass.
+Repeated Sharp iterations, remaining context policies, production performance
+and complete mode/UI integration are not yet verified; Sharp remains unavailable.
 
 ## Required surface
 

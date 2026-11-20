@@ -1,7 +1,9 @@
 #include "solid_remesh.hpp"
+#include "edge_adjacency.hpp"
 #include "editing.hpp"
 #include "inspection.hpp"
 #include "solid_sharp.hpp"
+#include "triangle_adjacency.hpp"
 #include <algorithm>
 #include <cmath>
 #include <cstring>
@@ -315,6 +317,20 @@ SolidRemeshFlipResult solid_remesh_apply_flip(const Mesh &source,
         source.triangle_pool().record(id).unknown_tail;
     result.face_ids.emplace(id, out);
   }
+  auto orders = triangle_adjacency_orders(source);
+  EdgeAdjacencyOrder edge_order(source);
+  for (unsigned face : e.triangles) {
+    auto f = source.triangle_pool().record(face).vertices;
+    erase_incident_face(orders, f, face);
+    edge_order.erase(face, f);
+  }
+  for (unsigned side = 0; side < 2; ++side) {
+    append_incident_face(orders, faces[side], e.triangles[side]);
+    edge_order.append(e.triangles[side], faces[side]);
+  }
+  remap_triangle_adjacency(*result.mesh, orders, result.vertex_ids,
+                           result.face_ids);
+  edge_order.restore(*result.mesh, result.vertex_ids, result.face_ids);
   return result;
 }
 
@@ -450,6 +466,30 @@ solid_remesh_apply_collapse(const Mesh &source, unsigned edge,
     result.mesh->triangle_pool().record(out).unknown_tail = face.unknown_tail;
     result.face_ids.emplace(id, out);
   }
+  EdgeAdjacencyOrder edge_order(source);
+  auto orders = triangle_adjacency_orders(source);
+  const auto removed_order = orders[removed];
+  for (unsigned face : removed_order) {
+    if (face == e.triangles[0] || face == e.triangles[1])
+      continue;
+    auto old = source.triangle_pool().record(face).vertices, next = old;
+    for (unsigned &v : next)
+      if (v == removed)
+        v = retained;
+    edge_order.replace(face, old, next);
+    erase_incident_face(orders, old, face);
+    append_incident_face(orders, next, face);
+  }
+  auto incident = e.triangles;
+  std::sort(incident.begin(), incident.end());
+  for (unsigned face : incident) {
+    auto f = source.triangle_pool().record(face).vertices;
+    erase_incident_face(orders, f, face);
+    edge_order.erase(face, f);
+  }
+  remap_triangle_adjacency(*result.mesh, orders, result.vertex_ids,
+                           result.face_ids);
+  edge_order.restore(*result.mesh, result.vertex_ids, result.face_ids);
   return result;
 }
 SolidRemeshSplitResult solid_remesh_apply_split(const Mesh &source,
@@ -538,6 +578,43 @@ SolidRemeshSplitResult solid_remesh_apply_split(const Mesh &source,
               tail.begin() + 4);
     result.child_faces.emplace(id, out);
   }
+  auto initial = triangle_adjacency_orders(source);
+  std::vector<std::vector<unsigned>> orders(
+      result.mesh->vertex_pool().extent());
+  for (auto [old, out] : result.vertex_ids)
+    for (unsigned face : initial[old])
+      orders[out].push_back(result.face_ids.at(face));
+  EdgeAdjacencyOrder edge_order(source);
+  auto vertices = result.vertex_ids, face_ids = result.face_ids;
+  const unsigned inserted = source.vertex_pool().extent();
+  vertices[inserted] = result.new_vertex;
+  std::map<unsigned, unsigned> reverse;
+  for (auto [old, out] : vertices)
+    reverse[out] = old;
+  unsigned child_id = source.triangle_pool().extent();
+  for (unsigned face : incident) {
+    auto old = source.triangle_pool().record(face).vertices;
+    auto next =
+        result.mesh->triangle_pool().record(result.face_ids.at(face)).vertices;
+    auto child = result.mesh->triangle_pool()
+                     .record(result.child_faces.at(face))
+                     .vertices;
+    auto mapped_old = old, logical_next = next, logical_child = child;
+    for (unsigned &v : mapped_old)
+      v = result.vertex_ids.at(v);
+    for (unsigned &v : logical_next)
+      v = reverse.at(v);
+    for (unsigned &v : logical_child)
+      v = reverse.at(v);
+    erase_incident_face(orders, mapped_old, result.face_ids.at(face));
+    append_incident_face(orders, next, result.face_ids.at(face));
+    append_incident_face(orders, child, result.child_faces.at(face));
+    edge_order.replace(face, old, logical_next);
+    edge_order.append(child_id, logical_child);
+    face_ids[child_id++] = result.child_faces.at(face);
+  }
+  restore_triangle_adjacency(*result.mesh, orders);
+  edge_order.restore(*result.mesh, vertices, face_ids);
   return result;
 }
 
@@ -556,7 +633,7 @@ solid_remesh_split_pass(const Mesh &source, float maximum,
   const auto diagnosis = inspect_mesh(source);
   if (diagnosis.boundary_count || diagnosis.nonmanifold_edges ||
       diagnosis.nonmanifold_vertices || diagnosis.nonfinite_faces ||
-      diagnosis.degenerate_faces || diagnosis.winding_edges)
+      diagnosis.winding_edges)
     throw std::invalid_argument(
         "Uniform split pass requires closed manifold geometry");
   auto view = source.view();
@@ -645,7 +722,7 @@ solid_remesh_flip_pass(const Mesh &source, float limit,
   auto diagnosis = inspect_mesh(source);
   if (diagnosis.boundary_count || diagnosis.nonmanifold_edges ||
       diagnosis.nonmanifold_vertices || diagnosis.nonfinite_faces ||
-      diagnosis.degenerate_faces || diagnosis.winding_edges)
+      diagnosis.winding_edges)
     throw std::invalid_argument("Flip pass requires closed manifold geometry");
   auto view = source.view();
   for (unsigned id = 0; id < source.vertex_pool().extent(); ++id)
@@ -666,6 +743,24 @@ solid_remesh_flip_pass(const Mesh &source, float limit,
     cancel();
     if (auto candidate =
             solid_remesh_flip_candidate(*result.mesh, id, limit, constraints)) {
+      // Original 0x1405c88a0 can reject a geometrically eligible flip if
+      // the replacement diagonal already exists. The driver then continues.
+      bool exists = false;
+      const auto *adj =
+          result.mesh->vertex_pool().record(candidate->opposite[0]).adjacency;
+      auto check = [&](unsigned edge) {
+        auto vertices = result.mesh->edge_pool().record(edge).vertices;
+        exists |= vertices[0] == candidate->opposite[1] ||
+                  vertices[1] == candidate->opposite[1];
+      };
+      for (unsigned i = 0; i < std::min(adj->edge_count, 7u); ++i)
+        check(adj->edges[i]);
+      for (auto *node = adj->edge_overflow; node; node = node->next)
+        check(node->id);
+      if (exists) {
+        ++result.mutation_rejections;
+        continue;
+      }
       auto flip = solid_remesh_apply_flip(*result.mesh, candidate->edge);
       result.mesh = std::move(flip.mesh);
       ++result.applied;
@@ -688,7 +783,7 @@ solid_remesh_collapse_pass(const Mesh &source, float minimum,
   const auto diagnosis = inspect_mesh(source);
   if (diagnosis.boundary_count || diagnosis.nonmanifold_edges ||
       diagnosis.nonmanifold_vertices || diagnosis.nonfinite_faces ||
-      diagnosis.degenerate_faces || diagnosis.winding_edges)
+      diagnosis.winding_edges)
     throw std::invalid_argument(
         "Collapse pass requires closed manifold geometry");
   SolidRemeshCollapsePass result;
@@ -833,7 +928,7 @@ solid_remesh_smooth_pass(const Mesh &source, unsigned iterations,
   auto report = inspect_mesh(source);
   if (report.boundary_count || report.nonmanifold_edges ||
       report.nonmanifold_vertices || report.nonfinite_faces ||
-      report.degenerate_faces || report.winding_edges)
+      report.winding_edges)
     throw std::invalid_argument(
         "Context smoothing requires closed manifold geometry");
   auto view = source.view();
@@ -900,9 +995,14 @@ solid_remesh_three_face_pass(const Mesh &source,
   auto report = inspect_mesh(source);
   if (report.boundary_count || report.nonmanifold_edges ||
       report.nonmanifold_vertices || report.nonfinite_faces ||
-      report.degenerate_faces || report.winding_edges)
+      report.winding_edges)
     throw std::invalid_argument(
-        "Three-face cleanup requires closed manifold input");
+        "Three-face cleanup requires closed manifold input: boundaries=" +
+        std::to_string(report.boundary_count) +
+        " nonmanifold=" + std::to_string(report.nonmanifold_edges) + "," +
+        std::to_string(report.nonmanifold_vertices) +
+        " degenerate=" + std::to_string(report.degenerate_faces) +
+        " winding=" + std::to_string(report.winding_edges));
   auto view = source.view();
   std::set<unsigned> candidates;
   for (unsigned id = 0; id < source.vertex_pool().extent(); ++id) {
@@ -922,6 +1022,8 @@ solid_remesh_three_face_pass(const Mesh &source,
   result.mesh = std::make_unique<Mesh>();
   if (constraints)
     result.constraints = *constraints;
+  auto orders = triangle_adjacency_orders(source);
+  EdgeAdjacencyOrder edge_order(source);
   std::set<unsigned> removed_vertices, removed_faces;
   struct Replacement {
     std::array<unsigned, 3> vertices;
@@ -953,6 +1055,14 @@ solid_remesh_three_face_pass(const Mesh &source,
     removed_vertices.insert(vertex);
     for (unsigned i = 0; i < 3; ++i)
       removed_faces.insert(adj->triangles[i]);
+    for (unsigned i = 0; i < 3; ++i) {
+      unsigned face = adj->triangles[i];
+      auto f = source.triangle_pool().record(face).vertices;
+      erase_incident_face(orders, f, face);
+      edge_order.erase(face, f);
+    }
+    append_incident_face(orders, triangle, adj->triangles[2]);
+    edge_order.append(adj->triangles[2], triangle);
     ++result.applied;
   }
   for (unsigned id = 0; id < source.vertex_pool().extent(); ++id) {
@@ -985,6 +1095,9 @@ solid_remesh_three_face_pass(const Mesh &source,
     result.mesh->triangle_pool().record(out).unknown_tail = tail;
     result.face_ids.emplace(id, out);
   }
+  remap_triangle_adjacency(*result.mesh, orders, result.vertex_ids,
+                           result.face_ids);
+  edge_order.restore(*result.mesh, result.vertex_ids, result.face_ids);
   result.constraints.remap(result.vertex_ids);
   return result;
 }
@@ -1049,6 +1162,7 @@ SolidRemeshPass solid_remesh_pass(const Mesh &source, float minimum,
   }
   auto flip =
       solid_remesh_flip_pass(*result.mesh, .2f, cancelled, &result.constraints);
+  result.flip_rejections = flip.mutation_rejections;
   result.flips = flip.applied;
   result.mesh = std::move(flip.mesh);
   if (smoothing > 0)

@@ -1,9 +1,9 @@
 # MeshLux progress report
 
-Snapshot: **2026-11-20, 07:37 UTC**. This report accompanies a WIP source checkpoint,
-not a release candidate. The last fully passing checkpoint is `d556a35` (60/60
-tests). The checkpoint containing this report includes the unfinished combined
-remesher and its failing regression.
+Snapshot: **2026-11-20, 11:46 UTC**. This is a development checkpoint, not a
+release candidate. Build and all **61 tests pass**. The combined-pass regression
+pushed in WIP `3c41d70` is now resolved with its strict comparison retained and
+expanded to cover adjacency order.
 
 ## Objective and overall status
 
@@ -58,9 +58,9 @@ one watertight consistently wound component, volume 2.472776688 and Euler number
 2. Earlier constrained-collapse and smoothing exports likewise passed their
 recorded topology inspections. Those observations apply to those artifacts.
 
-## Work pushed in this checkpoint
+## Combined remesher status
 
-The WIP `solid_remesh_pass` composes the original default sequence:
+`solid_remesh_pass` composes the original default sequence:
 
 1. Split edges above the maximum length.
 2. Collapse edges below the minimum length.
@@ -73,20 +73,33 @@ steps. The new `solid-remesh-pass-original-differential` test invokes the actual
 original driver, `0x1406d38d0`, against the composed native path. This path is
 not connected to the product's Make Solid UI.
 
-**This new comparison currently fails.** In failing case 6, the native sequence
-reports 18 splits, 16 collapses, one cleanup and zero flips. Vertex checks pass
-up to the face comparison. The original replacement triangle occupies face slot
-10 with ordered vertices `(9,13,4)`; native correspondence assigns slot 23 with
-`(4,9,13)`. Those particular triangles are cyclically equivalent, but the
-face-slot/order contract is not reproduced. Execution stops there; later cases
-and the complete combined sequence are not verified.
+**The combined comparison now passes all 24 cases**, covering two shapes, two
+minimum lengths, three coordinate variations and two feature thresholds, with
+maximum length 1.5 and smoothing strength 0.01. These runs exercise 772 mutations
+and two mutation-time flip rejections. Checks cover exact vertex/normal bits,
+retained attributes, live original IDs, ordered triangles, feature queries,
+ordered vertex-face adjacency, ordered vertex-edge adjacency, and the primary
+face order on each edge. Raw split and collapse comparisons also now inspect
+adjacency directly.
 
-The leading explanation is adjacency ordering retained by the original's
-in-place mutations versus ordering recreated by native immutable rebuilds.
-That is a **working hypothesis**, not a completed diagnosis. Relevant original
-mutation routines `0x1405d0a90` and `0x1405cf7d0` were exported locally for tracing;
-no ordering fix has been implemented. The failing test remains enabled and
-retains the original/native face trace.
+The original case-6 failure was caused by losing mutation history while
+rebuilding incidence lists. The fix preserves stable erasure, reconnection and
+append order through copies, splits, collapses, cleanup and flips. A further
+ordering difference came from temporary nonmanifold edge storage during
+collapse: a third face replaces the second primary face and spills that old
+second face into overflow. Removing a primary face then consumes the overflow
+front. That ordering now matches the original.
+
+Combined case 11 exposed premature rejection of a degenerate intermediate
+triangle. The raw remeshing stages now allow that intermediate state, consistent
+with the original; final Make Solid validation remains unchanged. Case 20
+exposed a geometrically eligible flip whose new diagonal already exists. The
+original rejects that mutation and continues, and the native pass now does too.
+
+Independent inspection of the combined exported result found 9 vertices and
+14 faces, one watertight consistently wound component, volume 2.477118049 and
+Euler number 2. This is evidence for this edited artifact and the scoped
+single-pass comparison. It does not establish the full repeated Sharp workflow.
 
 ## Validation of this checkpoint
 
@@ -98,16 +111,16 @@ ctest --test-dir build-alpha --output-on-failure -j 4
 ```
 
 - Build: **passed**.
-- Tests: **60 passed, 1 failed**; total 61.
-- Failure: `solid-remesh-pass-original-differential`, case 6,
-  `Collapse pass live face differs case 6` (inherited diagnostic wording).
-- The prior 60 tests, including the native GUI/workflow exercises and individual
-  original-code comparisons, still pass.
+- Tests: **61 passed, 0 failed**.
+- The combined regression remains enabled, with strict comparisons and the
+  original failing fixture retained.
+- Existing native GUI/workflow exercises and individual original-code
+  comparisons also pass.
 
-To reproduce the new failure directly:
+To run the combined comparison and produce an edited export:
 
 ```sh
-build-alpha/solid-remesh-pass-differential build-alpha/image-oracle
+build-alpha/solid-remesh-pass-differential build-alpha/image-oracle build-alpha/solid-remesh-pass.stl
 ```
 
 Original-code tests require the locally preserved installation and extracted
@@ -116,11 +129,12 @@ to this checkpoint. See the existing extraction tooling and recovery notes.
 
 ## Remaining work
 
-The immediate task is to establish and reproduce mutation/adjacency ordering,
-then rerun the combined driver comparison without discarding the failing case
-or relaxing correspondence checks to hide it.
+The next integration task is repeated execution with persistent state and pool
+identity, followed by the complete Sharp phase schedule. The current combined
+comparison starts each original/native pass from the same compact input; it does
+not yet prove repeated original-context behavior with holes and reused slots.
 
-After that, the Sharp driver must interleave remeshing and recovered projection
+The Sharp driver must interleave remeshing and recovered projection
 with the correct phase settings and repeated state changes, then be integrated
 into Make Solid and exercised through preview, parameter changes, cancel,
 accept, undo/redo, save/reopen and actual export. Broader context policies,

@@ -9,14 +9,43 @@ Likewise the closed-mesh Manifold Boolean backend is a temporary fallback, not
 recovery of Meshmixer's adaptive Boolean mathematics.
 
 
-## WIP combined driver checkpoint — 2026-11-20
+## Combined driver ordering recovered — 2026-11-20
 
-The composed `solid_remesh_pass` now runs the recovered stages in driver order,
-but its full original-driver comparison fails on face-slot/order correspondence
-in case 6. The current build succeeds with 60/61 tests passing. This does not
-enable Sharp or supersede the scoped nature of the individual stage evidence.
-See the [progress report](PROGRESS_REPORT.md) for the exact failure, reproduction,
-working hypothesis and remaining work. The failing regression is kept enabled.
+The failing regression in `3c41d70` now passes all 24 combined cases without
+loosening geometry or correspondence comparisons. Stable adjacency removal
+`0x1405d9f70`, edge detachment `0x1405cfab0`, triangle reconnection
+`0x1405d0a90`, and append `0x1405bf2f0` explain the ordering. Native copies and
+mutations preserve incident face/edge order and the two primary faces of each
+edge. Temporary third-face insertion during collapse spills the previous
+second primary face into overflow; primary removal consumes overflow from the
+front. Simulating only an ordinary ordered set was insufficient.
+
+The raw stages also now accept degenerate intermediate triangles encountered in
+the original driver, retaining finite/topological guards. Final Make Solid
+validation is unchanged. Whole flip passes now continue when original mutation
+`0x1405c88a0` rejects an otherwise eligible candidate because the new diagonal
+already exists. The low-level explicit mutation API still rejects that invalid
+operation; the pass interprets it as the original's no-op outcome.
+
+Combined tests execute 772 mutations and two mutation rejections and compare
+exact geometry, source slot correspondence, ordered triangles, feature queries,
+vertex-face order, vertex-edge order and each edge's primary face order. Raw
+split and collapse tests now also compare adjacency, including overflow.
+All 61 tests pass. The independently inspected combined export has 9 vertices,
+14 faces, one watertight consistently wound component, volume 2.477118049 and
+Euler number 2. See the [updated progress report](PROGRESS_REPORT.md).
+
+This establishes the stated single-pass subset. Persistent original contexts,
+slot reuse over repeated phases, remaining context policies, full Sharp schedule
+and production performance remain unfinished.
+
+## Historical WIP checkpoint `3c41d70` — 2026-11-20
+
+At that checkpoint the composed `solid_remesh_pass` ran the recovered stages in
+driver order, but its full original-driver comparison failed on face-slot/order
+correspondence in case 6. The build succeeded with 60/61 tests passing. The
+regression remained enabled and was subsequently fixed as recorded above.
+Sharp was not enabled by that checkpoint.
 
 ## Three-face fan cleanup — 2026-11-19
 

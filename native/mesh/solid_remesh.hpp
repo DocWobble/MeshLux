@@ -86,7 +86,7 @@ SolidRemeshFlipResult solid_remesh_apply_flip(const Mesh &, unsigned edge);
 
 struct SolidRemeshFlipPass {
   std::unique_ptr<Mesh> mesh;
-  unsigned proposals = 0, applied = 0;
+  unsigned proposals = 0, applied = 0, mutation_rejections = 0;
 };
 // Original serial mode-0 proposal/recheck pass, compact closed manifold input.
 // Optional feature constraints; position overlays and inversion checks
@@ -135,9 +135,10 @@ struct SolidRemeshPass {
   // Current compact slots -> original/generated slots within this pass.
   std::vector<unsigned> vertex_keys, face_keys;
   unsigned splits = 0, collapses = 0, cleanups = 0, flips = 0;
+  unsigned flip_rejections = 0;
 };
-// WIP composition of original 0x1406d38d0: combined oracle currently fails
-// face-slot/order correspondence. Not yet suitable for Sharp integration.
+// Recovered default subset of original 0x1406d38d0. Combined single-pass
+// comparisons cover geometry and adjacency; full Sharp iteration is separate.
 SolidRemeshPass
 solid_remesh_pass(const Mesh &, float minimum_length, float maximum_length,
                   float smoothing,

@@ -1,3 +1,4 @@
+#include "compare_original_adjacency.hpp"
 #include "inspection.hpp"
 #include "mesh_fixtures.hpp"
 #include "original_mesh.hpp"
@@ -151,6 +152,14 @@ int main(int argc, char **argv) {
             if (f[i] != reverse.at(nf[i]))
               throw std::runtime_error("Triangle order differs");
         }
+        std::vector<unsigned> vertex_keys(native.mesh->vertex_pool().extent()),
+            face_keys(native.mesh->triangle_pool().extent());
+        for (auto [key, id] : native.vertex_ids)
+          vertex_keys[id] = key;
+        for (auto [key, id] : native.face_ids)
+          face_keys[id] = key;
+        original_test::compare_adjacency(original.data(), *native.mesh,
+                                         vertex_keys, face_keys);
         if (trial == 0 && argc == 3) {
           std::ofstream out(argv[2], std::ios::binary);
           write_binary_stl(out, {native.mesh.get()});

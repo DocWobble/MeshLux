@@ -1,5 +1,7 @@
 #include "editing.hpp"
+#include "edge_adjacency.hpp"
 #include "stl_conversion.hpp"
+#include "triangle_adjacency.hpp"
 #include <algorithm>
 #include <climits>
 #include <cmath>
@@ -77,6 +79,7 @@ std::unique_ptr<Mesh> copy_mesh(const Mesh &source,
     copy.auxiliary = vertex.auxiliary;
     copy.flags = vertex.flags;
   }
+  std::map<unsigned, unsigned> faces;
   for (unsigned id = 0; id < source.triangle_pool().extent(); ++id) {
     const auto &face = source.triangle_pool().record(id);
     if (!live(face.reference_count) || omitted.count(id))
@@ -84,8 +87,13 @@ std::unique_ptr<Mesh> copy_mesh(const Mesh &source,
     auto added = result->append_triangle(vertices.at(face.vertices[0]),
                                          vertices.at(face.vertices[1]),
                                          vertices.at(face.vertices[2]));
+    faces.emplace(id, added);
     result->triangle_pool().record(added).unknown_tail = face.unknown_tail;
   }
+  remap_triangle_adjacency(*result, triangle_adjacency_orders(source), vertices,
+                           faces);
+  if (source.nonmanifold_edges().empty())
+    EdgeAdjacencyOrder(source).restore(*result, vertices, faces);
   return result;
 }
 std::unique_ptr<Mesh> combine_meshes(const std::vector<const Mesh *> &meshes) {
