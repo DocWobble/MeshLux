@@ -6,7 +6,7 @@ original executable is the behavioral reference. The current C++/Qt implementati
 is an incomplete reconstruction and does not yet satisfy that goal.
 
 Current checkpoint: [progress report](docs/PROGRESS_REPORT.md). The build and
-all 70 tests pass. Sharp Edge Preserve is now connected to Make Solid in the
+all 71 tests pass. Sharp Edge Preserve is now connected to Make Solid in the
 native dialog and CLI, with original-code comparisons and independently inspected
 bunny exports. Full functionality and performance parity remain unfinished.
 [Measured performance research](docs/MESHMIXER_EFFICIENCY_RESEARCH.md) identifies

@@ -5,6 +5,49 @@
 #include <optional>
 #include <stdexcept>
 namespace meshmixer::recovered {
+void solid_stamp_thickness_sphere(const SolidGridLayout &grid,
+                                  std::vector<float> &values,
+                                  const SolidPoint &center, float radius,
+                                  int padding) {
+  if (!(grid.cell_size > 0) || !std::isfinite(grid.cell_size) ||
+      !std::isfinite(radius) || radius < 0 || padding < 0)
+    throw std::invalid_argument("Invalid thickness sphere");
+  std::size_t count = 1;
+  std::array<int, 3> lo, hi;
+  for (unsigned a = 0; a < 3; ++a) {
+    int n = grid.dimensions[a];
+    if (n <= 0 || std::size_t(n) > values.size() / count ||
+        !std::isfinite(center[a]) || !std::isfinite(grid.origin[a]))
+      throw std::invalid_argument("Invalid thickness grid");
+    count *= n;
+    float lower = float(std::floor(
+        double(((center[a] - radius) - grid.origin[a]) / grid.cell_size)));
+    float upper = float(std::floor(
+        double(((center[a] + radius) - grid.origin[a]) / grid.cell_size)));
+    // Clip in double before integer conversion to avoid overflow off-grid.
+    lo[a] = int(std::clamp(double(lower) - padding, 0., double(n - 1)));
+    hi[a] = int(std::clamp(double(upper) + padding, 0., double(n - 1)));
+  }
+  if (count != values.size())
+    throw std::invalid_argument("Thickness grid storage differs");
+  for (int z = lo[2]; z <= hi[2]; ++z)
+    for (int y = lo[1]; y <= hi[1]; ++y)
+      for (int x = lo[0]; x <= hi[0]; ++x) {
+        float dx =
+            ((float(x) + .5f) * grid.cell_size + grid.origin[0]) - center[0];
+        float dy =
+            ((float(y) + .5f) * grid.cell_size + grid.origin[1]) - center[1];
+        float dz =
+            ((float(z) + .5f) * grid.cell_size + grid.origin[2]) - center[2];
+        float distance =
+            float(std::sqrt(double((dy * dy + dx * dx) + dz * dz))) - radius;
+        auto &value = values[(std::size_t(z) * grid.dimensions[1] + y) *
+                                 grid.dimensions[0] +
+                             x];
+        if (distance < value)
+          value = distance;
+      }
+}
 void solid_fill_rays(const SolidGridLayout &grid, std::vector<float> &values,
                      float inside, const SolidAxisRayQuery &ray,
                      const SolidTriangleNormalQuery &normal) {

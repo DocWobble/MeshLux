@@ -182,3 +182,15 @@ The normal desktop binary was rebuilt. Its offscreen GUI workflow passed and a
 fresh process reopened/exported its saved Sharp project. Existing running
 processes retain their loaded version. Full Make Solid functionality, advanced
 parameters and owner-anchor workflow parity remain unfinished.
+
+## Minimum-thickness recovery checkpoint
+
+Recovered advanced-control routing and the original thickness sphere union
+kernel. Native field updates match 1,000 original-code randomized comparisons
+bitwise. Minimum thickness remains unavailable in the program until the original
+sample selection and measurement stages are recovered and integrated; this
+checkpoint does not claim a working thickness feature. Details are in
+[Make Solid recovery](MAKE_SOLID_RECOVERY.md#advanced-controls-and-thickness-field-update-2026-11-20).
+
+Build and all 71 checks passed after this recovery addition, including GUI
+workflows and independent-process project reopening.

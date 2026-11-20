@@ -1419,3 +1419,41 @@ The normal desktop binary was rebuilt. Its offscreen GUI workflow passed and a
 fresh process reopened/exported its saved Sharp project. Existing running
 processes retain their loaded version. Full Make Solid functionality, advanced
 parameters and owner-anchor workflow parity remain unfinished.
+
+## Advanced controls and thickness field update (2026-11-20)
+
+Extended the diagnostic locator to include `minThicknessWorld`,
+`edgeCollapseThresh`, `closeHoles`, `autoRepair`, `transferFaceGroups` and
+`colorTransferMode`. Original tool registration maps thickness through vtable
+slots +0x250/+0x258; these convert between scene/world units and internal units.
+Edge-cull threshold maps through +0x1f8/+0x200 and internal state +0x2c8.
+The Make Solid controller copies minimum thickness to +0x1c, culling to +0x20,
+close boundaries to +0x24, repair to +0x25, transfer groups to +0x26.
+Reset `0x1409cf730` sets thickness 0, cull threshold 0.5, close true, repair false,
+transfer groups true, and resolutions 128. Native defaults/ranges still require
+separate tool-level reconciliation.
+
+The main controller `0x1409cfb30` sends thickness to `0x1406b8a60` (field context
++0xc4) and culling to `0x1406b8a50` (+0xd4). Orchestrator `0x1406b93b0` applies
+thickness only when +0xc4 > 0 and distance mode +0x54 == 0, after field generation
+and before optional field smoothing and extraction. Blocky bypasses this path.
+
+`0x1406b8c20` computes a target half-thickness from max(requested thickness,
+cell size), obtains source samples and measures local thickness, applies inside
+queries, then invokes `0x1406baa30`. This last kernel unions a sphere into the
+cell-centred distance field: clipped floor-index bounds include caller padding;
+visitation is z/y/x; distance uses float squared terms in y/x/z order, double
+sqrt rounded to float, then subtracts radius. It changes a cell only when this
+sphere distance is smaller than its previous value.
+
+Native `solid_stamp_thickness_sphere` now reproduces this kernel. A direct
+original-code comparison checks all float bits on 1,000 randomized grids with
+varied centres, radii, padding, dimensions and pre-existing signed field values.
+The first oracle attempt aborted because floorf was unbound; binding the actual
+floorf import fixed the test setup. The 1,000 comparisons then passed.
+
+This is a recovered building block, **not an implemented minimum-thickness
+feature**. Sample generation, measurement, acceptance thresholds, cancellation
+and sphere sequencing still need recovery and full-tool validation before
+production integration. No proxy thickness control was added to the GUI.
+Original pseudocode remains ignored local analysis, outside distributed code.

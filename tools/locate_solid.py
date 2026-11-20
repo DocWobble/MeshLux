@@ -29,7 +29,7 @@ pdata = next(s for s in sections if s['name']=='.pdata')
 ranges = sorted((a,z) for p in range(pdata['raw'],pdata['raw']+pdata['size']-11,12)
                 for a,z,u in [struct.unpack_from('<III',b,p)] if a and z>a)
 starts = [r[0] for r in ranges]
-keys = ('MeshToSolid::','MeshRasterizer::','[MakeSolidTool','solidResolution','solidCellSize','meshResolution','meshCellSize','create_polygonizer::','reset_polygonizer:','polygonize::','nextcwedge','init_seed_points::')
+keys = ('minThicknessWorld','edgeCollapseThresh','closeHoles','autoRepair','transferFaceGroups','colorTransferMode','MeshToSolid::','MeshRasterizer::','[MakeSolidTool','solidResolution','solidCellSize','meshResolution','meshCellSize','create_polygonizer::','reset_polygonizer:','polygonize::','nextcwedge','init_seed_points::')
 strings = {address(m.start()):m.group().decode() for m in re.finditer(rb'[\x20-\x7e]{6,}',b)
            if any(k.encode() in m.group() for k in keys)}
 text = next(s for s in sections if s['name']=='.text')

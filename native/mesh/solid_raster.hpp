@@ -29,6 +29,11 @@ struct SolidBandOptions {
 using SolidNearestQuery = std::function<SolidPoint(const SolidPoint &)>;
 using SolidInsideQuery =
     std::function<bool(const SolidPoint &, unsigned, unsigned)>;
+// Original 0x1406baa30: union one thickness sphere into the cell-centred field.
+// Selection of sphere centres/radii is a separate, unfinished recovery stage.
+void solid_stamp_thickness_sphere(const SolidGridLayout &, std::vector<float> &,
+                                  const SolidPoint &, float radius,
+                                  int padding);
 // Serial original raycast rasterization orchestration (0x140742450).
 std::vector<float>
 solid_rasterize_rays(const SolidGridLayout &, const SolidBandOptions &,
