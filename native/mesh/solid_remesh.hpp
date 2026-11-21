@@ -16,6 +16,7 @@ struct SolidRemeshConstraints {
   std::map<unsigned, unsigned> degrees;
   // Original boundary-patch mode: keep the rim fixed and remesh its interior.
   bool preserve_boundary = false;
+  bool curved_placement = false;
   std::set<unsigned> fixed_vertices;
   bool contains(unsigned a, unsigned b) const;
   bool has_vertex(unsigned id) const;
@@ -54,10 +55,10 @@ struct SolidRemeshCollapseResult {
 bool solid_remesh_can_collapse(const Mesh &, unsigned edge,
                                bool allow_boundary_endpoint = false);
 // Returns {retained, removed}; existing pool identities remain unchanged.
-std::array<unsigned, 2>
-solid_remesh_collapse_in_place(Mesh &, unsigned edge,
-                               unsigned retained_override = ~0u,
-                               bool allow_boundary_endpoint = false);
+std::array<unsigned, 2> solid_remesh_collapse_in_place(
+    Mesh &, unsigned edge, unsigned retained_override = ~0u,
+    bool allow_boundary_endpoint = false,
+    const std::vector<unsigned> *face_order = nullptr);
 SolidRemeshCollapseResult
 solid_remesh_apply_collapse(const Mesh &, unsigned edge,
                             unsigned retained_vertex = ~0u);
@@ -74,7 +75,8 @@ struct SolidRemeshCollapsePass {
 SolidRemeshCollapsePass
 solid_remesh_collapse_pass(const Mesh &, float minimum_length,
                            const std::function<bool()> &cancelled = {},
-                           const SolidRemeshConstraints *constraints = nullptr);
+                           const SolidRemeshConstraints *constraints = nullptr,
+                           const std::vector<unsigned> *face_order = nullptr);
 struct SolidRemeshThreeFacePass {
   std::unique_ptr<Mesh> mesh;
   std::map<unsigned, unsigned> vertex_ids, face_ids;
@@ -136,6 +138,13 @@ SolidRemeshSample solid_remesh_linear_sample(const SolidPoint &,
                                              const SolidPoint &,
                                              const SolidPoint &,
                                              const SolidPoint &, float t = .5f);
+// Original 0x1406da950 mode-1 cubic position / quadratic normal sample.
+SolidRemeshSample solid_remesh_curved_sample(const SolidPoint &,
+                                             const SolidPoint &,
+                                             const SolidPoint &,
+                                             const SolidPoint &, float t = .5f);
+// Original 0x1405e3330 area-weighted incident-face normal.
+SolidPoint solid_remesh_vertex_normal(const Mesh &, unsigned vertex);
 struct SolidRemeshSplitResult {
   std::unique_ptr<Mesh> mesh;
   std::map<unsigned, unsigned> vertex_ids, face_ids, child_faces;

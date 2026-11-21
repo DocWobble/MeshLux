@@ -6,7 +6,7 @@ original executable is the behavioral reference. The current C++/Qt implementati
 is an incomplete reconstruction and does not yet satisfy that goal.
 
 Current checkpoint: [progress report](docs/PROGRESS_REPORT.md). The build and
-all 77 tests pass. Sharp Edge Preserve is now connected to Make Solid in the
+all 80 tests pass. Sharp Edge Preserve is now connected to Make Solid in the
 native dialog and CLI, with original-code comparisons and independently inspected
 bunny exports. Full functionality and performance parity remain unfinished.
 [Measured performance research](docs/MESHMIXER_EFFICIENCY_RESEARCH.md) identifies
@@ -14,11 +14,11 @@ per-edit mesh reconstruction as a major implementation gap. Local flips, splits 
 the observed 64/32 bunny runtime from 47.5 to 1.48 seconds with byte-identical
 output. These are single measurements; full performance parity remains unproven.
 
-Make Solid now completes the previously failing curved-tear workflow: preview,
-parameter revision, accept, undo/redo, save/reopen and export. Independent mesh
-inspection confirms closed usable damaged-bunny output. Default edge culling is
-connected, reducing the damaged-bunny Fast128 export from 108,540 to 80,822 triangles. Boundary triangulation, original control parity
-and a failing Blocky case remain open; see the
+Make Solid completes the curved-tear preview/edit/save/export workflow. With
+matching input normals, the complete native Fast128 export matches the original
+core byte-for-byte on the damaged bunny. Repaired exports also survive a
+subsequent Boolean cut and reimport. Original GUI/control correspondence and a
+failing Blocky case remain open; see the
 [current workflow evidence and limitations](docs/MAKE_SOLID_WORKFLOW.md).
 
 Try the [native alpha workflow](docs/ALPHA_USAGE.md).

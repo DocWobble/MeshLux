@@ -210,20 +210,31 @@ solid_prepare_boundaries(const Mesh &source, std::size_t maximum_triangles,
     unsigned middle = patch->append_vertex(centre.data());
     for (unsigned i = 0; i < rim.size(); ++i)
       patch->append_triangle(middle, i, (i + 1) % rim.size());
+    patch->vertex_pool().record(middle).normal =
+        solid_remesh_vertex_normal(*patch, middle);
     SolidRemeshConstraints constraints;
     constraints.preserve_boundary = true;
+    constraints.curved_placement = true;
     for (unsigned i = 0; i < rim.size(); ++i)
       constraints.fixed_vertices.insert(i);
     float target = .5f * (perimeter / float(rim.size()));
     if (!(target > 0) || !std::isfinite(target))
       throw std::runtime_error(
           "Make Solid encountered an invalid boundary rim");
+    SolidRemeshSlotOrder order;
+    for (unsigned id = 0; id < patch->vertex_pool().extent(); ++id)
+      order.vertices.push_back(id);
+    for (unsigned id = 0; id < patch->triangle_pool().extent(); ++id)
+      order.faces.push_back(id);
+    order.vertex_extent = unsigned(order.vertices.size());
+    order.face_extent = unsigned(order.faces.size());
     for (unsigned pass = 0; pass < 5; ++pass) {
       auto step =
           solid_remesh_pass(*patch, target * .8f, target * (4.f / 3.f), 1.f,
-                            &constraints, maximum_triangles, cancelled);
+                            &constraints, maximum_triangles, cancelled, &order);
       patch = std::move(step.mesh);
       constraints = std::move(step.constraints);
+      order = std::move(step.slot_order);
     }
     // 0x14073f8a0: for each live interior vertex choose its nearest adjacent
     // vertex. A boundary endpoint is retained at its original position;

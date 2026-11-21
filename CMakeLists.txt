@@ -218,6 +218,10 @@ if(BUILD_TESTING AND BUILD_ORIGINAL_CODE_TESTS AND CMAKE_SYSTEM_PROCESSOR MATCHE
   target_include_directories(capture-solid-reference PRIVATE tests)
   target_link_libraries(capture-solid-reference PRIVATE mm-recovered-mesh)
   add_dependencies(capture-solid-reference image-oracle-fixture)
+  add_test(NAME solid-boundary-curved-original-differential COMMAND capture-solid-reference
+    "${CMAKE_CURRENT_BINARY_DIR}/image-oracle" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/curved-opening.obj"
+    "${CMAKE_CURRENT_BINARY_DIR}/original-curved-boundary.stl" --verify-native)
+
   add_executable(solid-cull-differential tests/solid_cull_differential.cpp)
   target_link_libraries(solid-cull-differential PRIVATE mm-recovered-mesh)
   add_dependencies(solid-cull-differential image-oracle-fixture)
@@ -333,7 +337,18 @@ if(BUILD_TESTING)
   add_executable(solid-test tests/solid.cpp)
   target_link_libraries(solid-test PRIVATE mm-recovered-mesh)
   add_test(NAME native-make-solid COMMAND solid-test "${CMAKE_CURRENT_BINARY_DIR}/solid-exports")
+  add_executable(solid-continuation-test tests/solid_continuation.cpp)
+  target_link_libraries(solid-continuation-test PRIVATE mm-recovered-mesh)
+  add_test(NAME native-solid-edit-continuation COMMAND solid-continuation-test
+    "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/curved-opening.obj"
+    "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/halfspace-cutter.obj"
+    "${CMAKE_CURRENT_BINARY_DIR}/solid-continuation-public")
+
   if(BUILD_ORIGINAL_CODE_TESTS)
+    add_test(NAME native-solid-bunny-edit-continuation COMMAND solid-continuation-test
+      "${CMAKE_CURRENT_SOURCE_DIR}/evidence/installed/meshmixer/models/bunnyr.obj"
+      "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/halfspace-cutter.obj"
+      "${CMAKE_CURRENT_BINARY_DIR}/solid-continuation-bunny")
     add_test(NAME native-bunny-make-solid COMMAND meshmixer-core make-solid
       "${CMAKE_CURRENT_SOURCE_DIR}/evidence/installed/meshmixer/models/bunnyr.obj"
       "${CMAKE_CURRENT_BINARY_DIR}/bunny-solid-regression.stl" 64 32)

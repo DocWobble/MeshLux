@@ -1743,3 +1743,54 @@ quadratic normal interpolation. Native boundary preparation currently uses
 linear sampling. This is an observed configuration mismatch; its contribution
 to the cap-shape discrepancy still needs a whole-patch comparison. Local
 pseudocode exports are analysis artifacts, not distributed source.
+
+
+## Mode-1 boundary placement and full-state correspondence (2026-11-21)
+
+Recovered mode-1 sampler 0x1406da950: cubic positions and quadratic normals,
+including original float operation order and normalization. Original boundary
+context 0x1406cf720 leaves +0x118 at 1 and +0x10f enabled; Sharp explicitly uses
+mode 0. Added area-weighted centre normal 0x1405e3330 / 0x140582220. Ten thousand
+curved samples and area-weighted normals on the split test meshes compare
+strictly against unchanged original code.
+
+Traced original active face snapshots: after splitting, reused child face IDs
+are appended in creation order. Collapse uses that sequence; sorting occurs
+only after collapse. Native remeshing now preserves logical identity/free lists
+and this ordering while relabeling dense storage. Five matched-input curved-rim
+remesh snapshots agree on positions and face IDs. Complete prepared STL files
+match byte-for-byte for the public fixture and damaged bunny.
+
+Two input-state bugs were corrected. The original capture helper copied only
+positions, leaving default normals instead of imported normals. Production
+Make Solid also welded every open input through an STL soup conversion, dropping
+normals even without actual seams. Capture now copies normals, and native only
+welds duplicate-coordinate seams. Old cap metrics compared different normal
+states and are superseded as matched-state evidence.
+
+Full Fast128 original-core/native output now matches STL bytes on the damaged
+bunny (40,421 vertices, 80,838 faces, volume 27566.195466256646), including
+preparation, field, extraction, culling and postprocessing. The GUI-exported
+source also gives byte-identical core results. Actual original GUI output still
+has 80,926 faces; its settings/input-state correspondence remains unresolved.
+The uncut bunny has identical oriented prepared geometry but different triangle
+ordering, so strict byte verification still fails there.
+
+## Make Solid output continued into CSG (2026-11-21)
+
+A real repaired bunny exported/reimported into a half-box Boolean initially
+failed final topology validation. Inspection found exactly one zero-area face
+introduced by double-to-float coordinate conversion, despite valid double
+Manifold topology. The same continuation failed on the uncut bunny too.
+
+The native adapter now uses the library's float MeshGL export/reimport path.
+Pinned source GetMeshGLImpl<float> in third_party/manifold/src/manifold.cpp sets
+float epsilon times bounding-box scale as a minimum tolerance; its Manifold
+constructor documents removal of degenerate triangles and unnecessary vertices.
+The final native validator is unchanged. The repaired half exports 44,604 faces,
+watertight and consistently wound, with zero degenerate faces and X maximum 0;
+ADMesh independently reports one part with no corrections. Its volume differs
+from the raw invalid float mesh by about 3.0e-7. Added full export/reimport/CSG
+continuation regressions. All 80 tests pass; complete workflow evidence is in
+MAKE_SOLID_WORKFLOW.md. Global intersection certification and full tool parity
+are not implied.

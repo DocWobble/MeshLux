@@ -1,0 +1,215 @@
+{
+  "native_fast128": {
+    "path": "build-alpha/native-matched-state-fast128.stl",
+    "sha256": "1dd0fd3a80f4bc7a2505d08f916986b0a08d01a271937bda4ce60923d0f2aaa4",
+    "vertices": 40421,
+    "faces": 80838,
+    "watertight": true,
+    "consistent_winding": true,
+    "components": 1,
+    "volume": 27566.195466256646,
+    "bounds": [
+      [
+        -25.922401428222656,
+        -0.031184401363134384,
+        -19.767662048339844
+      ],
+      [
+        25.918737411499023,
+        49.775814056396484,
+        19.817611694335938
+      ]
+    ]
+  },
+  "original_core_fast128": {
+    "path": "build-alpha/original-matched-state-fast128.stl",
+    "sha256": "1dd0fd3a80f4bc7a2505d08f916986b0a08d01a271937bda4ce60923d0f2aaa4",
+    "vertices": 40421,
+    "faces": 80838,
+    "watertight": true,
+    "consistent_winding": true,
+    "components": 1,
+    "volume": 27566.195466256646,
+    "bounds": [
+      [
+        -25.922401428222656,
+        -0.031184401363134384,
+        -19.767662048339844
+      ],
+      [
+        25.918737411499023,
+        49.775814056396484,
+        19.817611694335938
+      ]
+    ]
+  },
+  "native_sharp": {
+    "path": "build-alpha/solid-matched-state-workflow/solid.stl",
+    "sha256": "828b3e014e0ea37c17558ead32dc24ea631b57a8867ae69eb8bd31fb9ca34bb7",
+    "vertices": 3648,
+    "faces": 7292,
+    "watertight": true,
+    "consistent_winding": true,
+    "components": 1,
+    "volume": 27578.953365734153,
+    "bounds": [
+      [
+        -25.932903289794922,
+        -0.05478774011135101,
+        -19.963382720947266
+      ],
+      [
+        26.00871467590332,
+        49.72199630737305,
+        19.842559814453125
+      ]
+    ]
+  },
+  "native_offset_variant": {
+    "path": "build-alpha/solid-matched-state-workflow/variant.stl",
+    "sha256": "1ba19fd945283326b8148f0c40283fdaef2a529a6052b0bcbe77a0c2b03290e1",
+    "vertices": 1885,
+    "faces": 3766,
+    "watertight": true,
+    "consistent_winding": true,
+    "components": 1,
+    "volume": 28469.26568830316,
+    "bounds": [
+      [
+        -26.032258987426758,
+        -0.23118458688259125,
+        -19.741403579711914
+      ],
+      [
+        26.086679458618164,
+        49.950050354003906,
+        19.953886032104492
+      ]
+    ]
+  },
+  "original_gui_imported_source": {
+    "path": "build-alpha/original-imported-damaged-source.obj",
+    "sha256": "506910890c560bec17e4d546ece3c4f5e9d743cd449bea33cdbf7b4a064f4270",
+    "vertices": 5513,
+    "faces": 10896,
+    "watertight": false,
+    "consistent_winding": true,
+    "components": 1,
+    "volume": 26660.391388578195,
+    "bounds": [
+      [
+        -25.9368,
+        -0.03118389659,
+        -19.82229996
+      ],
+      [
+        25.92709923,
+        49.96879959,
+        19.84079933
+      ]
+    ]
+  },
+  "native_fast_from_gui_imported_source": {
+    "path": "build-alpha/native-gui-source-fast128.stl",
+    "sha256": "cceb5f59e056f87d2a4e1855406bfee41b0b91aa274f2667b69195362b480677",
+    "vertices": 40421,
+    "faces": 80838,
+    "watertight": true,
+    "consistent_winding": true,
+    "components": 1,
+    "volume": 27566.195118030795,
+    "bounds": [
+      [
+        -25.92239761352539,
+        -0.031183898448944092,
+        -19.767662048339844
+      ],
+      [
+        25.918737411499023,
+        49.775814056396484,
+        19.817611694335938
+      ]
+    ]
+  },
+  "original_core_fast_from_gui_imported_source": {
+    "path": "build-alpha/reference-gui-source-fast128.stl",
+    "sha256": "cceb5f59e056f87d2a4e1855406bfee41b0b91aa274f2667b69195362b480677",
+    "vertices": 40421,
+    "faces": 80838,
+    "watertight": true,
+    "consistent_winding": true,
+    "components": 1,
+    "volume": 27566.195118030795,
+    "bounds": [
+      [
+        -25.92239761352539,
+        -0.031183898448944092,
+        -19.767662048339844
+      ],
+      [
+        25.918737411499023,
+        49.775814056396484,
+        19.817611694335938
+      ]
+    ]
+  },
+  "fast128_bytes_identical": true,
+  "fresh_process_bytes_identical": true,
+  "continued_csg_difference": {
+    "path": "build-alpha/solid-matched-state-workflow/continued-half.stl",
+    "sha256": "e53a6c6b89d4b169b1db88f118354061d264121401b542e06b691744e656680c",
+    "vertices": 22304,
+    "faces": 44604,
+    "watertight": true,
+    "consistent_winding": true,
+    "volume": 14297.624954796302,
+    "bounds": [
+      [
+        -25.922401428222656,
+        -0.031184401363134384,
+        -19.767662048339844
+      ],
+      [
+        0.0,
+        49.775814056396484,
+        19.520980834960938
+      ]
+    ],
+    "raw_adapter_zero_area_faces": 1,
+    "raw_adapter_volume": 14297.62495449222
+  },
+  "native_thickness1": {
+    "path": "build-alpha/native-matched-thickness1.stl",
+    "sha256": "13f3554cdebcdb72cd457ffebcc69b2cecfe153ae958c70b85b540763724a47c",
+    "vertices": 1864,
+    "faces": 3724,
+    "watertight": true,
+    "volume": 27206.248406757688
+  },
+  "scope": "Observed complete matched-input original-core/native Fast pipeline and actual native dialog/export/downstream Boolean workflow; not full original GUI equivalence.",
+  "preparation": {
+    "curved": {
+      "original_path": "build-alpha/original-curved-matched-normals.stl",
+      "native_path": "build-alpha/native-curved-final-mode1.stl",
+      "original_sha256": "b3aea8fcd9a8237b092c51fabf2740a4e37e4dbcf747e46b37600f8b2d06edfd",
+      "native_sha256": "b3aea8fcd9a8237b092c51fabf2740a4e37e4dbcf747e46b37600f8b2d06edfd",
+      "bytes_identical": true
+    },
+    "damaged_bunny": {
+      "original_path": "build-alpha/original-damaged-matched-normals.stl",
+      "native_path": "build-alpha/native-damaged-final-mode1.stl",
+      "original_sha256": "166b51792273d211b76dad628e53c4dcf418980cc47426904780a3b881d91fa8",
+      "native_sha256": "166b51792273d211b76dad628e53c4dcf418980cc47426904780a3b881d91fa8",
+      "bytes_identical": true
+    }
+  },
+  "checks": {
+    "ctest": "80/80 passed",
+    "source_integrity": "Actual dialog workflow checks serialized source and unrelated mesh geometry after operations",
+    "admesh": "Fast128, Sharp, offset variant, Min Thickness1 and continued Boolean: one part, zero degenerate facets/backwards edges/normal corrections",
+    "original_scene": "Source exported through original GUI for normal inspection; crash popup kept open, source hidden and solid selected again",
+    "strict_uncut_bunny": "Prepared oriented float triangles match; triangle ordering differs and strict byte verification reports failure",
+    "blocky64_density32": "Rejected with one nonmanifold edge; no valid export",
+    "live_original_gui": "Earlier 40465 vertices/80926 faces remains different from matched core 40421/80838"
+  }
+}

@@ -324,3 +324,23 @@ shape differences and Blocky failure remain open. Original boundary preparation
 also retains constructor-default placement mode 1; native currently uses linear
 mode 0. The recovered dispatcher and cubic/quadratic interpolation expression
 provide the next concrete reference path for the cap discrepancy.
+
+
+## Matched-state Make Solid and downstream edit (2026-11-21)
+
+Implemented original mode-1 boundary sampling, the area-weighted centre normal
+and logical slot/face creation ordering through repeated split/collapse passes.
+Corrected reference capture to retain imported normals, and avoided unnecessary
+normal-destroying welding of already indexed open input. Complete prepared STLs
+now match original bytes on the public curved fixture and damaged bunny. Full
+Fast128 on the damaged bunny also matches original-core STL bytes (80,838 faces).
+The original GUI wrapper still exports 80,926 faces; that correspondence remains
+unresolved. Uncut bunny prepared geometry matches, but file ordering differs.
+
+The actual dialog/save/reopen/variant workflow passes with source geometry
+preserved. A subsequent repaired-export Boolean exposed a float conversion
+zero-area triangle; the adapter now uses Manifold's documented float-precision
+round-trip before unchanged native validation. The downstream half cut now
+exports independently validated geometry. Both public and bunny continuation
+regressions pass, alongside the full 80-test suite. Blocky 64/32 still fails,
+original controls/ranges remain incomplete, and full parity is not claimed.

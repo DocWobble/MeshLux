@@ -58,10 +58,20 @@ std::unique_ptr<Mesh> closed_mesh_boolean(const Mesh &first, const Mesh &second,
 }
 std::unique_ptr<Mesh> mesh_from_solid(const manifold::Manifold &solid,
                                       const BooleanOptions &options) {
-  auto data = solid.GetMeshGL64();
   check_cancel(options);
   if (solid.Status() != manifold::Manifold::Error::NoError)
     throw std::runtime_error("Closed-mesh Boolean failed");
+  // Native positions and exports are float. The library's float MeshGL carries
+  // its precision-scaled tolerance; importing it collapses triangles that
+  // became degenerate during quantization while preserving manifold topology.
+  // Directly casting a MeshGL64 can flatten a sliver into a zero-area native
+  // face.
+  manifold::Manifold quantized(solid.GetMeshGL());
+  check_cancel(options);
+  if (quantized.Status() != manifold::Manifold::Error::NoError)
+    throw std::runtime_error(
+        "Boolean result could not be represented at native precision");
+  auto data = quantized.GetMeshGL();
   if (data.NumTri() > options.maximum_triangles)
     throw std::runtime_error("Boolean triangle budget exceeded");
   // Reconstruct topological vertices from property seams before creating edges.

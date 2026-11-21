@@ -2,9 +2,12 @@
 #include "mesh_io.hpp"
 #include "original_solid_scene.hpp"
 #include "original_windows_tls.hpp"
+#include "solid.hpp"
+#include "solid_boundary.hpp"
 #include "stl.hpp"
 #include <fstream>
 #include <iostream>
+#include <sstream>
 using namespace meshmixer::recovered;
 double __attribute__((ms_abi)) atan_host(double x) { return std::atan(x); }
 float __attribute__((ms_abi)) cos_host(float x) { return std::cos(x); }
@@ -24,13 +27,20 @@ struct Options {
 };
 // Local reference capture only; never linked into the production editor.
 int main(int argc, char **argv) {
-  if (argc != 4 && argc != 5) {
+  if (argc < 4 || argc > 6) {
     std::cerr << "usage: capture-solid-reference IMAGE_FIXTURE INPUT OUTPUT "
-                 "[--full]\n";
+                 "[--full] [--verify-native]\n";
     return 2;
   }
-  if (argc == 5 && std::string(argv[4]) != "--full")
-    return 2;
+  bool full = false, verify = false;
+  for (int i = 4; i < argc; ++i) {
+    if (std::string(argv[i]) == "--full")
+      full = true;
+    else if (std::string(argv[i]) == "--verify-native")
+      verify = true;
+    else
+      return 2;
+  }
   try {
     original_test::Image image(argv[1]);
     image.bind_import("sqrt", &solid_test::sqrt_double);
@@ -58,8 +68,14 @@ int main(int argc, char **argv) {
       throw std::runtime_error("Reference capture requires one source object");
     auto source = std::move(imported[0].mesh);
     original_test::Mesh original(image);
-    for (unsigned i = 0; i < source->vertex_pool().extent(); ++i)
-      original.vertex(source->vertex_pool().record(i).position.data());
+    for (unsigned i = 0; i < source->vertex_pool().extent(); ++i) {
+      const auto &v = source->vertex_pool().record(i);
+      auto id = original.vertex(v.position.data());
+      auto &view = *reinterpret_cast<VertexStorageHeader *>(original.data());
+      auto &record = const_cast<VertexRecord &>(
+          view.blocks[id / view.block_size].records[id % view.block_size]);
+      record.normal = v.normal;
+    }
     for (unsigned i = 0; i < source->triangle_pool().extent(); ++i) {
       auto f = source->triangle_pool().record(i).vertices;
       original.triangle(f[0], f[1], f[2]);
@@ -97,7 +113,19 @@ int main(int argc, char **argv) {
         read_triangle(view, id, f);
         output.append_triangle(ids.at(f[0]), ids.at(f[1]), ids.at(f[2]));
       }
-    if (argc > 4) {
+    auto bytes = [](const Mesh &mesh) {
+      std::ostringstream out(std::ios::binary);
+      write_binary_stl(out, {&mesh});
+      return out.str();
+    };
+    if (verify) {
+      auto native = solid_prepare_boundaries(*source, 1000000);
+      if (bytes(*native) != bytes(output))
+        throw std::runtime_error(
+            "Original/native complete boundary preparation STL bytes differ");
+      std::cout << "Complete boundary preparation STL bytes match\n";
+    }
+    if (full) {
       auto bounds = inspect_mesh(output);
       std::array<float, 6> box;
       for (unsigned a = 0; a < 3; ++a) {
@@ -149,6 +177,16 @@ int main(int argc, char **argv) {
           full.append_triangle(mapping.at(f[0]), mapping.at(f[1]),
                                mapping.at(f[2]));
         }
+      if (verify) {
+        SolidOptions options;
+        options.solid_type = SolidType::Fast;
+        options.solid_accuracy = options.mesh_density = 128;
+        auto native = make_solid(*source, options);
+        if (bytes(*native) != bytes(full))
+          throw std::runtime_error(
+              "Original/native complete Fast STL bytes differ");
+        std::cout << "Complete Fast STL bytes match\n";
+      }
       std::ofstream out(argv[3], std::ios::binary);
       write_binary_stl(out, {&full});
       std::cout << "Full original Fast 128: " << full.vertex_pool().extent()

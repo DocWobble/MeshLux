@@ -55,7 +55,19 @@ std::unique_ptr<Mesh> make_solid(const Mesh &source,
         "Coordinates exceed the requested solid precision; move the object "
         "nearer the origin or lower Solid Accuracy");
   // Recovered queries handle degenerate candidates without tearing the input.
-  auto clean = report.boundary_count ? weld_exact(source) : copy_mesh(source);
+  // Welding an already indexed open mesh would discard its imported normals,
+  // which the original mode-1 boundary placement uses. Weld only actual seams.
+  bool has_seams = false;
+  if (report.boundary_count) {
+    std::set<SolidPoint> positions;
+    for (unsigned id = 0; id < source.vertex_pool().extent(); ++id)
+      if (vertex_slot_is_live(source.view(), id) &&
+          !positions.insert(source.vertex_pool().record(id).position).second) {
+        has_seams = true;
+        break;
+      }
+  }
+  auto clean = has_seams ? weld_exact(source) : copy_mesh(source);
   if (inspect_mesh(*clean).boundary_count)
     clean = solid_prepare_boundaries(*clean, options.maximum_triangles,
                                      options.cancelled);

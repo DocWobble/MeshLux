@@ -409,6 +409,84 @@ SolidRemeshSample solid_remesh_linear_sample(const SolidPoint &a,
   sample.normal_length = normalize_split(sample.normal);
   return sample;
 }
+SolidRemeshSample solid_remesh_curved_sample(const SolidPoint &a,
+                                             const SolidPoint &b,
+                                             const SolidPoint &na,
+                                             const SolidPoint &nb, float t) {
+  if (!std::isfinite(t))
+    throw std::invalid_argument("Nonfinite curved interpolation");
+  float u = 1.f - t;
+  SolidPoint delta, sum;
+  for (unsigned k = 0; k < 3; ++k) {
+    delta[k] = b[k] - a[k];
+    sum[k] = nb[k] + na[k];
+  }
+  float wa = (na[1] * delta[1] + na[0] * delta[0]) + na[2] * delta[2];
+  float wb =
+      (nb[0] * (a[0] - b[0]) + nb[1] * (a[1] - b[1])) + nb[2] * (a[2] - b[2]);
+  float projection =
+      (((sum[1] * delta[1] + sum[0] * delta[0]) + sum[2] * delta[2]) /
+       ((delta[1] * delta[1] + delta[0] * delta[0]) + delta[2] * delta[2])) *
+      2.f;
+  SolidPoint middle;
+  for (unsigned k = 0; k < 3; ++k)
+    middle[k] = sum[k] - delta[k] * projection;
+  normalize_split(middle);
+  SolidRemeshSample result;
+  for (unsigned k = 0; k < 3; ++k) {
+    float left = ((b[k] + a[k] * 2.f) - na[k] * wa) * (1.f / 3.f) * 3.f;
+    float right = ((a[k] + b[k] * 2.f) - nb[k] * wb) * (1.f / 3.f) * 3.f;
+    result.position[k] =
+        ((a[k] * t * t * t + b[k] * u * u * u) + left * t * t * u) +
+        right * t * u * u;
+    result.normal[k] = (na[k] * t * t + nb[k] * u * u) + middle[k] * t * u;
+  }
+  result.normal_length = normalize_split(result.normal);
+  return result;
+}
+SolidPoint solid_remesh_vertex_normal(const Mesh &mesh, unsigned vertex) {
+  std::array<double, 3> sum{};
+  for (unsigned face :
+       triangle_adjacency_ids(mesh.vertex_pool().record(vertex))) {
+    auto f = mesh.triangle_pool().record(face).vertices;
+    const auto &p = mesh.vertex_pool().record(f[0]).position;
+    const auto &q = mesh.vertex_pool().record(f[1]).position;
+    const auto &r = mesh.vertex_pool().record(f[2]).position;
+    std::array<double, 3> a, b;
+    for (unsigned k = 0; k < 3; ++k) {
+      a[k] = double(q[k]) - double(p[k]);
+      b[k] = double(r[k]) - double(p[k]);
+    }
+    double dot = (b[1] * a[1] + b[0] * a[0]) + b[2] * a[2];
+    double aa = (a[1] * a[1] + a[0] * a[0]) + a[2] * a[2];
+    double bb = (b[2] * b[2] + b[1] * b[1]) + b[0] * b[0];
+    double area = std::sqrt(bb * aa - dot * dot) * .5;
+    double ia = 1. / std::sqrt(aa);
+    double ib = 1. / std::sqrt((b[1] * b[1] + b[0] * b[0]) + b[2] * b[2]);
+    std::array<double, 3> n{
+        ((b[2] * ib) * a[1]) * ia - ((b[1] * ib) * a[2]) * ia,
+        ((b[0] * ib) * a[2]) * ia - ((b[2] * ib) * a[0]) * ia,
+        ((b[1] * ib) * a[0]) * ia - ((b[0] * ib) * a[1]) * ia};
+    double length = std::sqrt((n[1] * n[1] + n[0] * n[0]) + n[2] * n[2]);
+    if (!std::isfinite(length) ||
+        length < double(std::numeric_limits<float>::epsilon()))
+      n = {};
+    else {
+      double inverse = 1. / length;
+      for (auto &v : n)
+        v *= inverse;
+    }
+    for (unsigned k = 0; k < 3; ++k)
+      sum[k] += n[k] * area;
+  }
+  double length =
+      std::sqrt((sum[0] * sum[0] + sum[1] * sum[1]) + sum[2] * sum[2]);
+  if (length <= 1e-12)
+    return {};
+  double inverse = 1. / length;
+  return {float(sum[0] * inverse), float(sum[1] * inverse),
+          float(sum[2] * inverse)};
+}
 bool solid_remesh_can_collapse(const Mesh &mesh, unsigned edge,
                                bool allow_boundary_endpoint) {
   if (edge >= mesh.edge_pool().extent() || !mesh.nonmanifold_edges().empty())
@@ -594,10 +672,9 @@ solid_remesh_apply_collapse(const Mesh &source, unsigned edge,
   edge_order.restore(*result.mesh, result.vertex_ids, result.face_ids);
   return result;
 }
-std::array<unsigned, 2>
-solid_remesh_collapse_in_place(Mesh &mesh, unsigned edge,
-                               unsigned retained_override,
-                               bool allow_boundary_endpoint) {
+std::array<unsigned, 2> solid_remesh_collapse_in_place(
+    Mesh &mesh, unsigned edge, unsigned retained_override,
+    bool allow_boundary_endpoint, const std::vector<unsigned> *face_order) {
   if (!solid_remesh_can_collapse(mesh, edge, allow_boundary_endpoint))
     throw std::invalid_argument(
         "Collapse requires an eligible manifold interior edge");
@@ -648,7 +725,9 @@ solid_remesh_collapse_in_place(Mesh &mesh, unsigned edge,
     mesh.replace_triangles({{face, f}});
   }
   auto deleted = e.triangles;
-  std::sort(deleted.begin(), deleted.end());
+  std::sort(deleted.begin(), deleted.end(), [&](unsigned a, unsigned b) {
+    return face_order ? face_order->at(a) < face_order->at(b) : a < b;
+  });
   for (unsigned face : deleted)
     mesh.remove_triangle(face);
   mesh.remove_isolated_vertex(removed);
@@ -990,8 +1069,11 @@ solid_remesh_split_pass(const Mesh &source, float maximum,
     if (mesh.triangle_pool().extent() > maximum_triangles ||
         maximum_triangles - mesh.triangle_pool().extent() < 2)
       throw std::runtime_error("Make Solid triangle budget exceeded");
-    auto placement =
-        solid_remesh_linear_sample(a.position, b.position, a.normal, b.normal);
+    auto placement = constraints && constraints->curved_placement
+                         ? solid_remesh_curved_sample(a.position, b.position,
+                                                      a.normal, b.normal)
+                         : solid_remesh_linear_sample(a.position, b.position,
+                                                      a.normal, b.normal);
     auto split = solid_remesh_split_in_place(
         mesh, edge, false, slot_order ? &result.slot_order.faces : nullptr);
     if (slot_order) {
@@ -1088,7 +1170,8 @@ solid_remesh_flip_pass(const Mesh &source, float limit,
 SolidRemeshCollapsePass
 solid_remesh_collapse_pass(const Mesh &source, float minimum,
                            const std::function<bool()> &cancelled,
-                           const SolidRemeshConstraints *constraints) {
+                           const SolidRemeshConstraints *constraints,
+                           const std::vector<unsigned> *face_order) {
   if (!std::isfinite(minimum) || minimum < 0)
     throw std::invalid_argument("Invalid collapse-pass minimum length");
   auto cancel = [&] {
@@ -1194,14 +1277,21 @@ solid_remesh_collapse_pass(const Mesh &source, float minimum,
       unsigned retained = fixed1 ? endpoints[1] : endpoints[0];
       const auto &a = result.mesh->vertex_pool().record(endpoints[0]),
                  &b = result.mesh->vertex_pool().record(endpoints[1]);
-      auto placement = solid_remesh_linear_sample(a.position, b.position,
-                                                  a.normal, b.normal);
+      auto placement = features.curved_placement
+                           ? solid_remesh_curved_sample(a.position, b.position,
+                                                        a.normal, b.normal)
+                           : solid_remesh_linear_sample(a.position, b.position,
+                                                        a.normal, b.normal);
       if (fixed0)
         placement.position = a.position;
       if (fixed1)
         placement.position = b.position;
       auto deleted_faces = result.mesh->edge_pool().record(edge).triangles;
-      std::sort(deleted_faces.begin(), deleted_faces.end());
+      std::sort(deleted_faces.begin(), deleted_faces.end(),
+                [&](unsigned a, unsigned b) {
+                  return face_order ? face_order->at(a) < face_order->at(b)
+                                    : a < b;
+                });
       for (unsigned removed : deleted_faces)
         for (auto [initial, current] : result.face_ids)
           if (current == removed)
@@ -1212,7 +1302,7 @@ solid_remesh_collapse_pass(const Mesh &source, float minimum,
           result.deleted_vertices.push_back(initial);
       const auto original = result.mesh->vertex_pool().record(retained);
       solid_remesh_collapse_in_place(*result.mesh, edge, retained,
-                                     features.preserve_boundary);
+                                     features.preserve_boundary, face_order);
       auto &v = result.mesh->vertex_pool().record(retained);
       if (fixed0 || fixed1) {
         v.unknown32 = original.unknown32;
@@ -1520,6 +1610,54 @@ solid_remesh_three_face_pass(const Mesh &source,
   return result;
 }
 
+namespace {
+struct ReorderedRemesh {
+  std::unique_ptr<Mesh> mesh;
+  std::map<unsigned, unsigned> vertices, faces;
+};
+// Dense native storage may be relabeled without changing original logical
+// identity. Collapse batches and retained endpoints use ascending original IDs.
+ReorderedRemesh reorder_remesh(const Mesh &source,
+                               const SolidRemeshSlotOrder &order,
+                               bool sort_faces = true) {
+  ReorderedRemesh out;
+  out.mesh = std::make_unique<Mesh>();
+  auto sorted = [](const std::vector<unsigned> &keys) {
+    std::vector<unsigned> ids;
+    for (unsigned i = 0; i < keys.size(); ++i)
+      ids.push_back(i);
+    std::sort(ids.begin(), ids.end(),
+              [&](unsigned a, unsigned b) { return keys[a] < keys[b]; });
+    return ids;
+  };
+  for (unsigned id : sorted(order.vertices)) {
+    const auto &v = source.vertex_pool().record(id);
+    unsigned next = out.mesh->append_vertex(v.position.data(), v.normal.data());
+    auto &copy = out.mesh->vertex_pool().record(next);
+    copy.unknown32 = v.unknown32;
+    copy.auxiliary = v.auxiliary;
+    copy.flags = v.flags;
+    out.vertices[id] = next;
+  }
+  auto faces = sorted(order.faces);
+  if (!sort_faces)
+    for (unsigned i = 0; i < faces.size(); ++i)
+      faces[i] = i;
+  for (unsigned id : faces) {
+    const auto &f = source.triangle_pool().record(id);
+    unsigned next = out.mesh->append_triangle(out.vertices.at(f.vertices[0]),
+                                              out.vertices.at(f.vertices[1]),
+                                              out.vertices.at(f.vertices[2]));
+    out.mesh->triangle_pool().record(next).unknown_tail = f.unknown_tail;
+    out.faces[id] = next;
+  }
+  remap_triangle_adjacency(*out.mesh, triangle_adjacency_orders(source),
+                           out.vertices, out.faces);
+  EdgeAdjacencyOrder(source).restore(*out.mesh, out.vertices, out.faces);
+  return out;
+}
+} // namespace
+
 SolidRemeshPass solid_remesh_pass(const Mesh &source, float minimum,
                                   float maximum, float smoothing,
                                   const SolidRemeshConstraints *constraints,
@@ -1533,11 +1671,6 @@ SolidRemeshPass solid_remesh_pass(const Mesh &source, float minimum,
     if (order.vertices.size() != source.vertex_pool().extent() ||
         order.faces.size() != source.triangle_pool().extent())
       throw std::invalid_argument("Persistent slot order extent differs");
-    if (minimum > 0 &&
-        (!std::is_sorted(order.vertices.begin(), order.vertices.end()) ||
-         !std::is_sorted(order.faces.begin(), order.faces.end())))
-      throw std::invalid_argument(
-          "Collapse with nonmonotonic logical slots is not yet supported");
     for (auto id : order.vertices)
       order.vertex_extent = std::max(order.vertex_extent, id + 1);
     for (auto id : order.faces)
@@ -1579,8 +1712,23 @@ SolidRemeshPass solid_remesh_pass(const Mesh &source, float minimum,
     result.constraints = std::move(stage.constraints);
   }
   if (minimum > 0) {
-    auto stage = solid_remesh_collapse_pass(*result.mesh, minimum, cancelled,
-                                            &result.constraints);
+    if (slot_order &&
+        (!std::is_sorted(order.vertices.begin(), order.vertices.end()) ||
+         !std::is_sorted(order.faces.begin(), order.faces.end()))) {
+      auto sorted = reorder_remesh(*result.mesh, order, false);
+      remap(order.vertices, sorted.vertices,
+            sorted.mesh->vertex_pool().extent());
+      remap(order.faces, sorted.faces, sorted.mesh->triangle_pool().extent());
+      remap(result.vertex_keys, sorted.vertices,
+            sorted.mesh->vertex_pool().extent());
+      remap(result.face_keys, sorted.faces,
+            sorted.mesh->triangle_pool().extent());
+      result.constraints.remap(sorted.vertices);
+      result.mesh = std::move(sorted.mesh);
+    }
+    auto stage = solid_remesh_collapse_pass(
+        *result.mesh, minimum, cancelled, &result.constraints,
+        slot_order ? &order.faces : nullptr);
     if (slot_order) {
       for (auto id : stage.deleted_vertices)
         order.vertex_allocations.insert(order.vertex_allocations.begin(),
@@ -1599,6 +1747,20 @@ SolidRemeshPass solid_remesh_pass(const Mesh &source, float minimum,
           stage.mesh->triangle_pool().extent());
     result.mesh = std::move(stage.mesh);
     result.constraints = std::move(stage.constraints);
+    // Original sorts the active face snapshot after collapse, not before it:
+    // newly split/reused face IDs participate in collapse in creation order.
+    if (slot_order && !std::is_sorted(order.faces.begin(), order.faces.end())) {
+      auto sorted = reorder_remesh(*result.mesh, order);
+      remap(order.vertices, sorted.vertices,
+            sorted.mesh->vertex_pool().extent());
+      remap(order.faces, sorted.faces, sorted.mesh->triangle_pool().extent());
+      remap(result.vertex_keys, sorted.vertices,
+            sorted.mesh->vertex_pool().extent());
+      remap(result.face_keys, sorted.faces,
+            sorted.mesh->triangle_pool().extent());
+      result.constraints.remap(sorted.vertices);
+      result.mesh = std::move(sorted.mesh);
+    }
     auto cleanup = solid_remesh_three_face_pass(*result.mesh,
                                                 &result.constraints, cancelled);
     if (slot_order) {

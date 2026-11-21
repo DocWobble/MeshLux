@@ -11,12 +11,14 @@
 #include <random>
 using namespace meshmixer::recovered;
 double __attribute__((ms_abi)) root(double x) { return std::sqrt(x); }
+int __attribute__((ms_abi)) finite_value(double x) { return std::isfinite(x); }
 int main(int argc, char **argv) {
   if (argc != 2 && argc != 3)
     return 2;
   try {
     original_test::Image image(argv[1]);
     image.bind_import("sqrt", &root);
+    image.bind_import("_finite", &finite_value);
     std::mt19937 rng(0x5d14c0);
     std::uniform_real_distribution<float> random(-4, 4);
     using Blend = float(__attribute__((ms_abi)) *)(const float *, const float *,
@@ -43,6 +45,15 @@ int main(int argc, char **argv) {
           std::memcmp(ref.normal.data(), native.normal.data(), 12) ||
           std::memcmp(&ref.normal_length, &native.normal_length, 4))
         throw std::runtime_error("Split placement arithmetic differs");
+      ref.normal_length = image.function<Blend>(0x6da950)(
+          a.data(), b.data(), na.data(), nb.data(), t, ref.position.data(),
+          ref.normal.data());
+      native = solid_remesh_curved_sample(a, b, na, nb, t);
+      if (std::memcmp(ref.position.data(), native.position.data(), 12) ||
+          std::memcmp(ref.normal.data(), native.normal.data(), 12) ||
+          std::memcmp(&ref.normal_length, &native.normal_length, 4))
+        throw std::runtime_error("Curved placement arithmetic differs trial " +
+                                 std::to_string(i));
     }
     unsigned applied = 0, rejected = 0;
     using Split =
@@ -90,6 +101,18 @@ int main(int argc, char **argv) {
             view.triangle_blocks[id / view.triangle_block_size]
                 .records[id % view.triangle_block_size]);
         copy.unknown_tail = face.unknown_tail;
+      }
+      using Normal =
+          void(__attribute__((ms_abi)) *)(float *, void *, unsigned, int);
+      for (unsigned id = 0; id < source->vertex_pool().extent(); ++id) {
+        SolidPoint expected;
+        image.function<Normal>(0x5e3330)(expected.data(), original.data(), id,
+                                         1);
+        auto actual = solid_remesh_vertex_normal(*source, id);
+        if (expected != actual)
+          throw std::runtime_error(
+              "Area-weighted vertex normal differs trial " +
+              std::to_string(trial) + " vertex " + std::to_string(id));
       }
       unsigned edge = trial % source->edge_pool().extent();
       bool allow = trial % 2;
@@ -251,9 +274,11 @@ int main(int argc, char **argv) {
       if (!out)
         throw std::runtime_error("Split cube export failed");
     }
-    std::cout << "10000 placements and 2000 split operations match original; "
-              << applied << " applied, " << rejected
-              << " rejected; eight successive cube splits match\n";
+    std::cout
+        << "10000 linear and 10000 curved placements, area-weighted normals, "
+           "and 2000 split operations match original; "
+        << applied << " applied, " << rejected
+        << " rejected; eight successive cube splits match\n";
   } catch (const std::exception &e) {
     std::cerr << e.what() << '\n';
     return 1;
