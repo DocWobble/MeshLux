@@ -1,0 +1,38 @@
+{
+  "authority": "preserved original executable geometry code, local reference capture",
+  "public_curved_fixture": {
+    "vertices": 33,
+    "faces": 62,
+    "watertight": true
+  },
+  "damaged_bunny_prepared": {
+    "rim_vertex_counts": [
+      28,
+      102
+    ],
+    "vertices": 5513,
+    "faces": 11022,
+    "watertight": true,
+    "winding_consistent": true,
+    "components": 1,
+    "volume": 27575.7211459688
+  },
+  "captured_fast_128": {
+    "vertices": 40417,
+    "faces": 80830,
+    "watertight": true,
+    "winding_consistent": true,
+    "components": 1,
+    "volume": 27565.195018951494
+  },
+  "live_gui_fast_128": {
+    "vertices": 40465,
+    "faces": 80926,
+    "volume": 27562.942061874495
+  },
+  "native_status": "Curved tear still rejected as nonplanar; original preparation reconstruction pending",
+  "limitations": [
+    "Captured pipeline and live GUI are not bitwise or topology-count equivalent",
+    "No native curved-boundary fix is claimed"
+  ]
+}

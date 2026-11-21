@@ -275,3 +275,12 @@ A curved-tear case fails natively but succeeds in the original GUI, whose
 export was independently verified. An improvised projected-cap experiment was
 removed at the owner's correction; no general-hole repair is claimed.
 This observed original/native discrepancy is the next implementation target.
+
+## Complete original pipeline capture for the failing workflow
+
+Added a reference-only capture executable that runs the original boundary
+preparation and optionally the complete original Fast 128/128 pipeline. Both
+public curved opening and damaged-bunny references export watertight geometry.
+The captured Fast result differs slightly from the live GUI result, recorded
+as an unresolved input/state correspondence gap. Native curved-tear repair
+remains unfixed; no substitute cap algorithm was introduced.

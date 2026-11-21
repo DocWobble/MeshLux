@@ -60,3 +60,36 @@ repeat the same full workflow and independently inspect the native export at
 matching settings. Investigate algorithms only as needed to resolve that
 observed mismatch. Preserve cancellation, source integrity and project/export
 state throughout. Edge-cull handoff and broader damaged-input cases remain open.
+
+## Reproducible original preparation and complete Fast reference
+
+`capture-solid-reference` is a local, reference-only executable built when
+`BUILD_ORIGINAL_CODE_TESTS` is enabled. It invokes the preserved original
+boundary preparation; optional `--full` also executes original Fast field
+generation, extraction, culling and projection at 128/128. It is not linked
+into or required by the native application. No original code is substituted
+for native runtime functionality.
+
+```sh
+build-alpha/capture-solid-reference build-alpha/image-oracle tests/fixtures/curved-opening.obj /tmp/original-prepared.stl
+build-alpha/capture-solid-reference build-alpha/image-oracle build-alpha/damaged-bunny.obj /tmp/original-fast.stl --full
+```
+
+The original preparation closes the public curved-rim fixture (33 vertices,
+62 faces). On the same damaged bunny used in the GUI comparison, its two rims
+have 28 and 102 vertices; prepared output has 5,513 vertices, 11,022 faces,
+one watertight consistently wound component, volume 27575.7211459688.
+The complete captured Fast pipeline produces 40,417 vertices, 80,830 faces,
+one watertight consistently wound component, volume 27565.195018951494.
+The live GUI export has 40,465 vertices and 80,926 faces, so exact capture/GUI
+equivalence is **not** established. Import/state preparation differences still
+need reconciliation. Do not treat either result as a native success.
+
+Observed original control flow creates an inward-oriented centroid fan on a
+private patch, fixes its rim, runs five remesh passes, recomputes normals,
+removes interior vertices and merges the resulting patch. On the curved fixture,
+the patch has 63 live vertices immediately before interior cleanup and 16
+afterward. Its remeshing thresholds were observed as approximately 0.168048158
+and 0.280080259. That workflow, rather than a replacement projected-ear cap,
+is the native implementation reference. The final native curved-tear workflow
+remains failing until the preparation is reconstructed.
