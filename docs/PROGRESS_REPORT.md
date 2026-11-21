@@ -255,3 +255,12 @@ the previous bunny thickness request finish: one observed 13.115-second run,
 5,540 triangles, independently one watertight consistently wound component with
 changed geometry. Desktop workflow and fresh-process export passed. Complete
 original-tool thickness parity remains unproven.
+
+## Edge-culling mathematics recovered
+
+Added the original face-change guard and repeated short-edge culling kernel for
+closed unflagged meshes. Two thousand guard comparisons and 200 whole culling
+runs match original geometry/state. Trial integration exposed unresolved
+sparse-ID, adjacency and normal handoff differences in Fast/Sharp comparisons.
+The trial integration was removed pending that recovery; no culling GUI control
+is exposed. The current working Make Solid pipeline remains the prior version.

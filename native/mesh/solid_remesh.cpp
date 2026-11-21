@@ -2,6 +2,7 @@
 #include "edge_adjacency.hpp"
 #include "editing.hpp"
 #include "inspection.hpp"
+#include "solid_queries.hpp"
 #include "solid_sharp.hpp"
 #include "triangle_adjacency.hpp"
 #include <algorithm>
@@ -439,6 +440,58 @@ bool solid_remesh_can_collapse(const Mesh &mesh, unsigned edge) {
       return false;
   return true;
 }
+bool solid_cull_reject_move(const Mesh &mesh, unsigned vertex, unsigned other,
+                            const SolidPoint &placement) {
+  const auto ids = triangle_adjacency_ids(mesh.vertex_pool().record(vertex));
+  for (unsigned id : ids) {
+    const auto f = mesh.triangle_pool().record(id).vertices;
+    std::array<SolidPoint, 3> old, next;
+    unsigned changed = 0;
+    for (unsigned v = 0; v < 3; ++v) {
+      old[v] = mesh.vertex_pool().record(f[v]).position;
+      next[v] = old[v];
+      if (f[v] == vertex || f[v] == other) {
+        next[v] = placement;
+        ++changed;
+      }
+    }
+    if (changed != 1)
+      continue;
+    auto before = solid_triangle_normal(old);
+    auto length = [](const SolidPoint &n) {
+      return (n[0] * n[0] + n[1] * n[1]) + n[2] * n[2];
+    };
+    if (length(before) < .9f)
+      continue;
+    // 0x140581f30 uses exact reciprocal edge lengths and left-associated
+    // products before its final normalized float result.
+    std::array<double, 3> a, b;
+    for (unsigned axis = 0; axis < 3; ++axis) {
+      a[axis] = double(next[1][axis]) - double(next[0][axis]);
+      b[axis] = double(next[2][axis]) - double(next[0][axis]);
+    }
+    double ia = 1. / std::sqrt((a[1] * a[1] + a[0] * a[0]) + a[2] * a[2]);
+    double ib = 1. / std::sqrt((b[1] * b[1] + b[0] * b[0]) + b[2] * b[2]);
+    std::array<double, 3> cross{
+        ((b[2] * ib) * a[1]) * ia - ((b[1] * ib) * a[2]) * ia,
+        ((b[0] * ib) * a[2]) * ia - ((b[2] * ib) * a[0]) * ia,
+        ((b[1] * ib) * a[0]) * ia - ((b[0] * ib) * a[1]) * ia};
+    double n = std::sqrt((cross[1] * cross[1] + cross[0] * cross[0]) +
+                         cross[2] * cross[2]);
+    SolidPoint after{};
+    if (std::isfinite(n) &&
+        n >= double(std::numeric_limits<float>::epsilon())) {
+      double inv = 1. / n;
+      for (unsigned axis = 0; axis < 3; ++axis)
+        after[axis] = float(inv * cross[axis]);
+    }
+    float dot =
+        (after[0] * before[0] + after[1] * before[1]) + after[2] * before[2];
+    if (length(after) < .9f || dot < .01f)
+      return true;
+  }
+  return false;
+}
 SolidRemeshCollapseResult
 solid_remesh_apply_collapse(const Mesh &source, unsigned edge,
                             unsigned retained_override) {
@@ -591,6 +644,55 @@ solid_remesh_collapse_in_place(Mesh &mesh, unsigned edge,
     mesh.remove_triangle(face);
   mesh.remove_isolated_vertex(removed);
   return {retained, removed};
+}
+std::unique_ptr<Mesh>
+solid_cull_short_edges(const Mesh &source, float threshold,
+                       const std::function<bool()> &cancelled) {
+  if (!std::isfinite(threshold) || threshold < 0)
+    throw std::invalid_argument("Invalid edge cull threshold");
+  auto diagnosis = inspect_mesh(source);
+  if (diagnosis.boundary_count || diagnosis.nonmanifold_edges ||
+      diagnosis.nonmanifold_vertices)
+    throw std::invalid_argument("Edge culling requires a closed manifold mesh");
+  for (unsigned id = 0; id < source.vertex_pool().extent(); ++id)
+    if (vertex_slot_is_live(source.view(), id) &&
+        source.vertex_pool().record(id).flags)
+      throw std::invalid_argument(
+          "Edge culling of flagged vertices is not recovered");
+  auto mesh = copy_mesh(source);
+  for (;;) {
+    auto before = mesh->triangle_pool().state().live_count;
+    unsigned extent = mesh->edge_pool().extent();
+    for (unsigned id = 0; id < extent; ++id) {
+      if (cancelled && cancelled())
+        throw std::runtime_error("Make Solid cancelled");
+      const auto e = mesh->edge_pool().record(id);
+      if (e.reference_count <= 0 || e.reference_count == 0x7fffffff ||
+          e.triangles[0] == ~0u || e.triangles[1] == ~0u)
+        continue;
+      const auto a = mesh->vertex_pool().record(e.vertices[0]);
+      const auto b = mesh->vertex_pool().record(e.vertices[1]);
+      float dx = a.position[0] - b.position[0],
+            dy = a.position[1] - b.position[1],
+            dz = a.position[2] - b.position[2];
+      if (!((dy * dy + dx * dx) + dz * dz < threshold * threshold))
+        continue;
+      auto placement = solid_remesh_linear_sample(a.position, b.position,
+                                                  a.normal, b.normal);
+      if (solid_cull_reject_move(*mesh, e.vertices[0], e.vertices[1],
+                                 placement.position) ||
+          solid_cull_reject_move(*mesh, e.vertices[1], e.vertices[0],
+                                 placement.position) ||
+          !solid_remesh_can_collapse(*mesh, id))
+        continue;
+      auto ids = solid_remesh_collapse_in_place(*mesh, id);
+      auto &v = mesh->vertex_pool().record(ids[0]);
+      v.position = placement.position;
+      v.normal = placement.normal;
+    }
+    if (before == mesh->triangle_pool().state().live_count)
+      return mesh;
+  }
 }
 SolidRemeshSplitResult
 solid_remesh_apply_split(const Mesh &source, unsigned edge, bool allow_boundary,

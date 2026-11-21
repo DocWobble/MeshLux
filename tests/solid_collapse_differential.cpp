@@ -10,6 +10,7 @@
 #include <iostream>
 #include <random>
 using namespace meshmixer::recovered;
+int __attribute__((ms_abi)) finite_double(double x) { return std::isfinite(x); }
 double __attribute__((ms_abi)) root(double x) { return std::sqrt(x); }
 int main(int argc, char **argv) {
   if (argc != 2 && argc != 3)
@@ -17,9 +18,10 @@ int main(int argc, char **argv) {
   try {
     original_test::Image image(argv[1]);
     image.bind_import("sqrt", &root);
+    image.bind_import("_finite", &finite_double);
     std::mt19937 random(0xc3030);
     std::uniform_real_distribution<float> coordinate(-1, 1);
-    unsigned accepted = 0, rejected = 0;
+    unsigned accepted = 0, rejected = 0, guardAccepted = 0, guardRejected = 0;
     for (unsigned trial = 0; trial < 1000; ++trial) {
       auto source = fixtures::cube();
       if (trial % 2) {
@@ -91,6 +93,29 @@ int main(int argc, char **argv) {
         o.unknown_tail = f.unknown_tail;
       }
       unsigned edge = trial % source->edge_pool().extent();
+      auto endpoints = source->edge_pool().record(edge).vertices;
+      SolidPoint proposal;
+      for (unsigned a = 0; a < 3; ++a)
+        proposal[a] = (source->vertex_pool().record(endpoints[0]).position[a] +
+                       source->vertex_pool().record(endpoints[1]).position[a]) *
+                          .5f +
+                      coordinate(random) * .25f;
+      using Guard = bool(__attribute__((ms_abi)) *)(void *, unsigned, unsigned,
+                                                    const float *);
+      for (unsigned side = 0; side < 2; ++side) {
+        bool expected = image.function<Guard>(0x5e2b00)(
+            original.data(), endpoints[side], endpoints[1 - side],
+            proposal.data());
+        bool actual = solid_cull_reject_move(*source, endpoints[side],
+                                             endpoints[1 - side], proposal);
+        if (expected)
+          ++guardRejected;
+        else
+          ++guardAccepted;
+        if (expected != actual)
+          throw std::runtime_error("Cull move guard differs trial " +
+                                   std::to_string(trial));
+      }
       using Eligible =
           bool(__attribute__((ms_abi)) *)(void *, unsigned, void *, bool);
       bool ref = image.function<Eligible>(0x5c30a0)(original.data(), edge,
@@ -216,6 +241,10 @@ int main(int argc, char **argv) {
         std::free(p);
       original_test::allocations.clear();
     }
+    if (!guardAccepted || !guardRejected)
+      throw std::runtime_error("Both cull guard outcomes must be exercised");
+    std::cout << guardAccepted << " accepted cull moves, " << guardRejected
+              << " rejected match original\n";
     if (!accepted || !rejected)
       throw std::runtime_error("Both eligibility outcomes must be exercised");
     std::cout << accepted << " original/native collapses match, " << rejected

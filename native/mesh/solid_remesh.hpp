@@ -33,6 +33,13 @@ float solid_remesh_quality(const SolidPoint &, const SolidPoint &,
 std::optional<std::array<unsigned, 2>>
 solid_remesh_collapse_candidate(const Mesh &, unsigned face,
                                 float minimum_length);
+// Closed unflagged extraction meshes: original repeated edge-ID scan.
+std::unique_ptr<Mesh>
+solid_cull_short_edges(const Mesh &, float threshold,
+                       const std::function<bool()> &cancelled = {});
+// Original 0x1405e2b00 face-normal guard for a proposed edge contraction.
+bool solid_cull_reject_move(const Mesh &, unsigned vertex, unsigned other,
+                            const SolidPoint &placement);
 struct SolidRemeshCollapseResult {
   std::unique_ptr<Mesh> mesh;
   std::map<unsigned, unsigned> vertex_ids, face_ids;

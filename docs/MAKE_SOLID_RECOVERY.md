@@ -1662,3 +1662,48 @@ faces, one watertight consistently wound component, Euler 2, volume
 0.4430644656081053 and 0.445374991751752. Normal desktop build, GUI thickness
 workflow and separate-process reopening/export passed. Full original thickness
 phase/tool comparison and broad damaged-scan testing remain pending.
+
+## Edge-culling recovery and integration gate (2026-11-20)
+
+Recovered `0x14074c1e0`: repeatedly scan live edge slots in increasing ID order,
+skip nonmanifold/boundary candidates under the default preserve-boundary policy,
+compare float y²+x²+z² with strict threshold², apply acceptance checks and local
+collapse, then repeat until triangle count no longer changes.
+Default cull factor is 0.5. Driver `0x1406b81c0` converts it to world length using
+the Y/X/Z mean padded-field extent divided by mesh density. Blocky bypasses it.
+
+Implemented native `solid_cull_short_edges` for closed, unflagged meshes.
+It preserves sparse pool IDs during repeated scans and uses recovered midpoint
+placement, normal interpolation and local collapse. It rejects unrecovered
+flagged/boundary input contracts explicitly. It is not yet connected to the
+production Make Solid pipeline or a GUI control.
+
+Implemented `solid_cull_reject_move` from `0x1405e2b00`. For each incident face
+with exactly one endpoint changed, compare the original approximate-edge normal
+with the proposed exact-edge normalized normal. Original normal length² must
+be at least 0.9 to activate the guard. Reject if proposed length² is below 0.9
+or dot product below 0.01. Two thousand endpoint/move comparisons agree with
+the original. Two hundred whole closed culling runs additionally agree on
+live vertex/face IDs, face corner ordering and position/normal values.
+
+Original harness work: bound single-thread critical-section imports; inspected
+`0x14074cbe0` as diagnostic formatting plus OutputDebugStringA and admitted it
+to the existing platform-only replacement whitelist. The first complete-pass
+attempts aborted or crashed in missing critical-section/debug/iostream setup.
+Binding these non-geometric paths allowed the original culling geometry code to
+run. Geometry routines were not replaced.
+
+A trial production integration produced a valid Sharp bunny STL (2,359 vertices,
+4,714 faces; independently watertight, consistently wound, one component, Euler
+2, volume 27586.791150910805), but four full-stage original comparisons failed.
+Extending the original reference side to execute culling resolved the initial
+count mismatch for several Accurate cases, while Fast/Sharp still diverged.
+The existing reference reconstruction rebuilds the culled mesh, losing original
+ordered adjacency. Original post-cull `0x1405e3650` also recomputes live-vertex
+normals; it does not compact storage. Sparse-ID/adjacency/normal handoff therefore
+needs explicit recovery and comparison before production integration.
+
+The trial production/GUI/CLI integration was removed; the working pipeline and
+its existing reference tests remain intact. The matching closed culling kernel
+and direct original comparisons are retained. The observed standalone success
+does not establish complete Make Solid culling parity.
