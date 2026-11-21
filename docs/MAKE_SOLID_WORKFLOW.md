@@ -34,10 +34,10 @@ QT_QPA_PLATFORM=offscreen build-alpha/meshmixer-linux --check-solid-asset-projec
 build-alpha/meshmixer-core make-solid build-alpha/damaged-bunny.obj build-alpha/native-damaged-fast128.stl 128 128 0 fast
 ```
 
-On the damaged bunny, the accepted Sharp result has 5,854 vertices, 11,704 faces
-and volume 27578.50863474434. Its reopened export is byte-identical, including
-from a fresh process. The offset variant has 2,816 vertices, 5,628 faces and
-volume 28512.136543263525. Trimesh finds one watertight consistently wound
+On the damaged bunny, the accepted Sharp result has 3,645 vertices, 7,286 faces
+and volume 27579.037349774666. Its reopened export is byte-identical, including
+from a fresh process. The offset variant has 1,886 vertices, 3,768 faces and
+volume 28469.065435641376. Trimesh finds one watertight consistently wound
 component in both. ADMesh reports zero disconnected or degenerate facets,
 backward edges, added/removed/reversed facets and normal corrections. An Accurate
 64/32 Min Thickness 1 CLI run also exports a connected valid mesh; that result
@@ -53,14 +53,15 @@ faces, one watertight consistently wound component and volume
 `Boundary exceeds the planarity tolerance`.
 [Original observation and input hashes](evidence/original-curved-tear-2026-11-20.json).
 
-Native Fast 128/128 now exports 54,272 vertices, 108,540 faces, one watertight
-consistently wound component and volume 27567.878339580595 (about 0.018% above
-the live original). ADMesh finds no repairs needed. With 5,000 reproducible
-surface samples in each direction, the 95th-percentile distances to the other
-surface are 0.01442 and 0.01508 model units; maximum sampled distances are
-0.13775 and 0.23026. These are sampled comparisons, not a global distance bound
+Native Fast 128/128 now exports 40,413 vertices, 80,822 faces, one watertight
+consistently wound component and volume 27566.179336225305 (about 0.012% above
+the live original). Before culling integration it exported 108,540 faces.
+ADMesh finds no repairs needed. With 5,000 reproducible surface samples in each direction, the 95th-percentile distances to the other
+surface are 0.01574 and 0.01454 model units; maximum sampled distances are
+0.21064 and 0.22540. These are sampled comparisons, not a global distance bound
 or proof of functional equivalence.
-[Native workflow and comparison measurements](evidence/native-curved-tear-2026-11-20.json).
+[Current culling/workflow measurements](evidence/native-culling-workflow-2026-11-20.json).
+[Earlier unculled workflow measurements](evidence/native-curved-tear-2026-11-20.json).
 
 ## Remaining fidelity and usability gaps
 
@@ -70,15 +71,23 @@ or proof of functional equivalence.
   Prepared volume is 3.061467337763309 in the original and approximately 2.86204
   natively. The synthetic symmetric case therefore remains a material cap-shape
   comparison issue. The earliest measured discrepancy is a tiny first-pass
-  position difference, followed by diverging remesh ordering/geometry.
+  position difference, followed by diverging remesh ordering/geometry. Further
+  inspection found that original boundary preparation leaves context placement
+  +0x118 at its constructor default 1, whereas native preparation currently uses
+  linear mode 0. Original Sharp explicitly selects mode 0. The mode-1 sampling
+  math and lazy-normal behavior need recovery; changing tolerance is not a fix.
 - Original preparation itself can retain folds in its temporary patch. The
   bounded repair attempts are followed by implicit reconstruction. An added
   intermediate fold rejection broke real bunny workflows and was removed after
   independently finding folds in the original's prepared bunny too. Final
   geometry validation remains enabled.
-- Recovered edge culling is still not connected to production: its adjacency,
-  sparse-slot and normal handoff remains unresolved. This accounts for an
-  important tessellation difference; successful exports do not prove parity.
+- Default edge culling is now connected to Fast, Accurate and Sharp. The
+  original comparison now retains the actual culled original mesh across later
+  smoothing/refinement instead of rebuilding it and losing adjacency. Complete
+  field/extraction/postprocessing comparisons on controlled prepared inputs
+  pass: ordered float positions/faces for Fast/Accurate and oriented geometry
+  bits for Sharp. This does not prove unprepared original/native equivalence.
+  The original culling control is not yet exposed in the native dialog.
 - Blocky 64/32 on the damaged bunny produces one nonmanifold edge and is
   rejected without an export. Earlier original-core comparisons already found
   nonmanifold curved Blocky results. This is not a supported successful workflow.

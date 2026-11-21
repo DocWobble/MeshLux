@@ -1707,3 +1707,39 @@ The trial production/GUI/CLI integration was removed; the working pipeline and
 its existing reference tests remain intact. The matching closed culling kernel
 and direct original comparisons are retained. The observed standalone success
 does not establish complete Make Solid culling parity.
+
+
+## Culling connected to complete Make Solid workflows (2026-11-20)
+
+Connected default factor-0.5 world-length culling to Fast, Accurate and Sharp;
+Blocky retains its original bypass. Threshold arithmetic uses the Y/X/Z mean
+padded field extent divided by mesh density. Fast projection now visits only
+live vertices after culling. The native culling result retains its own sparse
+mesh and ordered incidence until the following operation uses it.
+
+Corrected the whole-operation original comparison to retain the same original
+mesh from culling through Fast smoothing or Sharp refinement. The previous
+comparison rebuilt that mesh before the later operation. No geometric original
+routine is replaced. The expanded complete comparisons pass for controlled
+prepared boxes/bunny inputs, including exact ordered Fast/Accurate positions
+and faces and canonical oriented Sharp geometry. This closes the earlier
+comparison/integration gate for those inputs, not general Make Solid parity.
+
+The damaged-bunny dialog workflow passes preview/cancel, parameter revision,
+accept, source/unrelated serialization checks, undo/redo, save/reopen/export and
+an offset variant. Fresh-process export is identical. Independent ADMesh and
+Trimesh checks validate the produced artifacts. Fast128 has 40,413 vertices,
+80,822 faces, volume 27566.179336225305; captured original has 40,417/80,830 and
+live original GUI has 40,465/80,926. Boundary preparation remains different.
+All 77 tests pass after integration. See MAKE_SOLID_WORKFLOW.md for scope and
+remaining failures; original culling UI controls are not yet reconstructed.
+
+Boundary follow-up: original context constructor 0x1406cf720 sets placement
++0x118 to 1. The boundary wrapper leaves that default in place, whereas Sharp's
+wrapper explicitly sets 0. Original sample dispatcher 0x1406da570 chooses
+0x1406da950 when mode 1 is eligible, falling back to linear 0x1406da490 at
+boundaries under default flags. Mode 1 uses a cubic position expression and
+quadratic normal interpolation. Native boundary preparation currently uses
+linear sampling. This is an observed configuration mismatch; its contribution
+to the cap-shape discrepancy still needs a whole-patch comparison. Local
+pseudocode exports are analysis artifacts, not distributed source.

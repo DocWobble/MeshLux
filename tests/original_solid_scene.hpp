@@ -286,6 +286,16 @@ public:
     using Run = void(__attribute__((ms_abi)) *)(void *, void *);
     image_.function<Run>(0x9cf990)(operation.data(), result);
   }
+  void cull(original_test::Mesh &mesh, float threshold) {
+    image_.replace_platform_helper(0x74cbe0, &debug);
+    alignas(16) std::array<std::byte, 0x400> context{};
+    using Construct = void(__attribute__((ms_abi)) *)(void *);
+    using Set = void(__attribute__((ms_abi)) *)(void *, void *);
+    using Run = void(__attribute__((ms_abi)) *)(void *, float, void *);
+    image_.function<Construct>(0x7496c0)(context.data());
+    image_.function<Set>(0x74c790)(context.data(), mesh.data());
+    image_.function<Run>(0x74c1e0)(context.data(), threshold, nullptr);
+  }
   void smooth_project(original_test::Mesh &mesh) {
     using Run = void(__attribute__((ms_abi)) *)(void *, void *, unsigned, float,
                                                 void *);

@@ -6,6 +6,7 @@
 #include "solid_octree.hpp"
 #include "solid_polygonizer.hpp"
 #include "solid_relax.hpp"
+#include "solid_remesh.hpp"
 #include "solid_sharp.hpp"
 #include <algorithm>
 #include <cmath>
@@ -270,10 +271,22 @@ std::unique_ptr<Mesh> make_solid(const Mesh &source,
   }
   for (const auto &f : extracted.triangles)
     result->append_triangle(f[0], f[1], f[2]);
+  if (options.solid_type != SolidType::Blocky) {
+    SolidPoint step;
+    for (unsigned a = 0; a < 3; ++a)
+      step[a] = ((float(policy.layout.dimensions[a]) * policy.layout.cell_size +
+                  policy.layout.origin[a]) -
+                 policy.layout.origin[a]) /
+                float(options.mesh_density);
+    float threshold = .5f * ((step[1] + step[0] + step[2]) / 3.f);
+    result = solid_cull_short_edges(*result, threshold, options.cancelled);
+  }
   if (options.solid_type == SolidType::Fast) {
     solid_uniform_relax(*result, 3, .3f, options.cancelled);
     for (unsigned id = 0; id < result->vertex_pool().extent(); ++id) {
       cancel();
+      if (!vertex_slot_is_live(result->view(), id))
+        continue;
       auto &position = result->vertex_pool().record(id).position;
       position = nearest(position);
     }

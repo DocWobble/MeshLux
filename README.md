@@ -16,8 +16,9 @@ output. These are single measurements; full performance parity remains unproven.
 
 Make Solid now completes the previously failing curved-tear workflow: preview,
 parameter revision, accept, undo/redo, save/reopen and export. Independent mesh
-inspection confirms closed usable damaged-bunny output. Boundary triangulation,
-edge-cull handoff and a failing Blocky case remain open; see the
+inspection confirms closed usable damaged-bunny output. Default edge culling is
+connected, reducing the damaged-bunny Fast128 export from 108,540 to 80,822 triangles. Boundary triangulation, original control parity
+and a failing Blocky case remain open; see the
 [current workflow evidence and limitations](docs/MAKE_SOLID_WORKFLOW.md).
 
 Try the [native alpha workflow](docs/ALPHA_USAGE.md).

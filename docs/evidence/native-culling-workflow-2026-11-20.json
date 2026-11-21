@@ -1,0 +1,135 @@
+{
+  "native_fast128": {
+    "path": "build-alpha/native-damaged-fast128-culled.stl",
+    "sha256": "72e821da1038182249d3fc5c5f873ffd119788380a4e53881e5e84664b3a46a2",
+    "vertices": 40413,
+    "faces": 80822,
+    "watertight": true,
+    "consistent_winding": true,
+    "components": 1,
+    "volume": 27566.179336225305,
+    "bounds": [
+      [
+        -25.922401428222656,
+        -0.031184401363134384,
+        -19.767662048339844
+      ],
+      [
+        25.918737411499023,
+        49.775814056396484,
+        19.817611694335938
+      ]
+    ]
+  },
+  "native_sharp_workflow": {
+    "path": "build-alpha/solid-damaged-culled-workflow/solid.stl",
+    "sha256": "2812ef7240886deb0c27c598bfac5456b091136a8fac1b07a54ec6fd51789304",
+    "vertices": 3645,
+    "faces": 7286,
+    "watertight": true,
+    "consistent_winding": true,
+    "components": 1,
+    "volume": 27579.037349774666,
+    "bounds": [
+      [
+        -25.93290138244629,
+        -0.05478764325380325,
+        -19.963388442993164
+      ],
+      [
+        26.00871467590332,
+        49.72211837768555,
+        19.842554092407227
+      ]
+    ]
+  },
+  "native_offset_variant": {
+    "path": "build-alpha/solid-damaged-culled-workflow/variant.stl",
+    "sha256": "d597ca2a9a317c9e3a3d96e786de7a78655c541147cd88d694ee9aba1aee14d9",
+    "vertices": 1886,
+    "faces": 3768,
+    "watertight": true,
+    "consistent_winding": true,
+    "components": 1,
+    "volume": 28469.065435641376,
+    "bounds": [
+      [
+        -26.032258987426758,
+        -0.23118458688259125,
+        -19.741403579711914
+      ],
+      [
+        26.086679458618164,
+        49.950050354003906,
+        19.953886032104492
+      ]
+    ]
+  },
+  "live_original_fast128": {
+    "path": "build-alpha/original-damaged-fast128.obj",
+    "sha256": "840e5c4a1a417ff4ce2349d5c901a41b610b735afbaac1646135fbbcb5c4318f",
+    "vertices": 40465,
+    "faces": 80926,
+    "watertight": true,
+    "consistent_winding": true,
+    "components": 1,
+    "volume": 27562.942061874495,
+    "bounds": [
+      [
+        -25.92837715,
+        -0.03118544258,
+        -19.77763176
+      ],
+      [
+        25.9158783,
+        49.80297089,
+        19.81959534
+      ]
+    ]
+  },
+  "captured_original_fast128": {
+    "path": "build-alpha/reference-full-damaged-fast128.stl",
+    "sha256": "d4c71bac080a743f05a1615eab5322b46db58609586251a3340639c7e15d635e",
+    "vertices": 40417,
+    "faces": 80830,
+    "watertight": true,
+    "consistent_winding": true,
+    "components": 1,
+    "volume": 27565.195018951494,
+    "bounds": [
+      [
+        -25.922401428222656,
+        -0.031184401363134384,
+        -19.767662048339844
+      ],
+      [
+        25.918737411499023,
+        49.775814056396484,
+        19.817611694335938
+      ]
+    ]
+  },
+  "sampled_distances": {
+    "method": "Trimesh surface area weighted samples, seed 20261121; not a global Hausdorff bound",
+    "original_to_native": {
+      "samples": 5000,
+      "median": 0.0011137877165108318,
+      "p95": 0.01573899606286601,
+      "maximum_sampled_distance": 0.21064077254516816
+    },
+    "native_to_original": {
+      "samples": 5000,
+      "median": 0.001146757816628146,
+      "p95": 0.01453603024379582,
+      "maximum_sampled_distance": 0.22539756854711246
+    }
+  },
+  "fresh_process_export_identical": true,
+  "scope": "Actual native dialog and CLI exports after default culling integration; original boundary/control parity remains unproven.",
+  "checks": {
+    "ctest": "77/77 passed",
+    "admesh": "Fast128, Sharp, Accurate offset and Accurate Min Thickness 1: one part; zero degenerate facets, added/removed/reversed facets, backwards edges or normal corrections",
+    "source_integrity": "Serialized source and unrelated object geometry checked after dialog operations",
+    "reference_comparison": "Full postprocessing on same original mesh after culling; no reference mesh rebuild before smoothing/refinement"
+  }
+}

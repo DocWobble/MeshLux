@@ -306,3 +306,21 @@ prepared surface too; bounded recursive flip attempts now precede the implicit
 reconstruction. Global intersection certification and original thickness parity
 remain unproven. See [current workflow status](MAKE_SOLID_WORKFLOW.md) and its
 linked measurement record for precise results and limits.
+
+
+## Default culling connected to the working pipeline
+
+Fast, Accurate and Sharp now apply the recovered default culling stage before
+postprocessing. The full original reference comparison retains the original
+culled mesh through the subsequent operation, preserving sparse state and
+adjacency. Expanded prepared-input comparisons pass, as does the full 77-test
+suite. The damaged-bunny dialog workflow and fresh-process reopen/export pass;
+ADMesh/Trimesh independently inspect Fast, Sharp, offset and thickness outputs.
+Fast128 output falls from 108,540 to 80,822 faces; captured original is 80,830 and
+live GUI original is 80,926. This is closer correspondence, not full parity.
+
+The original culling control is still absent from the native dialog. Boundary
+shape differences and Blocky failure remain open. Original boundary preparation
+also retains constructor-default placement mode 1; native currently uses linear
+mode 0. The recovered dispatcher and cubic/quadratic interpolation expression
+provide the next concrete reference path for the cap discrepancy.

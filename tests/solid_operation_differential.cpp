@@ -6,6 +6,7 @@
 #include "solid.hpp"
 #include "solid_blocky.hpp"
 #include "solid_driver.hpp"
+#include "solid_remesh.hpp"
 #include <chrono>
 #include <iostream>
 using namespace meshmixer::recovered;
@@ -41,14 +42,14 @@ int main(int argc, char **argv) {
       image.bind_import("cos", &remesh_cos_double);
       image.bind_import("DeleteCriticalSection", &solid_test::critical);
       image.replace_platform_helper(0xacbbc0, &remesh_notify);
-      image.replace_platform_helper(0x0cde70, &remesh_warning);
-      image.bind_import("??6?$basic_ostream@DU?$char_traits@D@std@@@std@@"
-                        "QEAAAEAV01@P6AAEAV01@AEAV01@@Z@Z",
-                        &remesh_manipulator);
       using Init = void(__attribute__((ms_abi)) *)();
       image.function<Init>(0x11180)();
       image.function<Init>(0x10f60)();
     }
+    image.replace_platform_helper(0x0cde70, &remesh_warning);
+    image.bind_import("??6?$basic_ostream@DU?$char_traits@D@std@@@std@@"
+                      "QEAAAEAV01@P6AAEAV01@AEAV01@@Z@Z",
+                      &remesh_manipulator);
     original_test::WindowsTls tls;
     unsigned cases = 0, corrected = 0;
     for (SolidType type :
@@ -127,32 +128,56 @@ int main(int argc, char **argv) {
                               ? original.blocky(field)
                               : original.extract(originalSource, field, offset,
                                                  density, distance);
-          auto referenceRaw = std::make_unique<Mesh>();
+          auto nativePost = std::make_unique<Mesh>();
           for (const auto &p : geometry.vertices)
-            referenceRaw->append_vertex(p.data());
+            nativePost->append_vertex(p.data());
           for (const auto &f : geometry.triangles)
-            referenceRaw->append_triangle(f[0], f[1], f[2]);
-          if (type == SolidType::Fast && !geometry.triangles.empty()) {
-            original_test::Mesh post(image);
-            for (const auto &p : geometry.vertices)
-              post.vertex(p.data());
-            for (const auto &f : geometry.triangles)
-              post.triangle(f[0], f[1], f[2]);
-            original.smooth_project(post);
-            const auto &view =
-                *reinterpret_cast<const VertexStorageHeader *>(post.data());
-            for (unsigned id = 0; id < geometry.vertices.size(); ++id) {
-              SolidPoint p;
-              read_vertex(view, id, p.data(), nullptr);
-              referenceRaw->vertex_pool().record(id).position = p;
-            }
+            nativePost->append_triangle(f[0], f[1], f[2]);
+          original_test::Mesh post(image);
+          for (const auto &p : geometry.vertices)
+            post.vertex(p.data());
+          for (const auto &f : geometry.triangles)
+            post.triangle(f[0], f[1], f[2]);
+          if (type != SolidType::Blocky && !geometry.triangles.empty()) {
+            SolidPoint step;
+            for (unsigned a = 0; a < 3; ++a)
+              step[a] =
+                  ((float(field.layout.dimensions[a]) * field.layout.cell_size +
+                    field.layout.origin[a]) -
+                   field.layout.origin[a]) /
+                  float(density);
+            float threshold = .5f * ((step[1] + step[0] + step[2]) / 3.f);
+            original.cull(post, threshold);
+            nativePost = solid_cull_short_edges(*nativePost, threshold);
           }
+          if (type == SolidType::Fast && !geometry.triangles.empty())
+            original.smooth_project(post);
+          auto capture = [&]() {
+            auto mesh = std::make_unique<Mesh>();
+            const auto &v =
+                *reinterpret_cast<const VertexStorageHeader *>(post.data());
+            std::map<unsigned, unsigned> ids;
+            for (unsigned id = 0; id < vertex_storage_extent(v); ++id)
+              if (vertex_slot_is_live(v, id)) {
+                float p[3], n[3];
+                read_vertex(v, id, p, n);
+                ids[id] = mesh->append_vertex(p, n);
+              }
+            for (unsigned id = 0; id < triangle_storage_extent(v); ++id)
+              if (triangle_slot_is_live(v, id)) {
+                unsigned f[3];
+                read_triangle(v, id, f);
+                mesh->append_triangle(ids.at(f[0]), ids.at(f[1]), ids.at(f[2]));
+              }
+            return mesh;
+          };
+          auto referenceRaw = capture();
           std::unique_ptr<Mesh> sharpRaw;
           if (sharp) {
             SolidSharpSurface surface(triangles);
-            auto native_start=std::chrono::steady_clock::now();
+            auto native_start = std::chrono::steady_clock::now();
             sharpRaw =
-                solid_sharp_finish(*referenceRaw, [&](const SolidPoint &p) {
+                solid_sharp_finish(*nativePost, [&](const SolidPoint &p) {
                   return surface(p);
                 }).mesh;
             auto native_seconds =
@@ -160,11 +185,6 @@ int main(int argc, char **argv) {
                                               native_start)
                     .count();
             auto original_start = std::chrono::steady_clock::now();
-            original_test::Mesh post(image);
-            for (const auto &p : geometry.vertices)
-              post.vertex(p.data());
-            for (const auto &f : geometry.triangles)
-              post.triangle(f[0], f[1], f[2]);
             original.sharp_finish(post);
             auto original_seconds =
                 std::chrono::duration<double>(std::chrono::steady_clock::now() -
@@ -176,23 +196,7 @@ int main(int argc, char **argv) {
                       << geometry.triangles.size() << " faces; original "
                       << original_seconds << " s; native " << native_seconds
                       << " s\n";
-            auto &view =
-                *reinterpret_cast<const VertexStorageHeader *>(post.data());
-            referenceRaw = std::make_unique<Mesh>();
-            std::map<unsigned, unsigned> ids;
-            for (unsigned id = 0; id < vertex_storage_extent(view); ++id)
-              if (vertex_slot_is_live(view, id)) {
-                SolidPoint p;
-                read_vertex(view, id, p.data(), nullptr);
-                ids[id] = referenceRaw->append_vertex(p.data());
-              }
-            for (unsigned id = 0; id < triangle_storage_extent(view); ++id)
-              if (triangle_slot_is_live(view, id)) {
-                unsigned f[3];
-                read_triangle(view, id, f);
-                referenceRaw->append_triangle(ids.at(f[0]), ids.at(f[1]),
-                                              ids.at(f[2]));
-              }
+            referenceRaw = capture();
           }
           auto canonical = [](const Mesh &mesh) {
             std::vector<std::array<SolidPoint, 3>> faces;
