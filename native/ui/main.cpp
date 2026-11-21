@@ -7,6 +7,7 @@
 #include "remesh_workflow_test.hpp"
 #include "boolean_workflow_test.hpp"
 #include "solid_workflow_test.hpp"
+#include "solid_asset_workflow.hpp"
 #include "assembly_workflow_test.hpp"
 
 int runSmokeTest(QApplication& app, Window& window, const QString& input, const QString& directory) {
@@ -87,12 +88,18 @@ int main(int argc, char** argv) {
         if(arguments.size()<index+3)return 2;
         return runAssetWorkflow(app,arguments[index+1],arguments[index+2]);
     }
+    if (arguments.contains("--solid-workflow")) {
+        int index=arguments.indexOf("--solid-workflow");
+        if(arguments.size()<index+3)return 2;
+        return runSolidAssetWorkflow(app,window,arguments[index+1],arguments[index+2]);
+    }
     bool repairCheck=arguments.contains("--check-repaired-project");
     bool surfaceCheck=arguments.contains("--check-surface-project");
+    bool assetSolidCheck=arguments.contains("--check-solid-asset-project");
     bool thicknessCheck=arguments.contains("--check-thickness-project");
-    bool solidCheck=arguments.contains("--check-solid-project") || thicknessCheck;
+    bool solidCheck=arguments.contains("--check-solid-project") || thicknessCheck || assetSolidCheck;
     if (solidCheck || repairCheck || surfaceCheck || arguments.contains("--check-project")) {
-        int index = arguments.indexOf(thicknessCheck ? "--check-thickness-project" : solidCheck ? "--check-solid-project" : repairCheck ? "--check-repaired-project" : surfaceCheck ? "--check-surface-project" : "--check-project");
+        int index = arguments.indexOf(assetSolidCheck ? "--check-solid-asset-project" : thicknessCheck ? "--check-thickness-project" : solidCheck ? "--check-solid-project" : repairCheck ? "--check-repaired-project" : surfaceCheck ? "--check-surface-project" : "--check-project");
         if (arguments.size() < index + 3) return 2;
         if (!window.openProject(arguments[index + 1], false) || window.objects.size() != (solidCheck ? 3u:2u) ||
             window.objects[1].visible ||
@@ -108,7 +115,7 @@ int main(int argc, char** argv) {
         } else if(surfaceCheck) {
             if(window.objects[0].selectedFaces!=meshmixer::recovered::FaceSelection{0} || !window.viewport->surfaceMode) return 1;
         } else if(window.objects[0].name!="Saved tetrahedron") return 1;
-        QFile expected(QFileInfo(arguments[index + 1]).dir().filePath(thicknessCheck ? "solid-thickness.stl" : solidCheck ? "solid-gui.stl" : repairCheck ? "repaired.stl" : surfaceCheck ? "surface-edited.stl" : "transformed.stl"));
+        QFile expected(QFileInfo(arguments[index + 1]).dir().filePath(assetSolidCheck ? "solid.stl" : thicknessCheck ? "solid-thickness.stl" : solidCheck ? "solid-gui.stl" : repairCheck ? "repaired.stl" : surfaceCheck ? "surface-edited.stl" : "transformed.stl"));
         QFile actual(arguments[index + 2]);
         if (!expected.open(QIODevice::ReadOnly) || !actual.open(QIODevice::ReadOnly) ||
             expected.readAll() != actual.readAll()) return 1;

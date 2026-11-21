@@ -23,12 +23,12 @@ inline void Window::solidDialog() {
   auto accuracy = new QSpinBox;
   accuracy->setObjectName("solidAccuracy");
   accuracy->setRange(8, 128);
-  accuracy->setValue(64);
+  accuracy->setValue(128);
   layout->addRow("Solid Accuracy", accuracy);
   auto density = new QSpinBox;
   density->setObjectName("solidDensity");
   density->setRange(8, 128);
-  density->setValue(64);
+  density->setValue(128);
   layout->addRow("Mesh Density", density);
   auto offset = new QDoubleSpinBox;
   offset->setObjectName("solidOffset");
@@ -145,6 +145,7 @@ inline void Window::solidDialog() {
       message->setText(error.what());
     }
   });
+  QTimer::singleShot(0, &dialog, [&] { update->click(); });
   bool accepted = runToolDialog(dialog) == QDialog::Accepted;
   cancelled->store(true);
   poll.stop();

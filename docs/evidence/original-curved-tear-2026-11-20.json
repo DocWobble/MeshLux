@@ -1,0 +1,34 @@
+{
+  "source_sha256": "14fb3f91a46ad920c260404f290d1e1f03c46ec6b7be99ebd71c04bc30d6d502",
+  "mode": "Fast",
+  "accuracy": 128,
+  "density": 128,
+  "offset": 0,
+  "close_open_boundaries": true,
+  "vertices": 40465,
+  "faces": 80926,
+  "watertight": true,
+  "consistent_winding": true,
+  "components": 1,
+  "volume": 27562.942061874495,
+  "bounds": [
+    [
+      -25.92837715,
+      -0.03118544258,
+      -19.77763176
+    ],
+    [
+      25.9158783,
+      49.80297089,
+      19.81959534
+    ]
+  ],
+  "authority": "Live original Meshmixer GUI under Wine, Make Solid preview/Accept/OBJ export",
+  "export_sha256": "840e5c4a1a417ff4ce2349d5c901a41b610b735afbaac1646135fbbcb5c4318f",
+  "native_same_input_same_settings": {
+    "exit_code": 1,
+    "error": "Boundary exceeds the planarity tolerance"
+  },
+  "crash_popup": "Left open and defocused; main application confirmed responsive",
+  "implementation_status": "Projected-cap experiment removed. Original general hole-filling behavior not reconstructed yet."
+}

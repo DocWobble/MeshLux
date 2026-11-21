@@ -264,3 +264,14 @@ runs match original geometry/state. Trial integration exposed unresolved
 sparse-ID, adjacency and normal handoff differences in Fast/Sharp comparisons.
 The trial integration was removed pending that recovery; no culling GUI control
 is exposed. The current working Make Solid pipeline remains the prior version.
+
+## Workflow focus and live original reference
+
+New work is driven by [operating Make Solid workflows](MAKE_SOLID_WORKFLOW.md).
+The real bunny now has a dialog-driven edit/save/reopen/variant workflow and
+separate-process export check. The native dialog starts in Fast at 128/128 and
+automatically previews, matching directly observed original behavior.
+A curved-tear case fails natively but succeeds in the original GUI, whose
+export was independently verified. An improvised projected-cap experiment was
+removed at the owner's correction; no general-hole repair is claimed.
+This observed original/native discrepancy is the next implementation target.
