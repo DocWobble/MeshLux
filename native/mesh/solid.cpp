@@ -1,6 +1,7 @@
 #include "solid.hpp"
 #include "inspection.hpp"
 #include "solid_blocky.hpp"
+#include "solid_boundary.hpp"
 #include "solid_driver.hpp"
 #include "solid_octree.hpp"
 #include "solid_polygonizer.hpp"
@@ -54,26 +55,9 @@ std::unique_ptr<Mesh> make_solid(const Mesh &source,
         "nearer the origin or lower Solid Accuracy");
   // Recovered queries handle degenerate candidates without tearing the input.
   auto clean = report.boundary_count ? weld_exact(source) : copy_mesh(source);
-  // General original boundary patching remains a separate recovery stage.
-  // Planar holes can already be closed geometrically on this private copy.
-  for (;;) {
-    auto diagnosis = inspect_mesh(*clean);
-    if (!diagnosis.boundary_count)
-      break;
-    cancel();
-    auto boundary =
-        std::find_if(diagnosis.findings.begin(), diagnosis.findings.end(),
-                     [](const auto &f) {
-                       return f.kind == FindingKind::Boundary && f.closed;
-                     });
-    if (boundary == diagnosis.findings.end())
-      throw std::runtime_error("Make Solid cannot close an open boundary walk");
-    auto patched =
-        fill_planar_boundary(*clean, boundary->vertices, extent * 1e-5);
-    if (inspect_mesh(*patched).boundary_count >= diagnosis.boundary_count)
-      throw std::runtime_error("Make Solid boundary closing made no progress");
-    clean = std::move(patched);
-  }
+  if (inspect_mesh(*clean).boundary_count)
+    clean = solid_prepare_boundaries(*clean, options.maximum_triangles,
+                                     options.cancelled);
   cancel();
   // Keep the recovered kernels in a useful numerical range for tiny-unit
   // inputs. Ordinary inputs keep their original float coordinates and

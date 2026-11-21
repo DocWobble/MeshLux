@@ -3,6 +3,7 @@
 #include <QComboBox>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <sstream>
 inline int runSolidAssetWorkflow(QApplication &app, Window &window,
                                  const QString &input,
                                  const QString &directory) {
@@ -23,6 +24,13 @@ inline int runSolidAssetWorkflow(QApplication &app, Window &window,
       window.selectObjects({0}, 0);
       auto source = window.objects[0].mesh;
       auto unrelated = window.objects[1].mesh;
+      auto geometry = [](const auto &mesh) {
+        std::ostringstream output(std::ios::binary);
+        meshmixer::recovered::write_binary_stl(output, {mesh.get()});
+        return output.str();
+      };
+      const auto sourceGeometry = geometry(source);
+      const auto unrelatedGeometry = geometry(unrelated);
       check(window.saveProject(directory + "/intermediate.meshlux"),
             "Intermediate save failed");
       auto run = [&](int mode, bool accept, double offset, bool revise) {
@@ -73,6 +81,9 @@ inline int runSolidAssetWorkflow(QApplication &app, Window &window,
         window.solidAction->trigger();
         if (!error.isEmpty())
           throw std::runtime_error(error.toStdString());
+        check(geometry(source) == sourceGeometry &&
+                  geometry(unrelated) == unrelatedGeometry,
+              "Make Solid changed original or unrelated surface geometry");
       };
       auto history = window.history.size();
       run(0, false, 0, false);

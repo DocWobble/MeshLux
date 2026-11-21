@@ -284,3 +284,25 @@ public curved opening and damaged-bunny references export watertight geometry.
 The captured Fast result differs slightly from the live GUI result, recorded
 as an unresolved input/state correspondence gap. Native curved-tear repair
 remains unfixed; no substitute cap algorithm was introduced.
+
+
+## Native curved-tear Make Solid workflow
+
+Replaced Make Solid's planar-only input patching with the recovered original
+centroid-fan/remesh/contraction/flip preparation. Added fixed-rim open-patch
+support to the existing native remesher. The public curved opening and damaged
+bunny now complete the actual dialog workflow, including preview/cancel,
+parameter revision, accept, undo/redo, save/reopen/export and an offset variant
+from the earlier intermediate. Separate-process exports are identical.
+Independent ADMesh and Trimesh inspection validates the resulting geometry.
+Both native build directories were rebuilt; 77 tests passed after integration.
+
+This does not establish original equivalence. Native default Fast has 108,540
+faces versus the live original's 80,926; edge-cull handoff is still missing.
+Boundary remeshing/triangulation differs, materially on the synthetic curved
+fixture. Blocky 64/32 still fails final nonmanifold validation. An intermediate
+fold guard was tried and removed after inspection found folds in the original
+prepared surface too; bounded recursive flip attempts now precede the implicit
+reconstruction. Global intersection certification and original thickness parity
+remain unproven. See [current workflow status](MAKE_SOLID_WORKFLOW.md) and its
+linked measurement record for precise results and limits.

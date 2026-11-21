@@ -82,6 +82,10 @@ void SolidRemeshConstraints::remap(const std::map<unsigned, unsigned> &ids) {
         {std::min(a->second, b->second), std::max(a->second, b->second)});
   }
   edges = std::move(next);
+  std::set<unsigned> fixed;
+  for (unsigned id : fixed_vertices)
+    fixed.insert(ids.at(id));
+  fixed_vertices = std::move(fixed);
   degrees.clear();
   for (auto edge : edges) {
     ++degrees[edge[0]];
@@ -405,7 +409,8 @@ SolidRemeshSample solid_remesh_linear_sample(const SolidPoint &a,
   sample.normal_length = normalize_split(sample.normal);
   return sample;
 }
-bool solid_remesh_can_collapse(const Mesh &mesh, unsigned edge) {
+bool solid_remesh_can_collapse(const Mesh &mesh, unsigned edge,
+                               bool allow_boundary_endpoint) {
   if (edge >= mesh.edge_pool().extent() || !mesh.nonmanifold_edges().empty())
     return false;
   const auto &e = mesh.edge_pool().record(edge);
@@ -418,6 +423,7 @@ bool solid_remesh_can_collapse(const Mesh &mesh, unsigned edge) {
       if (v != e.vertices[0] && v != e.vertices[1])
         if (!opposite.insert(v).second)
           return false;
+  unsigned boundary_endpoints = 0;
   for (unsigned side = 0; side < 2; ++side) {
     const auto *adj = mesh.vertex_pool().record(e.vertices[side]).adjacency;
     bool boundary = false;
@@ -433,8 +439,10 @@ bool solid_remesh_can_collapse(const Mesh &mesh, unsigned edge) {
     for (auto *node = adj->edge_overflow; node; node = node->next)
       collect(node->id);
     if (boundary)
-      return false;
+      ++boundary_endpoints;
   }
+  if (boundary_endpoints > (allow_boundary_endpoint ? 1u : 0u))
+    return false;
   for (unsigned v : neighbors[0])
     if (neighbors[1].count(v) && !opposite.count(v))
       return false;
@@ -588,8 +596,9 @@ solid_remesh_apply_collapse(const Mesh &source, unsigned edge,
 }
 std::array<unsigned, 2>
 solid_remesh_collapse_in_place(Mesh &mesh, unsigned edge,
-                               unsigned retained_override) {
-  if (!solid_remesh_can_collapse(mesh, edge))
+                               unsigned retained_override,
+                               bool allow_boundary_endpoint) {
+  if (!solid_remesh_can_collapse(mesh, edge, allow_boundary_endpoint))
     throw std::invalid_argument(
         "Collapse requires an eligible manifold interior edge");
   const auto e = mesh.edge_pool().record(edge);
@@ -894,9 +903,10 @@ solid_remesh_split_pass(const Mesh &source, float maximum,
   };
   cancel();
   const auto diagnosis = inspect_mesh(source);
-  if (diagnosis.boundary_count || diagnosis.nonmanifold_edges ||
-      diagnosis.nonmanifold_vertices || diagnosis.nonfinite_faces ||
-      diagnosis.winding_edges)
+  if ((diagnosis.boundary_count &&
+       !(constraints && constraints->preserve_boundary)) ||
+      diagnosis.nonmanifold_edges || diagnosis.nonmanifold_vertices ||
+      diagnosis.nonfinite_faces || diagnosis.winding_edges)
     throw std::invalid_argument(
         "Uniform split pass requires closed manifold geometry");
   auto view = source.view();
@@ -936,6 +946,9 @@ solid_remesh_split_pass(const Mesh &source, float maximum,
     float metric =
         squared(source.vertex_pool().record(edge.vertices[0]).position,
                 source.vertex_pool().record(edge.vertices[1]).position);
+    if (constraints && constraints->preserve_boundary &&
+        edge.triangles[1] == ~0u)
+      continue;
     if (maximum * maximum < metric)
       queue.insert({metric, edge.vertices});
   }
@@ -1019,9 +1032,10 @@ solid_remesh_flip_pass(const Mesh &source, float limit,
   if (!std::isfinite(limit) || limit < 0)
     throw std::invalid_argument("Invalid flip midpoint limit");
   auto diagnosis = inspect_mesh(source);
-  if (diagnosis.boundary_count || diagnosis.nonmanifold_edges ||
-      diagnosis.nonmanifold_vertices || diagnosis.nonfinite_faces ||
-      diagnosis.winding_edges)
+  if ((diagnosis.boundary_count &&
+       !(constraints && constraints->preserve_boundary)) ||
+      diagnosis.nonmanifold_edges || diagnosis.nonmanifold_vertices ||
+      diagnosis.nonfinite_faces || diagnosis.winding_edges)
     throw std::invalid_argument("Flip pass requires closed manifold geometry");
   auto view = source.view();
   for (unsigned id = 0; id < source.vertex_pool().extent(); ++id)
@@ -1083,9 +1097,10 @@ solid_remesh_collapse_pass(const Mesh &source, float minimum,
   };
   cancel();
   const auto diagnosis = inspect_mesh(source);
-  if (diagnosis.boundary_count || diagnosis.nonmanifold_edges ||
-      diagnosis.nonmanifold_vertices || diagnosis.nonfinite_faces ||
-      diagnosis.winding_edges)
+  if ((diagnosis.boundary_count &&
+       !(constraints && constraints->preserve_boundary)) ||
+      diagnosis.nonmanifold_edges || diagnosis.nonmanifold_vertices ||
+      diagnosis.nonfinite_faces || diagnosis.winding_edges)
     throw std::invalid_argument(
         "Collapse pass requires closed manifold geometry");
   SolidRemeshCollapsePass result;
@@ -1147,7 +1162,8 @@ solid_remesh_collapse_pass(const Mesh &source, float minimum,
           break;
         }
       }
-      if (!solid_remesh_can_collapse(*result.mesh, edge))
+      if (!solid_remesh_can_collapse(*result.mesh, edge,
+                                     result.constraints.preserve_boundary))
         continue;
       auto endpoints = result.mesh->edge_pool().record(edge).vertices;
       auto &features = result.constraints;
@@ -1161,8 +1177,10 @@ solid_remesh_collapse_pass(const Mesh &source, float minimum,
       }
       bool on0 = features.has_vertex(endpoints[0]),
            on1 = features.has_vertex(endpoints[1]);
-      bool fixed0 = features.junction(endpoints[0]),
-           fixed1 = features.junction(endpoints[1]);
+      bool fixed0 = features.junction(endpoints[0]) ||
+                    features.fixed_vertices.count(endpoints[0]),
+           fixed1 = features.junction(endpoints[1]) ||
+                    features.fixed_vertices.count(endpoints[1]);
       if (on0 && !on1)
         fixed0 = true;
       if (on1 && !on0)
@@ -1193,7 +1211,8 @@ solid_remesh_collapse_pass(const Mesh &source, float minimum,
         if (current == removed)
           result.deleted_vertices.push_back(initial);
       const auto original = result.mesh->vertex_pool().record(retained);
-      solid_remesh_collapse_in_place(*result.mesh, edge, retained);
+      solid_remesh_collapse_in_place(*result.mesh, edge, retained,
+                                     features.preserve_boundary);
       auto &v = result.mesh->vertex_pool().record(retained);
       if (fixed0 || fixed1) {
         v.unknown32 = original.unknown32;
@@ -1314,9 +1333,10 @@ solid_remesh_smooth_pass(const Mesh &source, unsigned iterations,
   };
   cancel();
   auto report = inspect_mesh(source);
-  if (report.boundary_count || report.nonmanifold_edges ||
-      report.nonmanifold_vertices || report.nonfinite_faces ||
-      report.winding_edges)
+  if ((report.boundary_count &&
+       !(constraints && constraints->preserve_boundary)) ||
+      report.nonmanifold_edges || report.nonmanifold_vertices ||
+      report.nonfinite_faces || report.winding_edges)
     throw std::invalid_argument(
         "Context smoothing requires closed manifold geometry");
   auto view = source.view();
@@ -1345,7 +1365,8 @@ solid_remesh_smooth_pass(const Mesh &source, unsigned iterations,
   for (unsigned pass = 0; pass < iterations; ++pass) {
     for (unsigned id = 0; id < neighbors.size(); ++id) {
       cancel();
-      if (constraints && constraints->has_vertex(id)) {
+      if (constraints && (constraints->has_vertex(id) ||
+                          constraints->fixed_vertices.count(id))) {
         next[id] = mesh->vertex_pool().record(id).position;
         continue;
       }
@@ -1383,9 +1404,10 @@ solid_remesh_three_face_pass(const Mesh &source,
   };
   cancel();
   auto report = inspect_mesh(source);
-  if (report.boundary_count || report.nonmanifold_edges ||
-      report.nonmanifold_vertices || report.nonfinite_faces ||
-      report.winding_edges)
+  if ((report.boundary_count &&
+       !(constraints && constraints->preserve_boundary)) ||
+      report.nonmanifold_edges || report.nonmanifold_vertices ||
+      report.nonfinite_faces || report.winding_edges)
     throw std::invalid_argument(
         "Three-face cleanup requires closed manifold input: boundaries=" +
         std::to_string(report.boundary_count) +
@@ -1401,7 +1423,8 @@ solid_remesh_three_face_pass(const Mesh &source,
       throw std::invalid_argument(
           "Three-face cleanup requires compact unflagged vertices");
     if (source.vertex_pool().record(id).adjacency->triangle_count == 3 &&
-        (!constraints || !constraints->has_vertex(id)))
+        (!constraints || (!constraints->has_vertex(id) &&
+                          !constraints->fixed_vertices.count(id))))
       candidates.insert(id);
   }
   for (unsigned id = 0; id < source.triangle_pool().extent(); ++id)

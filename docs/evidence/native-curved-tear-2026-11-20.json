@@ -1,0 +1,163 @@
+{
+  "live_original_fast128": {
+    "path": "build-alpha/original-damaged-fast128.obj",
+    "sha256": "840e5c4a1a417ff4ce2349d5c901a41b610b735afbaac1646135fbbcb5c4318f",
+    "vertices": 40465,
+    "faces": 80926,
+    "watertight": true,
+    "consistent_winding": true,
+    "components": 1,
+    "volume": 27562.942061874495,
+    "bounds": [
+      [
+        -25.92837715,
+        -0.03118544258,
+        -19.77763176
+      ],
+      [
+        25.9158783,
+        49.80297089,
+        19.81959534
+      ]
+    ]
+  },
+  "captured_original_fast128": {
+    "path": "build-alpha/reference-full-damaged-fast128.stl",
+    "sha256": "d4c71bac080a743f05a1615eab5322b46db58609586251a3340639c7e15d635e",
+    "vertices": 40417,
+    "faces": 80830,
+    "watertight": true,
+    "consistent_winding": true,
+    "components": 1,
+    "volume": 27565.195018951494,
+    "bounds": [
+      [
+        -25.922401428222656,
+        -0.031184401363134384,
+        -19.767662048339844
+      ],
+      [
+        25.918737411499023,
+        49.775814056396484,
+        19.817611694335938
+      ]
+    ]
+  },
+  "native_fast128": {
+    "path": "build-alpha/native-damaged-fast128.stl",
+    "sha256": "554692451f034a5108c7274a1b6c018ed9cb596a26d4d7d3e2ff0dbb56667f7e",
+    "vertices": 54272,
+    "faces": 108540,
+    "watertight": true,
+    "consistent_winding": true,
+    "components": 1,
+    "volume": 27567.878339580595,
+    "bounds": [
+      [
+        -25.922401428222656,
+        -0.031184401363134384,
+        -19.775470733642578
+      ],
+      [
+        25.918737411499023,
+        49.77458572387695,
+        19.817670822143555
+      ]
+    ]
+  },
+  "native_sharp_workflow": {
+    "path": "build-alpha/solid-damaged-workflow/solid.stl",
+    "sha256": "093c46e1e3ccc37ab95877058724ba6413b4b72e029904b118bb967cfa5e762c",
+    "vertices": 5854,
+    "faces": 11704,
+    "watertight": true,
+    "consistent_winding": true,
+    "components": 1,
+    "volume": 27578.50863474434,
+    "bounds": [
+      [
+        -25.951904296875,
+        -0.0640372633934021,
+        -19.869672775268555
+      ],
+      [
+        26.008941650390625,
+        49.65915298461914,
+        19.842378616333008
+      ]
+    ]
+  },
+  "native_accurate_offset_variant": {
+    "path": "build-alpha/solid-damaged-workflow/variant.stl",
+    "sha256": "d3e86566d2781d6228507f5e6d077d952a612e9440f5715963439ff7804f941e",
+    "vertices": 2816,
+    "faces": 5628,
+    "watertight": true,
+    "consistent_winding": true,
+    "components": 1,
+    "volume": 28512.136543263525,
+    "bounds": [
+      [
+        -26.032258987426758,
+        -0.23118458688259125,
+        -19.741403579711914
+      ],
+      [
+        26.086679458618164,
+        49.950050354003906,
+        19.953886032104492
+      ]
+    ]
+  },
+  "native_public_curved_sharp": {
+    "path": "build-alpha/solid-curved-workflow/solid.stl",
+    "sha256": "72e79c65b1823d4bca13e6ee9fd85f8ed9649f7ed2dc39e2d8091e9336f5c941",
+    "vertices": 8174,
+    "faces": 16344,
+    "watertight": true,
+    "consistent_winding": true,
+    "components": 1,
+    "volume": 2.8605049668266296,
+    "bounds": [
+      [
+        -1.0000519752502441,
+        -1.0000617504119873,
+        0.0
+      ],
+      [
+        1.0008361339569092,
+        1.0003281831741333,
+        1.191689133644104
+      ]
+    ]
+  },
+  "sampled_surface_distances": {
+    "method": "Trimesh surface-area weighted random samples, seed 20261120, closest point to the opposite triangulated surface; not a global Hausdorff bound",
+    "original_to_native": {
+      "samples": 5000,
+      "median": 0.001009825668034255,
+      "p95": 0.01442264078608685,
+      "maximum_sampled_distance": 0.13774893675691197
+    },
+    "native_to_original": {
+      "samples": 5000,
+      "median": 0.0010951490834718944,
+      "p95": 0.015079146125072518,
+      "maximum_sampled_distance": 0.2302572825577862
+    }
+  },
+  "native_workflow_fresh_process_identical": true,
+  "scope": "Observed native dialog workflows and independently inspected exports; full original parity unproven.",
+  "validation": {
+    "ctest": "77/77 passed after boundary/recursive flip integration; all four asset workflow/reopen tests passed again with serialized source/unrelated geometry preservation checks; damaged-bunny workflow also passed with those checks",
+    "admesh": "Native Fast128, Sharp workflow, Accurate offset variant and Accurate Min Thickness1: one part, zero degenerate facets, backwards edges, added/removed/reversed facets or normal corrections",
+    "blocky64_density32": "Rejected: one nonmanifold edge; no successful export"
+  },
+  "known_boundary_difference": {
+    "public_fixture_original_prepared_volume": 3.061467337763309,
+    "native_prepared_volume_approximate": 2.86204,
+    "original_temporary_vertices_before_cleanup": 63,
+    "native_temporary_vertices_before_cleanup": 66,
+    "equivalence_established": false
+  }
+}

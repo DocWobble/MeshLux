@@ -14,6 +14,9 @@ struct SolidRemeshSlotOrder {
 struct SolidRemeshConstraints {
   std::set<std::array<unsigned, 2>> edges;
   std::map<unsigned, unsigned> degrees;
+  // Original boundary-patch mode: keep the rim fixed and remesh its interior.
+  bool preserve_boundary = false;
+  std::set<unsigned> fixed_vertices;
   bool contains(unsigned a, unsigned b) const;
   bool has_vertex(unsigned id) const;
   bool junction(unsigned id) const;
@@ -46,12 +49,15 @@ struct SolidRemeshCollapseResult {
   unsigned retained_vertex, removed_vertex;
 };
 // Original manifold interior-edge topology eligibility and default collapse.
-// No boundary endpoints, nonmanifold edges, observers or custom collapse info.
-bool solid_remesh_can_collapse(const Mesh &, unsigned edge);
+// Boundary mode allows one boundary endpoint and keeps the rim intact.
+// Nonmanifold edges, observers and custom collapse info are excluded.
+bool solid_remesh_can_collapse(const Mesh &, unsigned edge,
+                               bool allow_boundary_endpoint = false);
 // Returns {retained, removed}; existing pool identities remain unchanged.
 std::array<unsigned, 2>
 solid_remesh_collapse_in_place(Mesh &, unsigned edge,
-                               unsigned retained_override = ~0u);
+                               unsigned retained_override = ~0u,
+                               bool allow_boundary_endpoint = false);
 SolidRemeshCollapseResult
 solid_remesh_apply_collapse(const Mesh &, unsigned edge,
                             unsigned retained_vertex = ~0u);
@@ -64,7 +70,7 @@ struct SolidRemeshCollapsePass {
   SolidRemeshConstraints constraints;
 };
 // Uniform linear-placement pass, closed manifold input, zero vertex flags and
-// optional feature constraints; no frozen sets, observers or cached positions.
+// optional feature/fixed-rim constraints; no observers or cached positions.
 SolidRemeshCollapsePass
 solid_remesh_collapse_pass(const Mesh &, float minimum_length,
                            const std::function<bool()> &cancelled = {},
