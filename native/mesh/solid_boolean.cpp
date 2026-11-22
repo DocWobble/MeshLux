@@ -12,7 +12,8 @@ void check_cancel(const BooleanOptions &options) {
   if (options.cancelled && options.cancelled())
     throw std::runtime_error("Boolean cancelled");
 }
-manifold::Manifold import_solid(const Mesh &source,
+} // namespace
+manifold::Manifold solid_from_mesh(const Mesh &source,
                                 const BooleanOptions &options) {
   manifold::MeshGL64 mesh;
   mesh.numProp = 10;
@@ -43,11 +44,10 @@ manifold::Manifold import_solid(const Mesh &source,
         "Closed-mesh Boolean input could not be represented as a solid");
   return result;
 }
-} // namespace
 std::unique_ptr<Mesh> closed_mesh_boolean(const Mesh &first, const Mesh &second,
                                           BooleanOperation operation,
                                           const BooleanOptions &options) {
-  auto a = import_solid(first, options), b = import_solid(second, options);
+  auto a = solid_from_mesh(first, options), b = solid_from_mesh(second, options);
   check_cancel(options);
   auto op = operation == BooleanOperation::Union ? manifold::OpType::Add
             : operation == BooleanOperation::Intersection

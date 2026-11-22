@@ -20,6 +20,7 @@ public:
     bool placementMode=false;
     std::function<void(SurfaceHit)> surfacePointPicked;
     std::vector<std::pair<QVector3D,float>> surfaceMarkers;
+    std::vector<std::pair<QVector3D,QVector3D>> guideSegments;
     QUuid diagnosticObject;
     std::map<unsigned,QColor> diagnosticColors;
     bool previewNavigation = false;
@@ -77,6 +78,8 @@ protected:
             depthBuffer.triangle({face.polygon[0],face.polygon[1],face.polygon[2]},face.vertexDepth,face.color.rgba(),int(i),wire);
         }
         p.drawImage(0,0,depthBuffer.image);
+        p.setPen(QPen(QColor("#b84739"),1.3));
+        for(const auto& line:guideSegments)p.drawLine(project(rotation.map(line.first-center)),project(rotation.map(line.second-center)));
         for(const auto& marker:surfaceMarkers) {
             p.setPen(QPen(QColor("#b43c30"),2));p.setBrush(Qt::NoBrush);
             p.drawEllipse(project(rotation.map(marker.first-center)),marker.second*scale,marker.second*scale);

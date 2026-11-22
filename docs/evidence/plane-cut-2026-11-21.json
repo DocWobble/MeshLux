@@ -1,0 +1,326 @@
+{
+  "consumer": "trimesh 4.5.3",
+  "scope": "Exported half-space geometry, cap/cavity probes, sampled Boolean reunion distances and fresh-process byte equality; not original Plane Cut parity or arbitrary-model certification.",
+  "analytic": {
+    "source": {
+      "path": "build-alpha/plane-cut-exports/source.stl",
+      "sha256": "e6ce94e73048b9e9e4f910ada54f41b8988d6ec6877b65924942f0ac522c3d0b",
+      "faces": 12,
+      "vertices": 8,
+      "watertight": true,
+      "consistent_winding": true,
+      "volume": 8.0,
+      "area": 24.0,
+      "bounds": [
+        [
+          -1.0,
+          -1.0,
+          -1.0
+        ],
+        [
+          1.0,
+          1.0,
+          1.0
+        ]
+      ]
+    },
+    "positive": {
+      "path": "build-alpha/plane-cut-exports/positive.stl",
+      "sha256": "13efb24ba2c6a05d688eb94720505d19476deec8fb71943663b371e1f2996c65",
+      "faces": 12,
+      "vertices": 8,
+      "watertight": true,
+      "consistent_winding": true,
+      "volume": 4.0,
+      "area": 16.0,
+      "bounds": [
+        [
+          0.0,
+          -1.0,
+          -1.0
+        ],
+        [
+          1.0,
+          1.0,
+          1.0
+        ]
+      ]
+    },
+    "negative": {
+      "path": "build-alpha/plane-cut-exports/negative.stl",
+      "sha256": "a56b26a1bf1cda4b066d55efc47b26f7d4ebe68154e99336c72f02dce6fd5ba5",
+      "faces": 12,
+      "vertices": 8,
+      "watertight": true,
+      "consistent_winding": true,
+      "volume": 4.0,
+      "area": 16.0,
+      "bounds": [
+        [
+          -1.0,
+          -1.0,
+          -1.0
+        ],
+        [
+          0.0,
+          1.0,
+          1.0
+        ]
+      ]
+    },
+    "no_fill": {
+      "path": "build-alpha/plane-cut-exports/no-fill.stl",
+      "sha256": "8ca21a480e495b5aacca2e91ff7ef816cc7810c11e12ce2db94ae8a24cac1ead",
+      "faces": 14,
+      "vertices": 12,
+      "watertight": false,
+      "consistent_winding": true,
+      "volume": null,
+      "area": 12.0,
+      "bounds": [
+        [
+          0.0,
+          -1.0,
+          -1.0
+        ],
+        [
+          1.0,
+          1.0,
+          1.0
+        ]
+      ]
+    },
+    "oblique": {
+      "path": "build-alpha/plane-cut-exports/oblique.stl",
+      "sha256": "044398299978e15b48ce80598be8ba493153d6dd51531e8a5b6f1e8a6720efdf",
+      "faces": 16,
+      "vertices": 10,
+      "watertight": true,
+      "consistent_winding": true,
+      "volume": 4.0,
+      "area": 17.196152422706632,
+      "bounds": [
+        [
+          -1.0,
+          -1.0,
+          -1.0
+        ],
+        [
+          1.0,
+          1.0,
+          1.0
+        ]
+      ]
+    }
+  },
+  "workflows": [
+    {
+      "directory": "build-alpha/plane-cut-workflow",
+      "artifacts": {
+        "source": {
+          "path": "build-alpha/plane-cut-workflow/source.stl",
+          "sha256": "a56ac1c8ce834102cacc4e7b1f407645b414ea901c837e296dc1220099b070eb",
+          "faces": 12,
+          "vertices": 8,
+          "watertight": true,
+          "consistent_winding": true,
+          "volume": 63.99999558423315,
+          "area": 95.99999558423315,
+          "bounds": [
+            [
+              10.377528190612793,
+              -9.0,
+              0.37752795219421387
+            ],
+            [
+              15.622471809387207,
+              -5.0,
+              5.622471809387207
+            ]
+          ]
+        },
+        "positive": {
+          "path": "build-alpha/plane-cut-workflow/positive.stl",
+          "sha256": "73a25db943297e0cf9f688d810c10045f4b1304648051207050c5eb07ed7d1fe",
+          "faces": 12,
+          "vertices": 8,
+          "watertight": true,
+          "consistent_winding": true,
+          "volume": 31.999997121394244,
+          "area": 65.38176241181955,
+          "bounds": [
+            [
+              13.0,
+              -9.0,
+              0.37752795219421387
+            ],
+            [
+              15.622471809387207,
+              -5.0,
+              5.172720432281494
+            ]
+          ]
+        },
+        "negative": {
+          "path": "build-alpha/plane-cut-workflow/negative.stl",
+          "sha256": "871e82827b04fbb1588666a97177547d08b46d8c1df32085a92b73c3f9661348",
+          "faces": 12,
+          "vertices": 8,
+          "watertight": true,
+          "consistent_winding": true,
+          "volume": 31.999996988792873,
+          "area": 65.38176221291752,
+          "bounds": [
+            [
+              10.377528190612793,
+              -9.0,
+              0.8272792100906372
+            ],
+            [
+              13.0,
+              -5.0,
+              5.622471809387207
+            ]
+          ]
+        },
+        "rejoined": {
+          "path": "build-alpha/plane-cut-workflow/rejoined.stl",
+          "sha256": "ddba12a3d658a612a56553b0b75af21519008177a3e509891d20403c168e3649",
+          "faces": 20,
+          "vertices": 12,
+          "watertight": true,
+          "consistent_winding": true,
+          "volume": 63.99999411018712,
+          "area": 95.99999484721022,
+          "bounds": [
+            [
+              10.377528190612793,
+              -9.0,
+              0.37752795219421387
+            ],
+            [
+              15.622471809387207,
+              -5.0,
+              5.622471809387207
+            ]
+          ]
+        }
+      },
+      "plane_x": 13,
+      "volume_sum_error": 1.4740460301254643e-06,
+      "reunion_volume_error": 1.4740460301254643e-06,
+      "sampled_reunion_max_distance": 1.6714579223628073e-07,
+      "cap_areas": [
+        17.381764888763428,
+        17.381764888763428
+      ],
+      "fresh_process_bytes_identical": true
+    },
+    {
+      "directory": "build-alpha/plane-cut-hollow-bunny-workflow",
+      "artifacts": {
+        "source": {
+          "path": "build-alpha/plane-cut-hollow-bunny-workflow/source.stl",
+          "sha256": "c1302f5577379f603870cc03ccb30125b30e23c1b43ca8a1321af8440d76b707",
+          "faces": 17498,
+          "vertices": 8751,
+          "watertight": true,
+          "consistent_winding": true,
+          "volume": 10226.660703689196,
+          "area": 5482.364558955932,
+          "bounds": [
+            [
+              -7.749441146850586,
+              -7.024947643280029,
+              -12.857840538024902
+            ],
+            [
+              33.74168014526367,
+              32.975040435791016,
+              18.872638702392578
+            ]
+          ]
+        },
+        "positive": {
+          "path": "build-alpha/plane-cut-hollow-bunny-workflow/positive.stl",
+          "sha256": "e721e33d51a584b6b30611983f143212fd548d66b04d948350241c5a1875e390",
+          "faces": 8536,
+          "vertices": 4270,
+          "watertight": true,
+          "consistent_winding": true,
+          "volume": 4490.535632055812,
+          "area": 2661.2558974621256,
+          "bounds": [
+            [
+              12.996118545532227,
+              -7.024947643280029,
+              -7.110134601593018
+            ],
+            [
+              33.74168014526367,
+              32.873443603515625,
+              18.872638702392578
+            ]
+          ]
+        },
+        "negative": {
+          "path": "build-alpha/plane-cut-hollow-bunny-workflow/negative.stl",
+          "sha256": "80a71c60efcff428e855996d90c120b7e20a8bb4f305403e726fa91945ced085",
+          "faces": 10396,
+          "vertices": 5200,
+          "watertight": true,
+          "consistent_winding": true,
+          "volume": 5736.125071749205,
+          "area": 3461.8951727412345,
+          "bounds": [
+            [
+              -7.749441146850586,
+              -7.024947643280029,
+              -12.857840538024902
+            ],
+            [
+              12.996118545532227,
+              32.975040435791016,
+              18.62335968017578
+            ]
+          ]
+        },
+        "rejoined": {
+          "path": "build-alpha/plane-cut-hollow-bunny-workflow/rejoined.stl",
+          "sha256": "7cc14eb904463e2f7902b4cb7626fb416672b70cb2559c9b650751ed7ca99d4e",
+          "faces": 17866,
+          "vertices": 8935,
+          "watertight": true,
+          "consistent_winding": true,
+          "volume": 10226.6606939998,
+          "area": 5482.364559552525,
+          "bounds": [
+            [
+              -7.749441146850586,
+              -7.024947643280029,
+              -12.857840538024902
+            ],
+            [
+              33.74168014526367,
+              32.975040435791016,
+              18.872638702392578
+            ]
+          ]
+        }
+      },
+      "plane_x": 12.996119,
+      "volume_sum_error": 1.1582051229197532e-07,
+      "reunion_volume_error": 9.689396392786875e-06,
+      "sampled_reunion_max_distance": 6.897614230894422e-07,
+      "cap_areas": [
+        320.39325574282566,
+        320.3932549080058
+      ],
+      "fresh_process_bytes_identical": true,
+      "hollow_input_bytes_identical": true,
+      "cavity_probes": 90,
+      "material_probes": 146,
+      "cavity_remains_clear_on_both_sides": true
+    }
+  ]
+}

@@ -51,6 +51,9 @@ Do not remove your `.meshlux` documents or exported meshes.
    Edit. The first selected browser row is operand A; Difference computes A−B.
    Preview, inspect by navigating, then accept or cancel. Closed meshes preserve
    their surfaces; the open-mesh adaptive path remains experimental.
+   For a plane section, use Edit → Plane Cut. Set world origin/normal, choose the
+   retained side(s), and select filled caps or No Fill. Keep Both yields separately
+   editable halves. See [Plane Cut controls and limits](PLANE_CUT_WORKFLOW.md).
 4. Select one object and choose Edit → Make Solid. Start at 64/64. Update creates
    a preview, Solid Accuracy controls the sampled field, Mesh Density controls
    output tessellation. Fast uses an occupancy field; Accurate enables Offset

@@ -21,6 +21,8 @@ public:
     void hollowDialog();
     QAction *thicknessAction;
     void thicknessDialog();
+    QAction *planeCutAction;
+    void planeCutDialog();
     QAction *allFacesAction, *clearFacesAction, *growFacesAction, *shrinkFacesAction, *invertFacesAction;
     SceneState strokeBefore;
     InspectorPanel* inspector=nullptr;
@@ -58,6 +60,7 @@ public:
         combineAction=edit->addAction("Combine",this,[this]{combineObjects();});
         solidAction=edit->addAction("Make Solid…",this,[this]{solidDialog();});
         hollowAction=edit->addAction("Hollow…",this,[this]{hollowDialog();});
+        planeCutAction=edit->addAction("Plane Cut…",this,[this]{planeCutDialog();});
         unionAction=edit->addAction("Boolean Union…",this,[this]{booleanDialog(meshmixer::recovered::BooleanOperation::Union);});
         intersectionAction=edit->addAction("Boolean Intersection…",this,[this]{booleanDialog(meshmixer::recovered::BooleanOperation::Intersection);});
         differenceAction=edit->addAction("Boolean Difference…",this,[this]{booleanDialog(meshmixer::recovered::BooleanOperation::Difference);});
@@ -257,6 +260,7 @@ public:
         sculptAction->setEnabled(valid);
         hollowAction->setEnabled(valid);
         thicknessAction->setEnabled(valid);
+        planeCutAction->setEnabled(valid);
         if(importNotice)importNotice->setText(valid?objects[i].importNotices.join("\n"):QString());
         inspectAction->setEnabled(valid);if(inspector)inspector->invalidate(valid?&objects[i]:nullptr);
         combineAction->setEnabled(viewport->selectedObjects.size()>1);
@@ -731,3 +735,4 @@ protected:
 #include "sculpt_tool.hpp"
 #include "hollow_tool.hpp"
 #include "thickness_tool.hpp"
+#include "plane_cut_tool.hpp"
