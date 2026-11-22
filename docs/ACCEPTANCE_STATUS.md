@@ -12,6 +12,25 @@ and independently chosen realistic-project coverage remain pending.
 
 ## Observed development evidence
 
+### Viewport depth checkpoint (2026-11-21)
+
+The average-triangle-depth painter has been replaced with orthographic per-pixel
+depth testing. The same winning face supplies both rendered color and mouse picking.
+Previously, crossing triangles could neither display nor select the nearest surface
+correctly on both sides of their intersection with a single whole-face ordering.
+The `native-viewport-depth` regression constructs that case, checks both submission
+orders, and sends mouse events through the actual viewport for object and face
+selection. It also checks hidden objects, wire overlays, resize, reversed winding,
+offscreen clipping and invalid triangles. The local screenshot is generated at
+`build-alpha/viewport-depth.png`. All 81 tests passed after integration, including
+the existing real-asset editing, Make Solid, reopen and downstream Boolean checks.
+
+This closes the known depth-ordering defect affecting Sessions 1, 3 and 4. It does
+not establish complete viewport parity, acceptable rendering performance across
+large assemblies, or completion of any full anchor or independent examination.
+
+### Earlier development exercises
+
 The native Qt workspace has been compiled, rendered on the desktop and inspected.
 An automated UI exercise imports/exports a tetrahedron, drags the camera, toggles
 wireframe and visibility, deletes/restores an object and inserts a sphere. The
@@ -43,8 +62,12 @@ candidate is still required. Current gaps include practical tool completeness,
 geometry-operation robustness, clean-environment installation/removal, production
 fabrication workflows, sustained reliability/performance and distribution provenance.
 
-The Qt viewport currently uses orthographic projection and depth-sorted triangles.
-Intersecting geometry can be displayed incorrectly. Scene transforms now export baked coordinates. Reference transform/selection/smoothing parity and further
+The Qt viewport uses orthographic projection and a software per-pixel depth buffer.
+Color and face identity share the same depth test. Crossing-surface regression tests
+exercise both draw orders and actual object/face mouse picking, hidden objects,
+wire overlays and resizing. This fixes the known average-depth ordering defect;
+large-scene performance and broad rendering/interaction parity remain unverified.
+Scene transforms now export baked coordinates. Reference transform/selection/smoothing parity and further
 geometry editing remain unfinished. No production performance equivalence has been
 measured.
 

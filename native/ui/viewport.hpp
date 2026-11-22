@@ -1,5 +1,6 @@
 #pragma once
 #include "scene.hpp"
+#include "depth_buffer.hpp"
 class Viewport:public QWidget {
 public:
     std::vector<Object>* objects=nullptr;int selected=-1;
@@ -14,8 +15,9 @@ public:
     std::function<void(int,bool)> picked;
     std::function<void()> strokeStarted, strokeFinished;
     std::function<void(int,unsigned,bool,bool)> facePicked;
-    struct Face {QPolygonF polygon;float depth;QColor color;int object;unsigned triangle;};
+    struct Face {QPolygonF polygon;QColor color;int object;unsigned triangle;std::array<double,3> vertexDepth;};
     std::vector<Face> faces;
+    DepthBuffer depthBuffer;
     explicit Viewport(QWidget* parent=nullptr):QWidget(parent){setMinimumSize(400,300);setFocusPolicy(Qt::StrongFocus);setObjectName("meshViewport");}
     void home(){auto frame=bounds();frameCenter=frame.first;frameExtent=frame.second;yaw=-28;pitch=22;zoom=1;pan={};update();}
     std::pair<QVector3D,float> bounds() const {
@@ -41,11 +43,14 @@ protected:
                 auto normal=QVector3D::crossProduct(v[1]-v[0],v[2]-v[0]).normalized();float light=.35f+.65f*std::abs(QVector3D::dotProduct(normal,QVector3D(-.3f,.6f,1).normalized()));
                 QColor base=(selectedObjects.count(int(oi)) || static_cast<int>(oi)==selected)?QColor(surfaceMode?"#b5c2cb":"#dba86a"):QColor("#a3b5bf");
                 if(surfaceMode && object.selectedFaces.count(t)) base=QColor("#ffa338");QColor color=QColor::fromRgbF(base.redF()*light,base.greenF()*light,base.blueF()*light);
-                faces.push_back({QPolygonF{QVector<QPointF>{project(v[0]),project(v[1]),project(v[2])}},(v[0].z()+v[1].z()+v[2].z())/3,color,static_cast<int>(oi),t});
+                faces.push_back({QPolygonF{QVector<QPointF>{project(v[0]),project(v[1]),project(v[2])}},color,static_cast<int>(oi),t,{v[0].z(),v[1].z(),v[2].z()}});
             }
         }
-        std::stable_sort(faces.begin(),faces.end(),[](const Face&a,const Face&b){return a.depth<b.depth;});
-        for(const auto& face:faces){p.setBrush(face.color);p.setPen(wire?QPen(QColor("#39454d"),.6):QPen(face.color,.4));p.drawPolygon(face.polygon);}
+        depthBuffer.reset(width(),height());
+        for(std::size_t i=0;i<faces.size();++i){const auto& face=faces[i];
+            depthBuffer.triangle({face.polygon[0],face.polygon[1],face.polygon[2]},face.vertexDepth,face.color.rgba(),int(i),wire);
+        }
+        p.drawImage(0,0,depthBuffer.image);
         p.setPen(QColor("#59616a"));p.drawText(22,30,"ORTHOGRAPHIC / ORBIT");
         if(!objects || objects->empty()){QFont f=p.font();f.setPointSize(22);p.setFont(f);p.drawText(rect().adjusted(0,-32,0,0),Qt::AlignCenter,"Start with a mesh");f.setPointSize(11);p.setFont(f);p.drawText(rect().adjusted(0,40,0,0),Qt::AlignCenter,"Open an OBJ or STL, drop it here, or insert a sphere.");}
         p.setFont(QFont("Sans Serif",9));p.drawText(22,height()-20,(surfaceMode && !previewNavigation) ? "Drag to select faces  ·  Shift to subtract  ·  Double-click connected  ·  Alt + drag to orbit" : "Drag to orbit  ·  Middle / Shift + drag to pan  ·  Scroll to zoom  ·  F to frame");
@@ -53,9 +58,8 @@ protected:
         for(int k=0;k<3;++k){auto v=rotation.mapVector(directions[k]);QPointF end=axis+QPointF(v.x()*29,-v.y()*29);p.setPen(QPen(colors[k],2));p.drawLine(axis,end);p.drawText(end+QPointF(3,-3),QString("XYZ").mid(k,1));}
     }
     const Face* hitFace(const QPointF& position) const {
-        for(auto face=faces.rbegin();face!=faces.rend();++face)
-            if(face->polygon.containsPoint(position,Qt::OddEvenFill)) return &*face;
-        return nullptr;
+        const int index=depthBuffer.faceAt(position);
+        return index>=0 && index<int(faces.size()) ? &faces[index] : nullptr;
     }
     void paintFace(const QPointF& position, Qt::KeyboardModifiers modifiers, bool connected=false) {
         const auto* face=hitFace(position);
