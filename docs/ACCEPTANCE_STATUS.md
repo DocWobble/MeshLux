@@ -12,6 +12,19 @@ and independently chosen realistic-project coverage remain pending.
 
 ## Observed development evidence
 
+### Thickness analysis checkpoint (2026-11-21)
+
+Analysis → Wall Thickness now measures sampled inward normal chords in world
+coordinates, displays thin/above-threshold/unresolved faces, associates thin
+regions with selectable/framed geometry and saves per-face/ray JSON reports.
+Native dialog tests cover transformed slabs and the exported hollow bunny,
+including cancellation, stale-report invalidation, source preservation, selection
+history and separate-process reopening. Independent Trimesh ray casts confirm
+recorded minima, including a short chord between edge-adjacent faces near the
+escape-hole rim. [Method, evidence and limits](THICKNESS_ANALYSIS.md) distinguish
+this sampled diagnostic from global minimum certification and original tool parity.
+All 96 tests passed; full functional/examiner acceptance remains unfinished.
+
 ### Hollow checkpoint (2026-11-21)
 
 Native Hollow subtracts a recovered Accurate inward offset from the retained outer
@@ -70,11 +83,11 @@ against the original application's complete project workflow have yet to be reco
 | Owner session | Current observed implementation | Work still requiring implementation or reference evidence |
 | --- | --- | --- |
 | 1. Workspace | Qt viewport, orbit/pan/zoom/frame, OBJ/binary/ASCII STL import, object picking/list, visibility, rename, native sphere, object transforms | Reference interaction parity, standard viewpoints and complete spatial assembly |
-| 2. Diagnose | Region-associated Inspector findings, components, boundaries, nonmanifold edges/bowties, degenerate/nonfinite/duplicate faces, isolated vertices and transformed metrics | Original Inspector behavior, thin regions, self-intersections and realistic imperfect scan coverage |
+| 2. Diagnose | Region-associated Inspector findings, transformed metrics, sampled wall-normal chords with thin/unresolved region selection and JSON rays | Original Inspector/Thickness correspondence, global self-intersections and realistic imperfect-scan acceptance |
 | 3. Local editing | Face painting/subtraction, edge-connected selection, grow/shrink/invert, region smoothing preview/cancel, face erasure and geometry undo/redo | Original selection/tool parity, brush selection, sculpting, further local operations and realistic project coverage |
 | 4. Restructure | Multiple objects, duplication, face/shell separation, multi-selection/Combine, constrained region remeshing, object deletion/insertion, translation/rotation/uniform scale with preview and cancel | Reference separation/duplication parity, align/join, CSG, cuts, offsets, extrusions, bridging, original remeshing parity |
 | 5. Sculpt | Native Inflate/Smooth/Drag, masked surface regions, stroke undo/reset, preview/cancel/accept, geometry history, transformed sphere/bunny projects and repair/Boolean continuation | Original brush semantics/variants, dynamic refinement, symmetry, broad assembly refinement and independent full-project correspondence |
-| 6. Fabricate | Planar repair, dimensions/volume, native Hollow with world nominal thickness and mouse-placed escape holes, cancellation/history/persistence, independent cavity/channel and export checks | General repair, original Hollow parity, global wall-thickness analysis, arbitrary-cavity drainage, supports, printing environment and realistic production acceptance |
+| 6. Fabricate | Planar repair, dimensions/volume, native Hollow/escape holes, sampled wall-thickness diagnostics, cancellation/history/persistence and independently inspected exports | General repair, original tool parity, continuous thickness certification, arbitrary-cavity drainage, supports, printing environment and realistic production acceptance |
 | 7. State | Object/geometry undo/redo, Transform/Smooth/planar-fill cancellation and navigable previews, atomic MeshLux save/reopen preserving object/view state | Persistent history, legacy project compatibility and substantial accumulated-state recovery |
 | 8. Export | OBJ/binary/ASCII STL, repaired bunny exports and reimports | Complete finished-assembly interchange, further applicable formats, independent dimensions/topology/fabrication checks |
 | 9. Revisit | Intermediate save/reopen and alternate transform version exercised | Substantial multi-tool redesign and independently validated finished outputs |

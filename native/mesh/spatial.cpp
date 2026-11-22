@@ -194,6 +194,18 @@ struct MeshSpatial::Impl {
       triangles.push_back(t);
       ids.push_back(id);
     }
+    initialize();
+  }
+  Impl(std::vector<Triangle> data,std::vector<unsigned> face_ids)
+      :triangles(std::move(data)),ids(std::move(face_ids)) {
+    if(triangles.size()!=ids.size() || std::set<unsigned>(ids.begin(),ids.end()).size()!=ids.size())
+      throw std::invalid_argument("Spatial triangles require unique corresponding face IDs");
+    for(const auto& t:triangles){for(const auto& p:t)validate(p);
+      if(length2(cross(sub(t[1],t[0]),sub(t[2],t[0])))==0)
+        throw std::invalid_argument("Spatial index contains a zero-area triangle");}
+    initialize();
+  }
+  void initialize() {
     order.resize(triangles.size());
     std::iota(order.begin(), order.end(), 0u);
     if (!order.empty())
@@ -308,9 +320,44 @@ MeshSpatial::MeshSpatial(const Mesh &mesh)
     : MeshSpatial(mesh, all_faces(mesh)) {}
 MeshSpatial::MeshSpatial(const Mesh &mesh, const FaceSelection &region)
     : impl(std::make_unique<Impl>(mesh, region)) {}
+MeshSpatial::MeshSpatial(std::vector<Triangle> data,std::vector<unsigned> ids)
+    :impl(std::make_unique<Impl>(std::move(data),std::move(ids))) {}
 MeshSpatial::~MeshSpatial() = default;
 MeshSpatial::MeshSpatial(MeshSpatial &&) noexcept = default;
 MeshSpatial &MeshSpatial::operator=(MeshSpatial &&) noexcept = default;
+std::optional<SpatialRayHit> MeshSpatial::ray_first(const Point& origin,const Point& direction,
+    unsigned ignored_face,const std::function<bool()>& cancelled) const {
+  validate(origin);validate(direction);
+  const double length=std::sqrt(length2(direction));
+  if(!(length>0) || !std::isfinite(length))throw std::invalid_argument("Ray direction is zero or nonfinite");
+  const auto d=mul(direction,1/length);
+  std::optional<SpatialRayHit> result;
+  if(impl->nodes.empty())return result;
+  double nearest=INFINITY;std::vector<unsigned> stack{0};
+  while(!stack.empty()){
+    if(cancelled && cancelled())throw std::runtime_error("Spatial ray cancelled");
+    auto index=stack.back();stack.pop_back();
+    if(!impl->ray_box(index,origin,d,nearest))continue;
+    const auto& node=impl->nodes[index];
+    if(node.left!=UINT_MAX){stack.push_back(node.left);stack.push_back(node.right);continue;}
+    for(unsigned i=node.begin;i<node.end;++i){
+      const unsigned triangle=impl->order[i];if(impl->ids[triangle]==ignored_face)continue;
+      const auto& t=impl->triangles[triangle];
+      auto a=sub(t[1],t[0]),b=sub(t[2],t[0]),h=cross(d,b);
+      const double det=dot(a,h);
+      if(std::abs(det)<=1e-14*std::sqrt(length2(a)*length2(b)))continue;
+      auto s=sub(origin,t[0]);const double u=dot(s,h)/det;
+      if(u<0 || u>1)continue;
+      auto q=cross(s,a);const double v=dot(d,q)/det;
+      if(v<0 || u+v>1)continue;
+      const double distance=dot(b,q)/det;
+      if(distance<0 || distance>=nearest)continue;
+      auto normal=cross(a,b);normal=mul(normal,1/std::sqrt(length2(normal)));
+      nearest=distance;result=SpatialRayHit{add(origin,mul(d,distance)),normal,impl->ids[triangle],distance};
+    }
+  }
+  return result;
+}
 NearestSurface MeshSpatial::nearest(const Point &p) const {
   validate(p);
   NearestSurface result;

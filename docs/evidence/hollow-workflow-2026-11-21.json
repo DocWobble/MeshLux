@@ -148,13 +148,13 @@
       },
       "hollow": {
         "path": "build-alpha/hollow-bunny-workflow/hollow.stl",
-        "sha256": "7ff5d9c77a26bcbf4925b7a6a92a742380caaaac1b77f0c99dc1200bface6d9e",
-        "vertices": 8750,
-        "faces": 17496,
+        "sha256": "96c8ec0100b078ace57cdfc6e698deaddbe579d41e85537b6c7a944bfd40e51e",
+        "vertices": 8747,
+        "faces": 17490,
         "surface_components": 1,
         "watertight": true,
         "consistent_winding": true,
-        "volume": 10226.660703365931,
+        "volume": 10226.660703859965,
         "bounds": [
           [
             -7.749441146850586,

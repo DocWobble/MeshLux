@@ -7,7 +7,10 @@ sphere/bunny projects continue through saved-project reopening, Inspector repair
 and an exported-geometry Boolean cut; Trimesh independently inspects the exports.
 Native Hollow now adds inward cavities and mouse-placed escape holes with
 asynchronous previews, cancellation, history and independently inspected exports.
-All **91 tests passed**. See [Hollow scope and evidence](HOLLOW_WORKFLOW.md),
+Sampled wall-thickness analysis adds world-space rays, heatmaps, region selection
+and JSON reports, with independent checks on slabs and the exported hollow bunny.
+All **96 tests passed**. See [thickness scope and evidence](THICKNESS_ANALYSIS.md),
+[Hollow scope and evidence](HOLLOW_WORKFLOW.md),
 [sculpt scope and evidence](SCULPT_WORKFLOW.md) and
 [current acceptance status](ACCEPTANCE_STATUS.md). Original brush parity, the
 complete original/rebuilt project and all six independent examinations remain

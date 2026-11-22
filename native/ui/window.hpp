@@ -19,6 +19,8 @@ public:
     void sculptDialog();
     QAction *hollowAction;
     void hollowDialog();
+    QAction *thicknessAction;
+    void thicknessDialog();
     QAction *allFacesAction, *clearFacesAction, *growFacesAction, *shrinkFacesAction, *invertFacesAction;
     SceneState strokeBefore;
     InspectorPanel* inspector=nullptr;
@@ -111,6 +113,7 @@ public:
             objects[index].selectedFaces.clear();updateProperties();viewport->update();
         });
         auto analysis=menuBar()->addMenu("&Analysis");
+        thicknessAction=analysis->addAction("Wall thickness…",this,[this]{thicknessDialog();});
         inspectAction=analysis->addAction("Inspector",this,[this]{inspector->show();refreshInspection();});
         auto view=menuBar()->addMenu("&View");frameAction=view->addAction("Frame all",this,[this]{viewport->home();},QKeySequence("F"));
         wireAction=view->addAction("Wireframe");wireAction->setCheckable(true);connect(wireAction,&QAction::toggled,this,[this](bool on){viewport->wire=on;viewport->update();});
@@ -253,6 +256,7 @@ public:
     void updateProperties(){int i=viewport->selected;bool selected=i>=0 && i<int(objects.size());bool valid=selected && viewport->selectedObjects.size()==1;exportAction->setEnabled(selected);deleteAction->setEnabled(selected);undoAction->setEnabled(!history.empty());redoAction->setEnabled(!future.empty());transformAction->setEnabled(valid);weldAction->setEnabled(valid);solidAction->setEnabled(valid);
         sculptAction->setEnabled(valid);
         hollowAction->setEnabled(valid);
+        thicknessAction->setEnabled(valid);
         if(importNotice)importNotice->setText(valid?objects[i].importNotices.join("\n"):QString());
         inspectAction->setEnabled(valid);if(inspector)inspector->invalidate(valid?&objects[i]:nullptr);
         combineAction->setEnabled(viewport->selectedObjects.size()>1);
@@ -726,3 +730,4 @@ protected:
 #include "solid_tool.hpp"
 #include "sculpt_tool.hpp"
 #include "hollow_tool.hpp"
+#include "thickness_tool.hpp"

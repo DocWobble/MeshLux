@@ -6,7 +6,7 @@ original executable is the behavioral reference. The current C++/Qt implementati
 is an incomplete reconstruction and does not yet satisfy that goal.
 
 Current checkpoint: [progress report](docs/PROGRESS_REPORT.md). The build and
-all 91 tests pass. Sharp Edge Preserve is now connected to Make Solid in the
+all 96 tests pass. Sharp Edge Preserve is now connected to Make Solid in the
 native dialog and CLI, with original-code comparisons and independently inspected
 bunny exports. Full functionality and performance parity remain unfinished.
 [Measured performance research](docs/MESHMIXER_EFFICIENCY_RESEARCH.md) identifies
@@ -27,6 +27,11 @@ Native [Hollow and escape holes](docs/HOLLOW_WORKFLOW.md) now provide asynchrono
 cavity previews, mouse-placed drilling, source-preserving acceptance, cancellation,
 history and saved-project exports. Nominal wall thickness remains resolution-dependent;
 full original Hollow parity and fabrication acceptance remain unfinished.
+
+[Sampled wall-thickness analysis](docs/THICKNESS_ANALYSIS.md) now links inward
+normal-ray measurements to heatmapped/selectable regions and JSON reports. It
+preserves geometry and distinguishes unresolved findings; it does not certify
+a global minimum wall thickness or reproduce the full original Thickness tool.
 
 Make Solid now runs recovered original Fast/Accurate fields and seeded extraction.
 Fast also applies the recovered three-pass smoothing and source-surface projection.

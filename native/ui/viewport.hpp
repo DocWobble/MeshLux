@@ -20,6 +20,8 @@ public:
     bool placementMode=false;
     std::function<void(SurfaceHit)> surfacePointPicked;
     std::vector<std::pair<QVector3D,float>> surfaceMarkers;
+    QUuid diagnosticObject;
+    std::map<unsigned,QColor> diagnosticColors;
     bool previewNavigation = false;
     std::function<void()> cancelPreview;
     std::function<void(int,bool)> picked;
@@ -65,6 +67,7 @@ protected:
                 QVector3D v[3];for(int k=0;k<3;++k){auto& position=mesh.vertex_pool().record(triangle.vertices[k]).position;v[k]=rotation.map(object.transform.map(QVector3D(position[0],position[1],position[2]))-center);}
                 auto normal=QVector3D::crossProduct(v[1]-v[0],v[2]-v[0]).normalized();float light=.35f+.65f*std::abs(QVector3D::dotProduct(normal,QVector3D(-.3f,.6f,1).normalized()));
                 QColor base=(selectedObjects.count(int(oi)) || static_cast<int>(oi)==selected)?QColor(surfaceMode?"#b5c2cb":"#dba86a"):QColor("#a3b5bf");
+                if(object.id==diagnosticObject){auto color=diagnosticColors.find(t);if(color!=diagnosticColors.end())base=color->second;}
                 if(surfaceMode && object.selectedFaces.count(t)) base=QColor("#ffa338");QColor color=QColor::fromRgbF(base.redF()*light,base.greenF()*light,base.blueF()*light);
                 faces.push_back({QPolygonF{QVector<QPointF>{project(v[0]),project(v[1]),project(v[2])}},color,static_cast<int>(oi),t,{v[0].z(),v[1].z(),v[2].z()}});
             }

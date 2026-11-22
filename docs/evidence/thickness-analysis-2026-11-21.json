@@ -1,0 +1,80 @@
+{
+  "consumer": "trimesh 4.5.3",
+  "scope": "Independent recasts of stratified per-face minimum rays, including the smallest recorded chord, on exported geometry; not all sample rays or continuous minimum certification.",
+  "workflows": [
+    {
+      "directory": "build-alpha/thickness-workflow",
+      "source_sha256": "30c5ef745289c7bc6666639b701652556882a62cb9e9cfd6e3541854e8d32c1d",
+      "report_sha256": "84a7d2b72094bd8f2ef98067ba07031c3362332550559cae4dc6f49277935b27",
+      "native_samples": 3876,
+      "thin_faces": 4,
+      "unresolved_faces": 0,
+      "minimum_measured_chord": 1.4999999999999993,
+      "independently_recast_minimum": true,
+      "independent_rays": 24,
+      "maximum_ray_distance_error": 1.1920928937314557e-06,
+      "minimum_ray": {
+        "face": 0,
+        "export_face": 0,
+        "opposing_export_face": 2,
+        "origin": [
+          19.133333577050102,
+          -6.822222219573127,
+          3.0000000000000004
+        ],
+        "direction": [
+          0,
+          0,
+          1
+        ],
+        "opposite": [
+          19.133333577050102,
+          -6.822222219573127,
+          4.5
+        ],
+        "minimum": 1.4999999999999993
+      },
+      "minimum_ray_shared_corners": 0,
+      "minimum_source_face_area": 48.0,
+      "minimum_opposing_face_area": 48.0,
+      "fresh_process_geometry_unchanged": true
+    },
+    {
+      "directory": "build-alpha/thickness-hollow-bunny-workflow",
+      "source_sha256": "96c8ec0100b078ace57cdfc6e698deaddbe579d41e85537b6c7a944bfd40e51e",
+      "report_sha256": "3d07aaab08031daab2629f529ea1008000bd700530a4817c01cf72139d86d29e",
+      "native_samples": 32181,
+      "thin_faces": 14946,
+      "unresolved_faces": 0,
+      "minimum_measured_chord": 3.7126826160278186e-05,
+      "independently_recast_minimum": true,
+      "independent_rays": 129,
+      "maximum_ray_distance_error": 1.7682395325735456e-07,
+      "minimum_ray": {
+        "face": 17470,
+        "export_face": 17470,
+        "opposing_export_face": 6409,
+        "origin": [
+          16.760366439819336,
+          17.655502319335938,
+          9.94260311126709
+        ],
+        "direction": [
+          -0.42670844736047503,
+          0.5228200244666517,
+          -0.7379560440621802
+        ],
+        "opposite": [
+          16.76035059748899,
+          17.6555217299841,
+          9.942575713301329
+        ],
+        "minimum": 3.7126826160278186e-05
+      },
+      "minimum_ray_shared_corners": 2,
+      "minimum_source_face_area": 2.303857722314944e-06,
+      "minimum_opposing_face_area": 0.01683722032461686,
+      "fresh_process_geometry_unchanged": true
+    }
+  ]
+}

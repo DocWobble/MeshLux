@@ -69,14 +69,19 @@ Do not remove your `.meshlux` documents or exported meshes.
 6. Use Edit → Hollow on a repaired closed object. Set nominal world wall thickness
    and resolutions; place escape holes by clicking the surface and Update Preview.
    Accept preserves/hides the source. See [Hollow controls and limits](HOLLOW_WORKFLOW.md).
-7. Undo/redo edits, save a `.meshlux` intermediate, reopen it and continue editing.
+7. Use Analysis → Wall Thickness for sampled inward-chord diagnostics. Choose a
+   threshold and spacing, analyze, then select/frame findings or save their JSON
+   rays. Keep Selection retains an undoable selection for further editing.
+   [Method and limits](THICKNESS_ANALYSIS.md) explain why this is not a global
+   minimum-thickness certificate.
+8. Undo/redo edits, save a `.meshlux` intermediate, reopen it and continue editing.
    History currently resets on reopen. Export selected geometry to STL/OBJ and
    inspect the exported artifact in an independent application before fabrication.
-8. Reopen an earlier intermediate to change a design decision. Save under a new
+9. Reopen an earlier intermediate to change a design decision. Save under a new
    name to retain both designs.
 
 The renderer and tool coverage remain limited. Additional sculpt/Hollow controls, supports,
-wall-thickness analysis and many other original functions are unfinished.
+continuous wall-thickness certification and many other original functions are unfinished.
 [Make Solid details](MAKE_SOLID_RECOVERY.md), [CSG details](CSG_ALPHA.md) and the
 [acceptance status](ACCEPTANCE_STATUS.md) distinguish implementation from parity.
 
