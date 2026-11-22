@@ -1,5 +1,15 @@
 # MeshLux progress report
 
+Latest checkpoint: **2026-11-21**. The native viewport now uses per-pixel depth
+for rendering and picking. Native Inflate/Smooth/Drag brushes support surface
+editing, stroke undo, preview/cancel/accept and scene history. Mouse-driven
+sphere/bunny projects continue through saved-project reopening, Inspector repair
+and an exported-geometry Boolean cut; Trimesh independently inspects the exports.
+All **86 tests passed**. See [sculpt scope and evidence](SCULPT_WORKFLOW.md) and
+[current acceptance status](ACCEPTANCE_STATUS.md). Original brush parity, the
+complete original/rebuilt project and all six independent examinations remain
+unfinished. The snapshot below records the earlier geometry checkpoint.
+
 Snapshot: **2026-11-20**. Build and all **70 tests pass**. This is a working
 development checkpoint, not a production release or a claim of Meshmixer parity.
 

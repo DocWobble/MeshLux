@@ -6,7 +6,7 @@ original executable is the behavioral reference. The current C++/Qt implementati
 is an incomplete reconstruction and does not yet satisfy that goal.
 
 Current checkpoint: [progress report](docs/PROGRESS_REPORT.md). The build and
-all 81 tests pass. Sharp Edge Preserve is now connected to Make Solid in the
+all 86 tests pass. Sharp Edge Preserve is now connected to Make Solid in the
 native dialog and CLI, with original-code comparisons and independently inspected
 bunny exports. Full functionality and performance parity remain unfinished.
 [Measured performance research](docs/MESHMIXER_EFFICIENCY_RESEARCH.md) identifies
@@ -71,8 +71,11 @@ CTest uses Qt offscreen, so tests do not flash a window on the desktop.
 - Reconstructed storage, mesh insertion, adjacency, STL conversion and the first
   boundary-repair stages, with optional comparisons against original machine code.
 
-Sculpting, radius-based selection brushes, shader tools and many editing
-functions remain unfinished. Their UI entries are disabled. The software-rendered
+Sculpt now provides native Inflate, Smooth and Drag brushes with stroke undo,
+preview/cancel/accept and geometry history. See the [sculpt workflow](docs/SCULPT_WORKFLOW.md)
+for controls, evidence and original-parity limits. Additional sculpt variants,
+radius-based selection brushes, shader tools and many editing functions remain
+unfinished. Unimplemented UI entries are disabled. The software-rendered
 viewport now uses per-pixel depth for both shading and picking, including intersecting
 surfaces. Large-mesh rendering performance and broader graphics validation remain
 unfinished. The new scaffold and sphere generator are

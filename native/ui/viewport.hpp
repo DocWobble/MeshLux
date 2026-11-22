@@ -10,6 +10,11 @@ public:
     float frameExtent = 1;
     bool surfaceMode = false;
     bool painting = false;
+    bool sculptMode = false, sculptStroke = false;
+    float brushRadius = 1;
+    QPointF brushCursor;
+    std::function<void()> sculptStarted, sculptFinished;
+    std::function<void(int,unsigned,QVector3D,QVector3D,Qt::KeyboardModifiers)> sculptSample;
     bool previewNavigation = false;
     std::function<void()> cancelPreview;
     std::function<void(int,bool)> picked;
@@ -18,7 +23,7 @@ public:
     struct Face {QPolygonF polygon;QColor color;int object;unsigned triangle;std::array<double,3> vertexDepth;};
     std::vector<Face> faces;
     DepthBuffer depthBuffer;
-    explicit Viewport(QWidget* parent=nullptr):QWidget(parent){setMinimumSize(400,300);setFocusPolicy(Qt::StrongFocus);setObjectName("meshViewport");}
+    explicit Viewport(QWidget* parent=nullptr):QWidget(parent){setMinimumSize(400,300);setFocusPolicy(Qt::StrongFocus);setMouseTracking(true);setObjectName("meshViewport");}
     void home(){auto frame=bounds();frameCenter=frame.first;frameExtent=frame.second;yaw=-28;pitch=22;zoom=1;pan={};update();}
     std::pair<QVector3D,float> bounds() const {
         QVector3D lo(1e30,1e30,1e30),hi(-1e30,-1e30,-1e30);bool any=false;
@@ -51,9 +56,15 @@ protected:
             depthBuffer.triangle({face.polygon[0],face.polygon[1],face.polygon[2]},face.vertexDepth,face.color.rgba(),int(i),wire);
         }
         p.drawImage(0,0,depthBuffer.image);
+        if(sculptMode && selected>=0 && objects && selected<int(objects->size())) {
+            const auto& transform=(*objects)[selected].transform;
+            const double radius=brushRadius*transform.mapVector(QVector3D(1,0,0)).length()*scale;
+            p.setPen(QPen(QColor("#fff3ca"),1.5));p.setBrush(Qt::NoBrush);
+            p.drawEllipse(brushCursor,radius,radius);
+        }
         p.setPen(QColor("#59616a"));p.drawText(22,30,"ORTHOGRAPHIC / ORBIT");
         if(!objects || objects->empty()){QFont f=p.font();f.setPointSize(22);p.setFont(f);p.drawText(rect().adjusted(0,-32,0,0),Qt::AlignCenter,"Start with a mesh");f.setPointSize(11);p.setFont(f);p.drawText(rect().adjusted(0,40,0,0),Qt::AlignCenter,"Open an OBJ or STL, drop it here, or insert a sphere.");}
-        p.setFont(QFont("Sans Serif",9));p.drawText(22,height()-20,(surfaceMode && !previewNavigation) ? "Drag to select faces  ·  Shift to subtract  ·  Double-click connected  ·  Alt + drag to orbit" : "Drag to orbit  ·  Middle / Shift + drag to pan  ·  Scroll to zoom  ·  F to frame");
+        p.setFont(QFont("Sans Serif",9));p.drawText(22,height()-20,sculptMode ? "Drag to sculpt  ·  Shift to smooth  ·  Ctrl to invert  ·  Alt + drag to orbit" : (surfaceMode && !previewNavigation) ? "Drag to select faces  ·  Shift to subtract  ·  Double-click connected  ·  Alt + drag to orbit" : "Drag to orbit  ·  Middle / Shift + drag to pan  ·  Scroll to zoom  ·  F to frame");
         QPointF axis(width()-58,58);const QVector3D directions[]={{1,0,0},{0,1,0},{0,0,1}};const QColor colors[]={QColor("#bb6259"),QColor("#5d8b64"),QColor("#547ea5")};
         for(int k=0;k<3;++k){auto v=rotation.mapVector(directions[k]);QPointF end=axis+QPointF(v.x()*29,-v.y()*29);p.setPen(QPen(colors[k],2));p.drawLine(axis,end);p.drawText(end+QPointF(3,-3),QString("XYZ").mid(k,1));}
     }
@@ -65,9 +76,33 @@ protected:
         const auto* face=hitFace(position);
         if(face && facePicked) facePicked(face->object,face->triangle,modifiers&Qt::ShiftModifier,connected);
     }
+    void sculptAt(const QPointF& position,const QPointF& delta,Qt::KeyboardModifiers modifiers) {
+        // Repaint first: the previous stamp may have moved the hit surface.
+        repaint();
+        const auto* face=hitFace(position);
+        if(!face || face->object!=selected || !sculptSample) return;
+        const auto& p=face->polygon;
+        auto edge=[](QPointF a,QPointF b,QPointF q){return (b.x()-a.x())*(q.y()-a.y())-(b.y()-a.y())*(q.x()-a.x());};
+        const double area=edge(p[0],p[1],p[2]);
+        if(std::abs(area)<1e-12) return;
+        const QPointF sample(std::floor(position.x())+.5,std::floor(position.y())+.5);
+        const double a=edge(p[1],p[2],sample)/area,b=edge(p[2],p[0],sample)/area,c=1-a-b;
+        const auto& object=(*objects)[selected];
+        const auto& triangle=object.mesh->triangle_pool().record(face->triangle);
+        QVector3D local[3];for(int k=0;k<3;++k){auto& v=object.mesh->vertex_pool().record(triangle.vertices[k]).position;local[k]={v[0],v[1],v[2]};}
+        QMatrix4x4 rotation;rotation.rotate(pitch,1,0,0);rotation.rotate(yaw,0,1,0);
+        const float scale=std::min(width(),height())*.78f/frameExtent*zoom;
+        bool valid=false;auto inverse=(rotation*object.transform).inverted(&valid);
+        if(!valid || scale<=0) return;
+        const auto displacement=inverse.mapVector(QVector3D(delta.x()/scale,-delta.y()/scale,0));
+        sculptSample(face->object,face->triangle,local[0]*a+local[1]*b+local[2]*c,displacement,modifiers);
+    }
     void mousePressEvent(QMouseEvent* event) override {
         last=press=event->pos();drag=event->button();setFocus();
-        painting=surfaceMode && !previewNavigation && drag==Qt::LeftButton && !(event->modifiers()&Qt::AltModifier);
+        brushCursor=event->localPos();
+        sculptStroke=sculptMode && drag==Qt::LeftButton && !(event->modifiers()&Qt::AltModifier);
+        if(sculptStroke) {if(sculptStarted)sculptStarted();sculptAt(event->localPos(),{},event->modifiers());}
+        painting=!sculptMode && surfaceMode && !previewNavigation && drag==Qt::LeftButton && !(event->modifiers()&Qt::AltModifier);
         if(painting) {
             if(strokeStarted) strokeStarted();
             paintFace(event->localPos(),event->modifiers());
@@ -75,7 +110,13 @@ protected:
     }
     void mouseMoveEvent(QMouseEvent* event) override {
         auto delta=event->pos()-last;last=event->pos();
-        if(painting) {
+        brushCursor=event->localPos();
+        if(sculptStroke) {
+            const int steps=std::min(128,std::max(1,int(std::hypot(delta.x(),delta.y())/6)));
+            QPointF start=event->localPos()-QPointF(delta);
+            for(int step=1;step<=steps;++step)sculptAt(start+QPointF(delta)*(double(step)/steps),QPointF(delta)/steps,event->modifiers());
+        }
+        else if(painting) {
             int steps=std::min(512,std::max(1,(std::max(std::abs(delta.x()),std::abs(delta.y()))+3)/4));
             QPointF start=event->localPos()-QPointF(delta);
             for(int step=1;step<=steps;++step)
@@ -88,17 +129,18 @@ protected:
         update();
     }
     void mouseReleaseEvent(QMouseEvent* event) override {
-        if(painting) {
+        if(sculptStroke) {if(sculptFinished)sculptFinished();}
+        else if(painting) {
             paintFace(event->localPos(),event->modifiers());
             if(strokeFinished) strokeFinished();
         } else if(!surfaceMode && !previewNavigation && drag==Qt::LeftButton && (event->pos()-press).manhattanLength()<4) {
             const auto* face=hitFace(event->localPos());
             if(picked) picked(face ? face->object : -1,event->modifiers()&Qt::ShiftModifier);
         }
-        painting=false;drag=Qt::NoButton;
+        painting=false;sculptStroke=false;drag=Qt::NoButton;
     }
     void mouseDoubleClickEvent(QMouseEvent* event) override {
-        if(surfaceMode && !previewNavigation && event->button()==Qt::LeftButton) {
+        if(!sculptMode && surfaceMode && !previewNavigation && event->button()==Qt::LeftButton) {
             if(strokeStarted) strokeStarted();
             paintFace(event->localPos(),event->modifiers(),true);
             if(strokeFinished) strokeFinished();

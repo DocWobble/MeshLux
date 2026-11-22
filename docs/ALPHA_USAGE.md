@@ -62,13 +62,17 @@ Do not remove your `.meshlux` documents or exported meshes.
    start at 32/16 for a quicker initial preview. The 64/32 bunny
    currently takes about 27 seconds on the development workstation; cancellation remains available. Advanced
    options and broad parity remain unfinished. Inspect the result before further work.
-5. Undo/redo edits, save a `.meshlux` intermediate, reopen it and continue editing.
+5. Use Sculpt (B) for native Inflate, Smooth or Drag. Drag on the selected object;
+   Shift smooths and Ctrl inverts Inflate. Undo Stroke operates inside the preview;
+   Accept commits the session and Cancel restores the source. See the
+   [sculpt workflow and current limits](SCULPT_WORKFLOW.md).
+6. Undo/redo edits, save a `.meshlux` intermediate, reopen it and continue editing.
    History currently resets on reopen. Export selected geometry to STL/OBJ and
    inspect the exported artifact in an independent application before fabrication.
-6. Reopen an earlier intermediate to change a design decision. Save under a new
+7. Reopen an earlier intermediate to change a design decision. Save under a new
    name to retain both designs.
 
-The renderer and tool coverage remain limited. Sculpting, hollowing, supports,
+The renderer and tool coverage remain limited. Additional sculpt variants, hollowing, supports,
 wall-thickness analysis and many other original functions are unfinished.
 [Make Solid details](MAKE_SOLID_RECOVERY.md), [CSG details](CSG_ALPHA.md) and the
 [acceptance status](ACCEPTANCE_STATUS.md) distinguish implementation from parity.

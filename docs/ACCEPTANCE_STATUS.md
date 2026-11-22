@@ -12,6 +12,18 @@ and independently chosen realistic-project coverage remain pending.
 
 ## Observed development evidence
 
+### Sculpt checkpoint (2026-11-21)
+
+Native Inflate, Smooth and Drag brushes now operate through the Sculpt dialog.
+Mouse-driven sphere/bunny workflows check source-preserving cancellation,
+stroke undo, acceptance, scene Undo/Redo, navigation and transformed/unrelated
+object integrity. Saved sculpt projects export identical geometry in separate
+processes. The bunny's retained base opening is subsequently repaired through
+Inspector, and repaired exports survive an exported-geometry Boolean cut.
+See [controls, evidence and limits](SCULPT_WORKFLOW.md). These are native brush
+implementations; original brush numerical/interaction parity remains unverified.
+The full original/rebuilt project and all six examinations remain pending.
+
 ### Viewport depth checkpoint (2026-11-21)
 
 The average-triangle-depth painter has been replaced with orthographic per-pixel
@@ -49,7 +61,7 @@ against the original application's complete project workflow have yet to be reco
 | 2. Diagnose | Region-associated Inspector findings, components, boundaries, nonmanifold edges/bowties, degenerate/nonfinite/duplicate faces, isolated vertices and transformed metrics | Original Inspector behavior, thin regions, self-intersections and realistic imperfect scan coverage |
 | 3. Local editing | Face painting/subtraction, edge-connected selection, grow/shrink/invert, region smoothing preview/cancel, face erasure and geometry undo/redo | Original selection/tool parity, brush selection, sculpting, further local operations and realistic project coverage |
 | 4. Restructure | Multiple objects, duplication, face/shell separation, multi-selection/Combine, constrained region remeshing, object deletion/insertion, translation/rotation/uniform scale with preview and cancel | Reference separation/duplication parity, align/join, CSG, cuts, offsets, extrusions, bridging, original remeshing parity |
-| 5. Sculpt | View navigation during object management | Brushes, proportional changes, transition refinement and mode/selection integrity |
+| 5. Sculpt | Native Inflate/Smooth/Drag, masked surface regions, stroke undo/reset, preview/cancel/accept, geometry history, transformed sphere/bunny projects and repair/Boolean continuation | Original brush semantics/variants, dynamic refinement, symmetry, broad assembly refinement and independent full-project correspondence |
 | 6. Fabricate | Planar opening repair with preview/cancel and geometry history, transformed dimensions/signed volume, exported repair independently inspected with ADMesh | General repair, wall thickness, hollowing, escape holes, supports, printing environment and realistic production files |
 | 7. State | Object/geometry undo/redo, Transform/Smooth/planar-fill cancellation and navigable previews, atomic MeshLux save/reopen preserving object/view state | Persistent history, legacy project compatibility and substantial accumulated-state recovery |
 | 8. Export | OBJ/binary/ASCII STL, repaired bunny exports and reimports | Complete finished-assembly interchange, further applicable formats, independent dimensions/topology/fabrication checks |

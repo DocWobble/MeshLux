@@ -15,6 +15,8 @@ public:
     QAction *unionAction,*intersectionAction,*differenceAction;
     QAction *duplicateAction, *separateAction, *separateShellsAction;
     QAction *surfaceAction, *smoothAction, *eraseFacesAction, *weldAction;
+    QAction *sculptAction;
+    void sculptDialog();
     QAction *allFacesAction, *clearFacesAction, *growFacesAction, *shrinkFacesAction, *invertFacesAction;
     SceneState strokeBefore;
     InspectorPanel* inspector=nullptr;
@@ -48,6 +50,7 @@ public:
         },QKeySequence::Redo);
         redoAction->setShortcuts({QKeySequence("Ctrl+Shift+Z"),QKeySequence("Ctrl+Y")});
         transformAction=edit->addAction("Transform…",this,[this]{transformDialog();},QKeySequence("T"));
+        sculptAction=edit->addAction("Sculpt…",this,[this]{sculptDialog();},QKeySequence("B"));
         combineAction=edit->addAction("Combine",this,[this]{combineObjects();});
         solidAction=edit->addAction("Make Solid…",this,[this]{solidDialog();});
         unionAction=edit->addAction("Boolean Union…",this,[this]{booleanDialog(meshmixer::recovered::BooleanOperation::Union);});
@@ -109,7 +112,7 @@ public:
         auto view=menuBar()->addMenu("&View");frameAction=view->addAction("Frame all",this,[this]{viewport->home();},QKeySequence("F"));
         wireAction=view->addAction("Wireframe");wireAction->setCheckable(true);connect(wireAction,&QAction::toggled,this,[this](bool on){viewport->wire=on;viewport->update();});
         gridAction=view->addAction("Grid");gridAction->setCheckable(true);gridAction->setChecked(true);connect(gridAction,&QAction::toggled,this,[this](bool on){viewport->grid=on;viewport->update();});
-        auto help=menuBar()->addMenu("&Help");help->addAction("About this build",this,[this]{QMessageBox::about(this,"MeshLux","MeshLux native alpha\n\nNative geometry editing, closed-mesh Booleans and initial Make Solid.\n\nIncomplete Meshmixer reconstruction: sculpting, legacy .mix compatibility and many tools remain unfinished.\n\nThird-party geometry: Manifold 3.0.1 (Apache-2.0). Desktop UI: system Qt 5.");});
+        auto help=menuBar()->addMenu("&Help");help->addAction("About this build",this,[this]{QMessageBox::about(this,"MeshLux","MeshLux native alpha\n\nNative geometry editing, closed-mesh Booleans and initial Make Solid.\n\nIncomplete Meshmixer reconstruction: additional sculpt variants, legacy .mix compatibility and many tools remain unfinished.\n\nThird-party geometry: Manifold 3.0.1 (Apache-2.0). Desktop UI: system Qt 5.");});
         auto central=new QWidget;auto row=new QHBoxLayout(central);row->setContentsMargins(0,0,0,0);row->setSpacing(0);setCentralWidget(central);
         auto rail=new QWidget;rail->setObjectName("rail");rail->setFixedWidth(92);auto railLayout=new QVBoxLayout(rail);railLayout->setContentsMargins(8,16,8,12);railLayout->setSpacing(6);
         auto logo=new QLabel("mm");logo->setAlignment(Qt::AlignCenter);logo->setStyleSheet("font-size:28px; font-weight:700; color:#ebae69; padding:4px 0 18px;");railLayout->addWidget(logo);
@@ -117,7 +120,8 @@ public:
         auto import=railButton("↥","Import",true);connect(import,&QPushButton::clicked,open,&QAction::trigger);
         auto sphere=railButton("◉","Meshmix",true);sphere->setToolTip("Insert a sphere");connect(sphere,&QPushButton::clicked,this,[this]{insertSphere();});
         for(const auto& tool:std::vector<std::pair<QString,QString>>{{"◌","Select"},{"✎","Sculpt"},{"▧","Stamp"},{"◇","Edit"},{"△","Analysis"},{"▨","Shaders"}}) {
-            auto button=railButton(tool.first,tool.second,tool.second=="Edit" || tool.second=="Select" || tool.second=="Analysis");
+            auto button=railButton(tool.first,tool.second,tool.second=="Edit" || tool.second=="Select" || tool.second=="Analysis" || tool.second=="Sculpt");
+            if(tool.second=="Sculpt") connect(button,&QPushButton::clicked,sculptAction,&QAction::trigger);
             if(tool.second=="Analysis") {
                 button->setToolTip("Inspect geometry and fill planar openings");
                 connect(button,&QPushButton::clicked,inspectAction,&QAction::trigger);
@@ -244,6 +248,7 @@ public:
     }
     void refresh(int selected){QSignalBlocker block(list);list->clear();for(auto& object:objects){auto item=new QListWidgetItem(object.name,list);item->setFlags(item->flags()|Qt::ItemIsUserCheckable|Qt::ItemIsEditable);item->setCheckState(object.visible?Qt::Checked:Qt::Unchecked);}select(selected);}
     void updateProperties(){int i=viewport->selected;bool selected=i>=0 && i<int(objects.size());bool valid=selected && viewport->selectedObjects.size()==1;exportAction->setEnabled(selected);deleteAction->setEnabled(selected);undoAction->setEnabled(!history.empty());redoAction->setEnabled(!future.empty());transformAction->setEnabled(valid);weldAction->setEnabled(valid);solidAction->setEnabled(valid);
+        sculptAction->setEnabled(valid);
         if(importNotice)importNotice->setText(valid?objects[i].importNotices.join("\n"):QString());
         inspectAction->setEnabled(valid);if(inspector)inspector->invalidate(valid?&objects[i]:nullptr);
         combineAction->setEnabled(viewport->selectedObjects.size()>1);
@@ -715,3 +720,4 @@ protected:
 #include "boolean_tool.hpp"
 
 #include "solid_tool.hpp"
+#include "sculpt_tool.hpp"

@@ -1,0 +1,206 @@
+{
+  "consumer": "trimesh 4.5.3",
+  "scope": "Native sculpt, repair, exported Boolean continuation and reopening; no original brush parity or global self-intersection certification.",
+  "workflows": [
+    {
+      "directory": "build-alpha/sculpt-workflow",
+      "artifacts": {
+        "source": {
+          "path": "build-alpha/sculpt-workflow/source.stl",
+          "sha256": "104d6aa9ce0c04967e2c987ffab3d5b9151b6b74e4a1906b9d131c77169f7204",
+          "vertices": 1106,
+          "faces": 2208,
+          "components": 1,
+          "watertight": true,
+          "consistent_winding": true,
+          "euler_number": 2,
+          "volume": 1142157.3498862903,
+          "bounds": [
+            [
+              -51.997520446777344,
+              -72.0,
+              -61.997520446777344
+            ],
+            [
+              77.99751281738281,
+              58.0,
+              67.99751281738281
+            ]
+          ]
+        },
+        "sculpt": {
+          "path": "build-alpha/sculpt-workflow/sculpt.stl",
+          "sha256": "3d1330dac8797d087e12db36fc243e3dd1765a21ab2a574bdc93078e6829d036",
+          "vertices": 1106,
+          "faces": 2208,
+          "components": 1,
+          "watertight": true,
+          "consistent_winding": true,
+          "euler_number": 2,
+          "volume": 1143404.6488167078,
+          "bounds": [
+            [
+              -51.997520446777344,
+              -72.0,
+              -61.997520446777344
+            ],
+            [
+              77.99751281738281,
+              58.0,
+              67.99751281738281
+            ]
+          ]
+        },
+        "repaired": {
+          "path": "build-alpha/sculpt-workflow/repaired.stl",
+          "sha256": "3d1330dac8797d087e12db36fc243e3dd1765a21ab2a574bdc93078e6829d036",
+          "vertices": 1106,
+          "faces": 2208,
+          "components": 1,
+          "watertight": true,
+          "consistent_winding": true,
+          "euler_number": 2,
+          "volume": 1143404.6488167078,
+          "bounds": [
+            [
+              -51.997520446777344,
+              -72.0,
+              -61.997520446777344
+            ],
+            [
+              77.99751281738281,
+              58.0,
+              67.99751281738281
+            ]
+          ]
+        },
+        "continued-cut": {
+          "path": "build-alpha/sculpt-workflow/continued-cut.stl",
+          "sha256": "ca47f37891ab6ac7cb236ff042c55385ca0b6bc5ee257f4938a91f81f3b846cc",
+          "vertices": 651,
+          "faces": 1298,
+          "components": 1,
+          "watertight": true,
+          "consistent_winding": true,
+          "euler_number": 2,
+          "volume": 571086.7260328032,
+          "bounds": [
+            [
+              -51.997520446777344,
+              -72.0,
+              -61.997520446777344
+            ],
+            [
+              12.999996185302734,
+              58.0,
+              67.96530151367188
+            ]
+          ]
+        }
+      },
+      "maximum_corner_displacement": 1.6443209402173504,
+      "changed_faces": 332,
+      "fresh_process_bytes_identical": true
+    },
+    {
+      "directory": "build-alpha/sculpt-bunny-workflow",
+      "artifacts": {
+        "source": {
+          "path": "build-alpha/sculpt-bunny-workflow/source.stl",
+          "sha256": "1cb8dae7ffbf4db93b755039ff1ba281569de038d9387f07ccfcab52ff37f133",
+          "vertices": 5550,
+          "faces": 10996,
+          "components": 1,
+          "watertight": false,
+          "consistent_winding": true,
+          "euler_number": 1,
+          "volume": 60612.02874081081,
+          "bounds": [
+            [
+              -19.05962371826172,
+              -7.040539741516113,
+              -14.139503479003906
+            ],
+            [
+              47.110477447509766,
+              57.959434509277344,
+              35.255897521972656
+            ]
+          ]
+        },
+        "sculpt": {
+          "path": "build-alpha/sculpt-bunny-workflow/sculpt.stl",
+          "sha256": "49937bad24bdf7e4d3d9d2837e555c6ebbcd7ee584d4fba55c5660e480f7864f",
+          "vertices": 5550,
+          "faces": 10996,
+          "components": 1,
+          "watertight": false,
+          "consistent_winding": true,
+          "euler_number": 1,
+          "volume": 60754.07493142344,
+          "bounds": [
+            [
+              -19.05962371826172,
+              -7.040539741516113,
+              -14.139503479003906
+            ],
+            [
+              47.110477447509766,
+              57.959434509277344,
+              35.255897521972656
+            ]
+          ]
+        },
+        "repaired": {
+          "path": "build-alpha/sculpt-bunny-workflow/repaired.stl",
+          "sha256": "fa06a37a39387d5a413c3a5c2ab849080efe6b0f1cf8e6d6d10bb2b095b9fbbe",
+          "vertices": 5550,
+          "faces": 11096,
+          "components": 1,
+          "watertight": true,
+          "consistent_winding": true,
+          "euler_number": 2,
+          "volume": 60754.07493142344,
+          "bounds": [
+            [
+              -19.05962371826172,
+              -7.040539741516113,
+              -14.139503479003906
+            ],
+            [
+              47.110477447509766,
+              57.959434509277344,
+              35.255897521972656
+            ]
+          ]
+        },
+        "continued-cut": {
+          "path": "build-alpha/sculpt-bunny-workflow/continued-cut.stl",
+          "sha256": "3596d522a1bf7c6b5180d28165a6cac9a8dd3ad81481eb69d223ce082198a68d",
+          "vertices": 3553,
+          "faces": 7102,
+          "components": 1,
+          "watertight": true,
+          "consistent_winding": true,
+          "euler_number": 2,
+          "volume": 30946.265646155196,
+          "bounds": [
+            [
+              -19.05962371826172,
+              -7.040539741516113,
+              -13.763568878173828
+            ],
+            [
+              14.025426864624023,
+              57.959434509277344,
+              35.255897521972656
+            ]
+          ]
+        }
+      },
+      "maximum_corner_displacement": 0.660041719687115,
+      "changed_faces": 1132,
+      "fresh_process_bytes_identical": true
+    }
+  ]
+}
