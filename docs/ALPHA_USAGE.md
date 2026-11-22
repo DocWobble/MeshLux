@@ -66,13 +66,16 @@ Do not remove your `.meshlux` documents or exported meshes.
    Shift smooths and Ctrl inverts Inflate. Undo Stroke operates inside the preview;
    Accept commits the session and Cancel restores the source. See the
    [sculpt workflow and current limits](SCULPT_WORKFLOW.md).
-6. Undo/redo edits, save a `.meshlux` intermediate, reopen it and continue editing.
+6. Use Edit → Hollow on a repaired closed object. Set nominal world wall thickness
+   and resolutions; place escape holes by clicking the surface and Update Preview.
+   Accept preserves/hides the source. See [Hollow controls and limits](HOLLOW_WORKFLOW.md).
+7. Undo/redo edits, save a `.meshlux` intermediate, reopen it and continue editing.
    History currently resets on reopen. Export selected geometry to STL/OBJ and
    inspect the exported artifact in an independent application before fabrication.
-7. Reopen an earlier intermediate to change a design decision. Save under a new
+8. Reopen an earlier intermediate to change a design decision. Save under a new
    name to retain both designs.
 
-The renderer and tool coverage remain limited. Additional sculpt variants, hollowing, supports,
+The renderer and tool coverage remain limited. Additional sculpt/Hollow controls, supports,
 wall-thickness analysis and many other original functions are unfinished.
 [Make Solid details](MAKE_SOLID_RECOVERY.md), [CSG details](CSG_ALPHA.md) and the
 [acceptance status](ACCEPTANCE_STATUS.md) distinguish implementation from parity.

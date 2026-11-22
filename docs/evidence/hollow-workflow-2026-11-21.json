@@ -1,0 +1,174 @@
+{
+  "consumer": "trimesh 4.5.3",
+  "scope": "Observed native hollow/escape geometry, box point/ray classification and sampled wall distance; not universal minimum-thickness or printability certification.",
+  "box": {
+    "source": {
+      "path": "build-alpha/hollow-exports/source.stl",
+      "sha256": "93db52bfedaaccf7d5cc2ef83809799c029dfd66a3edfbd96abcd4111c3b0b2e",
+      "vertices": 8,
+      "faces": 12,
+      "surface_components": 1,
+      "watertight": true,
+      "consistent_winding": true,
+      "volume": 8000.0,
+      "bounds": [
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          20.0,
+          20.0,
+          20.0
+        ]
+      ]
+    },
+    "sealed": {
+      "path": "build-alpha/hollow-exports/sealed.stl",
+      "sha256": "c058c343e21cd999fea2780a69d6d7153ed633660e70022b26b90243efd90062",
+      "vertices": 185,
+      "faces": 362,
+      "surface_components": 2,
+      "watertight": true,
+      "consistent_winding": true,
+      "volume": 3913.0417418445963,
+      "bounds": [
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          20.0,
+          20.0,
+          20.0
+        ]
+      ]
+    },
+    "drained": {
+      "path": "build-alpha/hollow-exports/drained.stl",
+      "sha256": "88cc83a11d6ccb8b32f628b942924dafc779a2a2fc5b22ff0705d7465c4bbecb",
+      "vertices": 289,
+      "faces": 574,
+      "surface_components": 1,
+      "watertight": true,
+      "consistent_winding": true,
+      "volume": 3887.949352030029,
+      "bounds": [
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          20.0,
+          20.0,
+          20.0
+        ]
+      ]
+    },
+    "nominal_wall": 2,
+    "sampled_inner_distance_min": 1.9999980926513672,
+    "sampled_inner_distance_max": 2.224283854166668,
+    "unobstructed_drain_ray": true
+  },
+  "workflows": [
+    {
+      "directory": "build-alpha/hollow-workflow",
+      "source": {
+        "path": "build-alpha/hollow-workflow/source.stl",
+        "sha256": "c2e80c3dcb6ee3119cd34e56c1ac626934ffd444465d4d46aa9ce73b5505431e",
+        "vertices": 1106,
+        "faces": 2208,
+        "surface_components": 1,
+        "watertight": true,
+        "consistent_winding": true,
+        "volume": 266174.19276280334,
+        "bounds": [
+          [
+            -27.0,
+            -47.0,
+            -37.0
+          ],
+          [
+            53.0,
+            33.0,
+            43.0
+          ]
+        ]
+      },
+      "hollow": {
+        "path": "build-alpha/hollow-workflow/hollow.stl",
+        "sha256": "3e945c56a115f1ea6c3e04dd9e2104e5fc6da6b7baea52f3c59cd84c3f8a567f",
+        "vertices": 8301,
+        "faces": 16598,
+        "surface_components": 1,
+        "watertight": true,
+        "consistent_winding": true,
+        "volume": 72620.16550571892,
+        "bounds": [
+          [
+            -27.0,
+            -47.0,
+            -37.0
+          ],
+          [
+            53.0,
+            33.0,
+            43.0
+          ]
+        ]
+      },
+      "fresh_process_bytes_identical": true
+    },
+    {
+      "directory": "build-alpha/hollow-bunny-workflow",
+      "source": {
+        "path": "build-alpha/hollow-bunny-workflow/source.stl",
+        "sha256": "149463a6087a6af73a97a068f487a3ec49d5fd5fe50d84bc689b14407f8dd1b3",
+        "vertices": 5550,
+        "faces": 11096,
+        "surface_components": 1,
+        "watertight": true,
+        "consistent_winding": true,
+        "volume": 14125.33736604471,
+        "bounds": [
+          [
+            -7.749441146850586,
+            -7.024947643280029,
+            -12.857840538024902
+          ],
+          [
+            33.74168014526367,
+            32.975040435791016,
+            18.872638702392578
+          ]
+        ]
+      },
+      "hollow": {
+        "path": "build-alpha/hollow-bunny-workflow/hollow.stl",
+        "sha256": "7ff5d9c77a26bcbf4925b7a6a92a742380caaaac1b77f0c99dc1200bface6d9e",
+        "vertices": 8750,
+        "faces": 17496,
+        "surface_components": 1,
+        "watertight": true,
+        "consistent_winding": true,
+        "volume": 10226.660703365931,
+        "bounds": [
+          [
+            -7.749441146850586,
+            -7.024947643280029,
+            -12.857840538024902
+          ],
+          [
+            33.74168014526367,
+            32.975040435791016,
+            18.872638702392578
+          ]
+        ]
+      },
+      "fresh_process_bytes_identical": true
+    }
+  ]
+}

@@ -12,6 +12,18 @@ and independently chosen realistic-project coverage remain pending.
 
 ## Observed development evidence
 
+### Hollow checkpoint (2026-11-21)
+
+Native Hollow subtracts a recovered Accurate inward offset from the retained outer
+surface and drills user-placed escape channels. Sphere/repaired-bunny dialog tests
+exercise mouse placement, asynchronous computation, parameter invalidation, failed
+short holes, cancellation, source preservation, scene history and fresh-process
+byte-identical exports. Trimesh independently checks outer bounds, closure,
+winding, cavity material classification, a drain ray and sampled box-wall distance.
+See [Hollow evidence and limits](HOLLOW_WORKFLOW.md). Original Hollow correspondence,
+arbitrary-model thickness/drainage, supports and full fabrication acceptance remain
+unfinished. All 91 tests passed at this checkpoint.
+
 ### Sculpt checkpoint (2026-11-21)
 
 Native Inflate, Smooth and Drag brushes now operate through the Sculpt dialog.
@@ -62,7 +74,7 @@ against the original application's complete project workflow have yet to be reco
 | 3. Local editing | Face painting/subtraction, edge-connected selection, grow/shrink/invert, region smoothing preview/cancel, face erasure and geometry undo/redo | Original selection/tool parity, brush selection, sculpting, further local operations and realistic project coverage |
 | 4. Restructure | Multiple objects, duplication, face/shell separation, multi-selection/Combine, constrained region remeshing, object deletion/insertion, translation/rotation/uniform scale with preview and cancel | Reference separation/duplication parity, align/join, CSG, cuts, offsets, extrusions, bridging, original remeshing parity |
 | 5. Sculpt | Native Inflate/Smooth/Drag, masked surface regions, stroke undo/reset, preview/cancel/accept, geometry history, transformed sphere/bunny projects and repair/Boolean continuation | Original brush semantics/variants, dynamic refinement, symmetry, broad assembly refinement and independent full-project correspondence |
-| 6. Fabricate | Planar opening repair with preview/cancel and geometry history, transformed dimensions/signed volume, exported repair independently inspected with ADMesh | General repair, wall thickness, hollowing, escape holes, supports, printing environment and realistic production files |
+| 6. Fabricate | Planar repair, dimensions/volume, native Hollow with world nominal thickness and mouse-placed escape holes, cancellation/history/persistence, independent cavity/channel and export checks | General repair, original Hollow parity, global wall-thickness analysis, arbitrary-cavity drainage, supports, printing environment and realistic production acceptance |
 | 7. State | Object/geometry undo/redo, Transform/Smooth/planar-fill cancellation and navigable previews, atomic MeshLux save/reopen preserving object/view state | Persistent history, legacy project compatibility and substantial accumulated-state recovery |
 | 8. Export | OBJ/binary/ASCII STL, repaired bunny exports and reimports | Complete finished-assembly interchange, further applicable formats, independent dimensions/topology/fabrication checks |
 | 9. Revisit | Intermediate save/reopen and alternate transform version exercised | Substantial multi-tool redesign and independently validated finished outputs |

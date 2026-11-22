@@ -5,7 +5,10 @@ for rendering and picking. Native Inflate/Smooth/Drag brushes support surface
 editing, stroke undo, preview/cancel/accept and scene history. Mouse-driven
 sphere/bunny projects continue through saved-project reopening, Inspector repair
 and an exported-geometry Boolean cut; Trimesh independently inspects the exports.
-All **86 tests passed**. See [sculpt scope and evidence](SCULPT_WORKFLOW.md) and
+Native Hollow now adds inward cavities and mouse-placed escape holes with
+asynchronous previews, cancellation, history and independently inspected exports.
+All **91 tests passed**. See [Hollow scope and evidence](HOLLOW_WORKFLOW.md),
+[sculpt scope and evidence](SCULPT_WORKFLOW.md) and
 [current acceptance status](ACCEPTANCE_STATUS.md). Original brush parity, the
 complete original/rebuilt project and all six independent examinations remain
 unfinished. The snapshot below records the earlier geometry checkpoint.

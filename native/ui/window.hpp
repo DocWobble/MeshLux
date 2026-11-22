@@ -17,6 +17,8 @@ public:
     QAction *surfaceAction, *smoothAction, *eraseFacesAction, *weldAction;
     QAction *sculptAction;
     void sculptDialog();
+    QAction *hollowAction;
+    void hollowDialog();
     QAction *allFacesAction, *clearFacesAction, *growFacesAction, *shrinkFacesAction, *invertFacesAction;
     SceneState strokeBefore;
     InspectorPanel* inspector=nullptr;
@@ -53,6 +55,7 @@ public:
         sculptAction=edit->addAction("Sculpt…",this,[this]{sculptDialog();},QKeySequence("B"));
         combineAction=edit->addAction("Combine",this,[this]{combineObjects();});
         solidAction=edit->addAction("Make Solid…",this,[this]{solidDialog();});
+        hollowAction=edit->addAction("Hollow…",this,[this]{hollowDialog();});
         unionAction=edit->addAction("Boolean Union…",this,[this]{booleanDialog(meshmixer::recovered::BooleanOperation::Union);});
         intersectionAction=edit->addAction("Boolean Intersection…",this,[this]{booleanDialog(meshmixer::recovered::BooleanOperation::Intersection);});
         differenceAction=edit->addAction("Boolean Difference…",this,[this]{booleanDialog(meshmixer::recovered::BooleanOperation::Difference);});
@@ -249,6 +252,7 @@ public:
     void refresh(int selected){QSignalBlocker block(list);list->clear();for(auto& object:objects){auto item=new QListWidgetItem(object.name,list);item->setFlags(item->flags()|Qt::ItemIsUserCheckable|Qt::ItemIsEditable);item->setCheckState(object.visible?Qt::Checked:Qt::Unchecked);}select(selected);}
     void updateProperties(){int i=viewport->selected;bool selected=i>=0 && i<int(objects.size());bool valid=selected && viewport->selectedObjects.size()==1;exportAction->setEnabled(selected);deleteAction->setEnabled(selected);undoAction->setEnabled(!history.empty());redoAction->setEnabled(!future.empty());transformAction->setEnabled(valid);weldAction->setEnabled(valid);solidAction->setEnabled(valid);
         sculptAction->setEnabled(valid);
+        hollowAction->setEnabled(valid);
         if(importNotice)importNotice->setText(valid?objects[i].importNotices.join("\n"):QString());
         inspectAction->setEnabled(valid);if(inspector)inspector->invalidate(valid?&objects[i]:nullptr);
         combineAction->setEnabled(viewport->selectedObjects.size()>1);
@@ -721,3 +725,4 @@ protected:
 
 #include "solid_tool.hpp"
 #include "sculpt_tool.hpp"
+#include "hollow_tool.hpp"
