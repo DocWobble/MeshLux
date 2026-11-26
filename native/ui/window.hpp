@@ -22,7 +22,7 @@ public:
     QAction *thicknessAction;
     void thicknessDialog();
     QAction *planeCutAction;
-    void planeCutDialog();
+    void planeCutDialog(const PlaneCutSession* resumed=nullptr);
     QAction *allFacesAction, *clearFacesAction, *growFacesAction, *shrinkFacesAction, *invertFacesAction;
     SceneState strokeBefore;
     InspectorPanel* inspector=nullptr;
@@ -43,15 +43,22 @@ public:
         exportAction=file->addAction("&Export…",this,[this]{exportDialog();},QKeySequence("Ctrl+E"));file->addSeparator();file->addAction("Quit",this,&QWidget::close,QKeySequence::Quit);
         auto edit=menuBar()->addMenu("&Edit");
         undoAction=edit->addAction("Undo",this,[this]{
-            if(history.empty()) return;
-            future.push_back(state());
+            if(activeToolDialog || history.empty()) return;
             auto previous=history.back(); history.pop_back();
+            auto next=state();next.resumePlaneCut=previous.resumePlaneCut;future.push_back(std::move(next));
             applyState(previous); markDirty();
+            if(previous.resumePlaneCut)planeCutDialog(&*previous.resumePlaneCut);
         },QKeySequence::Undo);
         redoAction=edit->addAction("Redo",this,[this]{
             if(future.empty()) return;
-            history.push_back(state());
+            if(activeToolDialog){
+                if(activeToolDialog->property("resumedPlaneCut").toBool()){
+                    activeToolDialog->setProperty("redoCutRequested",true);activeToolDialog->reject();
+                }
+                return;
+            }
             auto next=future.back(); future.pop_back();
+            auto previous=state();previous.resumePlaneCut=next.resumePlaneCut;history.push_back(std::move(previous));
             applyState(next); markDirty();
         },QKeySequence::Redo);
         redoAction->setShortcuts({QKeySequence("Ctrl+Shift+Z"),QKeySequence("Ctrl+Y")});
@@ -494,6 +501,7 @@ public:
         for(auto action:findChildren<QAction*>()) {
             actionStates.push_back({action,action->isEnabled()});action->setEnabled(false);
         }
+        if(dialog.property("resumedPlaneCut").toBool())redoAction->setEnabled(!future.empty());
         std::vector<std::pair<QWidget*,bool>> widgetStates;
         for(auto widget:{findChild<QWidget*>("rail"),findChild<QWidget*>("sidebar"),
                          static_cast<QWidget*>(findChild<QToolBar*>()),static_cast<QWidget*>(inspector)}) {

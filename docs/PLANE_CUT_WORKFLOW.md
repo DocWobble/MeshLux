@@ -31,7 +31,10 @@ surface-only result when the plane is tangent to a solid boundary.
 Update Preview computes off the UI thread. Changing the plane, fill or keep mode
 invalidates the old preview and disables Accept. Navigation remains available.
 Cancel restores the original geometry, transforms, selection and history. Accept
-commits one scene-history step; Undo/Redo preserves both output identities.
+commits one scene-history step. Undo restores the source and reopens the tool
+with its prior controls. Redo from the reopened tool restores both output identities;
+Cancel keeps the source and discards the abandoned branch. See
+[history controls, tests and limits](PLANE_CUT_HISTORY.md).
 Saved projects retain both halves and independently exported geometry. The live
 plane parameters/guide are not restored when a saved project is reopened.
 
@@ -89,6 +92,7 @@ cutting and downstream geometry on the recorded cases; it does not complete any
 full acceptance anchor or independent examination.
 
 [Original GUI capture and remaining differences](PLANE_CUT_REFERENCE.md) document
-the corrected default, four captured fill choices and the unresolved Undo/tool
-reopening difference. Geometric agreement on the cube does not establish the
+the corrected default and four captured fill choices. The
+[history follow-up](PLANE_CUT_HISTORY.md) addresses the observed Undo/tool reopening
+difference. Geometric agreement on the cube does not establish the
 distinct original fill algorithms.

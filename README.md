@@ -6,7 +6,7 @@ original executable is the behavioral reference. The current C++/Qt implementati
 is an incomplete reconstruction and does not yet satisfy that goal.
 
 Current checkpoint: [progress report](docs/PROGRESS_REPORT.md). The build and
-all 101 tests pass. Sharp Edge Preserve is now connected to Make Solid in the
+all 102 tests pass. Sharp Edge Preserve is now connected to Make Solid in the
 native dialog and CLI, with original-code comparisons and independently inspected
 bunny exports. Full functionality and performance parity remain unfinished.
 [Measured performance research](docs/MESHMIXER_EFFICIENCY_RESEARCH.md) identifies
@@ -32,6 +32,10 @@ full original Hollow parity and fabrication acceptance remain unfinished.
 normal-ray measurements to heatmapped/selectable regions and JSON reports. It
 preserves geometry and distinguishes unresolved findings; it does not certify
 a global minimum wall thickness or reproduce the full original Thickness tool.
+
+[Plane Cut history](docs/PLANE_CUT_HISTORY.md) now reopens accepted tool settings
+on Undo, supports active Redo shortcuts and allows revising the cut. Original
+fill variants and broader tool-history correspondence remain unfinished.
 
 Native [Plane Cut](docs/PLANE_CUT_WORKFLOW.md) supports positive/negative/keep-both
 results, filled solid sections and No Fill clipping of open surfaces. Preview,

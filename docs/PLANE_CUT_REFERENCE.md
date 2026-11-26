@@ -55,7 +55,8 @@ cutting and original gizmo interaction require further comparison.
 
 Original Ctrl+Z restores source geometry **and reopens the active Plane Cut tool**.
 The original post-Undo export is byte-identical to its source export. Native Undo
-restores the scene but does not reopen the tool: this interaction gap remains open.
+now reopens the cut with its prior settings; [the history follow-up](PLANE_CUT_HISTORY.md)
+records active Redo, cancellation, revisions and remaining history differences.
 
 Both normal and alpha builds compiled after the correction. The full alpha suite
 passed 101/101 tests, including the expanded default-dialog workflows.

@@ -1,0 +1,191 @@
+{
+  "consumer": "trimesh 4.5.3",
+  "scope": "Captured original source/active-Redo/Cancel-then-Redo cube exports; native saved history exports on transformed cube. Not all original tool-history steps, persistent history or arbitrary-model parity.",
+  "original": {
+    "source": {
+      "path": "/home/director/meshmixer-linux/tests/fixtures/plane-cut-original/original-import.obj",
+      "sha256": "2bf710644424051ed09ee2fe1ff5c26e431594e496e02a4623a95cdd04ec4d00",
+      "faces": 12,
+      "vertices": 8,
+      "watertight": true,
+      "consistent_winding": true,
+      "volume": 8.0,
+      "area": 24.0,
+      "bounds": [
+        [
+          -1.0,
+          -1.0,
+          -1.0
+        ],
+        [
+          1.0,
+          1.0,
+          1.0
+        ]
+      ]
+    },
+    "active_redo": {
+      "path": "/home/director/meshmixer-linux/tests/fixtures/plane-cut-original/original-active-redo.obj",
+      "sha256": "956546b75355a2ee8891da8c2adfac64a374afea7a004841b77c7b884c51e702",
+      "faces": 20,
+      "vertices": 12,
+      "watertight": true,
+      "consistent_winding": true,
+      "volume": 4.0,
+      "area": 16.0,
+      "bounds": [
+        [
+          -1.0,
+          -1.0,
+          -6.123234263e-17
+        ],
+        [
+          1.0,
+          1.0,
+          1.0
+        ]
+      ]
+    },
+    "earlier_cut": {
+      "path": "/home/director/meshmixer-linux/tests/fixtures/plane-cut-original/original-remeshed-fill.obj",
+      "sha256": "e6cafedada77aecfacf50cf03cbd3e7e386a5c31b84325563801ce02f7c55af8",
+      "faces": 20,
+      "vertices": 12,
+      "watertight": true,
+      "consistent_winding": true,
+      "volume": 4.0,
+      "area": 16.0,
+      "bounds": [
+        [
+          -1.0,
+          -1.0,
+          -6.123234263e-17
+        ],
+        [
+          1.0,
+          1.0,
+          1.0
+        ]
+      ]
+    },
+    "cancel_then_redo": {
+      "path": "/home/director/meshmixer-linux/tests/fixtures/plane-cut-original/original-cancel-redo.obj",
+      "sha256": "2bf710644424051ed09ee2fe1ff5c26e431594e496e02a4623a95cdd04ec4d00",
+      "faces": 12,
+      "vertices": 8,
+      "watertight": true,
+      "consistent_winding": true,
+      "volume": 8.0,
+      "area": 24.0,
+      "bounds": [
+        [
+          -1.0,
+          -1.0,
+          -1.0
+        ],
+        [
+          1.0,
+          1.0,
+          1.0
+        ]
+      ]
+    },
+    "cancel_then_redo_source_bytes_identical": true,
+    "active_redo_to_earlier_cut_sample_distances": [
+      1.6653345369377348e-16,
+      1.6653345369377348e-16
+    ],
+    "active_redo_bytes_equal_to_earlier_capture": false
+  },
+  "native": {
+    "before_redo": {
+      "path": "build-alpha/plane-cut-history/before-redo.stl",
+      "sha256": "fdb7ba687e4c03a5e1537bcda0dd71dcc75977ae9a7a30c7d6d7ad616d5503a4",
+      "faces": 12,
+      "vertices": 8,
+      "watertight": true,
+      "consistent_winding": true,
+      "volume": 25.599998474121094,
+      "area": 57.599998474121094,
+      "bounds": [
+        [
+          3.4000000953674316,
+          2.0,
+          3.0
+        ],
+        [
+          5.0,
+          6.0,
+          7.0
+        ]
+      ]
+    },
+    "after_redo": {
+      "path": "build-alpha/plane-cut-history/after-redo.stl",
+      "sha256": "fdb7ba687e4c03a5e1537bcda0dd71dcc75977ae9a7a30c7d6d7ad616d5503a4",
+      "faces": 12,
+      "vertices": 8,
+      "watertight": true,
+      "consistent_winding": true,
+      "volume": 25.599998474121094,
+      "area": 57.599998474121094,
+      "bounds": [
+        [
+          3.4000000953674316,
+          2.0,
+          3.0
+        ],
+        [
+          5.0,
+          6.0,
+          7.0
+        ]
+      ]
+    },
+    "redo_bytes_identical": true,
+    "source_after_cancel": {
+      "path": "build-alpha/plane-cut-history/source-after-cancel.stl",
+      "sha256": "70e3d011455aa0417833c531f5f2b91ebb5fcf01eea43fba914156f7d766fdd0",
+      "faces": 12,
+      "vertices": 8,
+      "watertight": true,
+      "consistent_winding": true,
+      "volume": 64.0,
+      "area": 96.0,
+      "bounds": [
+        [
+          1.0,
+          2.0,
+          3.0
+        ],
+        [
+          5.0,
+          6.0,
+          7.0
+        ]
+      ]
+    },
+    "revised_negative_no_fill": {
+      "path": "build-alpha/plane-cut-history/revised.stl",
+      "sha256": "3728851de57561b084f7a44be10d861715b5815aa1f0a0b0901e716be79032ba",
+      "faces": 14,
+      "vertices": 12,
+      "watertight": false,
+      "consistent_winding": true,
+      "volume": null,
+      "area": 40.0,
+      "bounds": [
+        [
+          1.0,
+          2.0,
+          3.0
+        ],
+        [
+          2.5,
+          6.0,
+          7.0
+        ]
+      ]
+    }
+  }
+}

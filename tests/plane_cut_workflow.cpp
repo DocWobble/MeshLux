@@ -42,10 +42,13 @@ int main(int argc,char** argv){QApplication app(argc,argv);app.setStyle("Fusion"
     }catch(const std::exception& e){failure=e.what();poll.stop();if(window.activeToolDialog)window.activeToolDialog->reject();}});
     window.planeCutAction->trigger();require(failure.isEmpty(),failure.toLocal8Bit().constData());
   };
+  auto undoCut=[&](bool redo=false){bool reopened=false;
+    QTimer::singleShot(0,&window,[&]{auto dialog=window.activeToolDialog;if(dialog && dialog->objectName()=="planeCutDialog"){reopened=true;if(redo){if(scene_io::encodeMesh(*window.objects[0].mesh)!=source || window.objects[0].transform!=transform)failure="Cut undo lost source";window.redoAction->trigger();}else dialog->reject();}});
+    window.undoAction->trigger();require(reopened,"Cut Undo did not reopen the active tool");};
   run(true,false,false,true,0,true);
   const auto defaultBounds=meshmixer::recovered::inspect_mesh(*window.objects[0].mesh);
   require(defaultBounds.volume_reliable && defaultBounds.minimum[2]>=defaultZ-1e-5,"Default dialog accepted the wrong half-space");
-  window.undoAction->trigger();
+  undoCut();
   require(scene_io::encodeMesh(*window.objects[0].mesh)==source && window.objects[0].transform==transform,"Default cut Undo lost source");
   run(false,true,false,true,2);
   run(false,false,true,true,2);
@@ -57,8 +60,8 @@ int main(int argc,char** argv){QApplication app(argc,argv);app.setStyle("Fusion"
   const auto positive=window.objects[0].mesh,negative=window.objects[2].mesh;
   const auto a=meshmixer::recovered::inspect_mesh(*positive),b=meshmixer::recovered::inspect_mesh(*negative);
   require(a.volume_reliable && b.volume_reliable && a.minimum[0]>=planeX-1e-4 && b.maximum[0]<=planeX+1e-4,"Filled half topology/side classification failed");
-  window.undoAction->trigger();require(window.objects.size()==2 && scene_io::encodeMesh(*window.objects[0].mesh)==source && window.objects[0].transform==transform,"Cut undo lost source");
-  window.redoAction->trigger();require(window.objects.size()==3 && window.objects[0].mesh==positive && window.objects[2].mesh==negative,"Cut redo lost halves");
+  undoCut(true);require(failure.isEmpty(),"Cut undo lost source");
+  require(window.objects.size()==3 && window.objects[0].mesh==positive && window.objects[2].mesh==negative,"Cut redo lost halves");
   window.select(0);require(window.save(directory+"/positive.stl"),"Positive export failed");window.select(2);require(window.save(directory+"/negative.stl"),"Negative export failed");
   window.select(0);require(window.saveProject(directory+"/cut.meshlux",false),"Cut project save failed");
   // Continue using the actual exported positive half as a Boolean input.

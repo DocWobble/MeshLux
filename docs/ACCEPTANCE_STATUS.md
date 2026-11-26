@@ -1,5 +1,17 @@
 # Acceptance evidence and open work
 
+## Plane Cut history follow-up (2026-11-26)
+
+Undo now restores the source and reopens Plane Cut with its accepted settings.
+Active-tool Redo reapplies the previous result; Cancel retains the source and
+discards the abandoned branch, matching the recorded original cube paths.
+Revising the reopened cut commits a new branch. Dedicated history tests cover
+transformed geometry, unrelated edits, repeated traversal and keyboard delivery.
+Independent consumers inspect the exported Redo/cancel/revised artifacts.
+Both builds compiled and all 102 tests passed after the history/shortcut changes.
+[Evidence and remaining history differences](PLANE_CUT_HISTORY.md). Full project
+and examiner acceptance remain pending.
+
 ## Original Plane Cut comparison (2026-11-26)
 
 Captured original GUI exports for No Fill, Minimal, Remeshed and Fixed Fill on
@@ -7,7 +19,7 @@ an analytic cube. Corrected native core/dialog defaults from X to positive Z;
 regressions now accept the default and Undo on transformed-cube and hollow-bunny
 inputs. Independent exported-geometry checks agree on bounds, area, closure,
 volume and sampled orientation; filled triangulations differ. Original Undo
-reopens the active cut tool, while native Undo restores the scene only.
+reopens the active cut tool; the history follow-up above now implements this path.
 Both builds compiled and all 101 tests passed after the correction.
 [Evidence and limits](PLANE_CUT_REFERENCE.md). Full original/rebuilt project and
 all six examinations remain pending.

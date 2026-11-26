@@ -9,6 +9,7 @@
 #include <cmath>
 #include <fstream>
 #include <memory>
+#include <optional>
 #include <vector>
 using meshmixer::recovered::Mesh;
 struct Object {
@@ -21,7 +22,15 @@ struct Object {
     QStringList importNotices;
 };
 
+// In-memory operation context, carried by history entries rather than project files.
+struct PlaneCutSession {
+    std::array<double,3> origin{}, normal{0,0,1};
+    bool fill = true;
+    int side = 0;
+    QUuid object;
+};
 struct SceneState {
+    std::optional<PlaneCutSession> resumePlaneCut;
     std::vector<Object> objects;
     int selected = -1;
     std::set<int> selectedObjects;

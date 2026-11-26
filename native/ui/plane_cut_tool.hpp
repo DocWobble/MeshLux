@@ -3,13 +3,19 @@
 #include "plane_cut.hpp"
 #include <atomic>
 #include <future>
-inline void Window::planeCutDialog(){
+inline void Window::planeCutDialog(const PlaneCutSession* resumed){
     using namespace meshmixer::recovered;
     const int index=viewport->selected;if(activeToolDialog || index<0 || viewport->selectedObjects.size()!=1)return;
     const auto original=objects[index];const auto scene=objects;
+    if(resumed && resumed->object!=original.id)return;
     const auto oldProperties=properties->text(),oldCounts=counts->text();
     InspectionTransform transform;for(int k=0;k<16;++k)transform[k]=original.transform.constData()[k];const auto bounds=inspect_mesh(*original.mesh,transform);
     QDialog dialog(this);dialog.setWindowTitle("Plane Cut");dialog.setObjectName("planeCutDialog");auto layout=new QFormLayout(&dialog);
+    dialog.setProperty("resumedPlaneCut",resumed!=nullptr);
+    if(resumed)for(const auto& key:{QKeySequence("Ctrl+Y"),QKeySequence("Ctrl+Shift+Z")}){
+        auto shortcut=new QShortcut(key,&dialog);
+        connect(shortcut,&QShortcut::activated,&dialog,[this]{redoAction->trigger();});
+    }
     auto side=new QComboBox;side->setObjectName("cutSide");side->addItems({"Keep positive side","Keep negative side","Keep both halves"});layout->addRow("Cut",side);
     auto fill=new QCheckBox("Fill cut surfaces (closed inputs)");fill->setObjectName("cutFill");fill->setChecked(true);layout->addRow(fill);
     std::array<QDoubleSpinBox*,3> origin,normal;
@@ -21,6 +27,7 @@ inline void Window::planeCutDialog(){
     auto update=new QPushButton("Update preview");update->setObjectName("cutUpdate");layout->addRow(update);
     auto message=new QLabel("Positive means in the normal's direction. No Fill also supports open surfaces. Keep Both creates two editable objects.");message->setObjectName("cutStatus");message->setWordWrap(true);message->setTextFormat(Qt::PlainText);layout->addRow(message);
     auto buttons=new QDialogButtonBox(QDialogButtonBox::Ok|QDialogButtonBox::Cancel);buttons->button(QDialogButtonBox::Ok)->setText("Accept");buttons->button(QDialogButtonBox::Ok)->setEnabled(false);layout->addRow(buttons);
+    if(resumed){side->setCurrentIndex(resumed->side);fill->setChecked(resumed->fill);for(int k=0;k<3;++k){origin[k]->setValue(resumed->origin[k]);normal[k]->setValue(resumed->normal[k]);}}
     connect(buttons,&QDialogButtonBox::accepted,&dialog,&QDialog::accept);connect(buttons,&QDialogButtonBox::rejected,&dialog,&QDialog::reject);
     std::future<PlaneCutResult> task;auto cancelled=std::make_shared<std::atomic<bool>>(false);QTimer poll;std::vector<Object> edited;
     auto restore=[&]{objects=scene;viewport->selected=index;viewport->selectedObjects={index};properties->setText(oldProperties);counts->setText(oldCounts);viewport->update();};
@@ -55,6 +62,14 @@ inline void Window::planeCutDialog(){
             message->setText(QString("%1 editable result object(s), %2 triangles. %3").arg(halves.size()).arg(triangles).arg(fill->isChecked()?"Cut surfaces are filled.":"Cut boundaries remain open."));
         }catch(const std::exception& error){restore();edited.clear();message->setText(error.what());}controls(true);
     });
-    guide();const bool accepted=runToolDialog(dialog)==QDialog::Accepted;cancelled->store(true);poll.stop();if(task.valid()){try{task.get();}catch(const std::exception&){}}
-    restore();viewport->guideSegments.clear();if(accepted && !edited.empty()){checkpoint();objects=std::move(edited);refresh(index);}updateProperties();viewport->update();
+    guide();if(resumed)QTimer::singleShot(0,&dialog,[update]{update->click();});
+    const bool accepted=runToolDialog(dialog)==QDialog::Accepted;cancelled->store(true);poll.stop();if(task.valid()){try{task.get();}catch(const std::exception&){}}
+    const bool redoRequested=dialog.property("redoCutRequested").toBool();
+    if(resumed && !accepted && !redoRequested)future.clear();
+    restore();viewport->guideSegments.clear();if(accepted && !edited.empty()){
+        PlaneCutSession session;session.object=original.id;session.side=side->currentIndex();session.fill=fill->isChecked();
+        for(int k=0;k<3;++k){session.origin[k]=origin[k]->value();session.normal[k]=normal[k]->value();}
+        checkpoint();history.back().resumePlaneCut=session;objects=std::move(edited);refresh(index);
+    }updateProperties();viewport->update();
+    if(redoRequested)redoAction->trigger();
 }
