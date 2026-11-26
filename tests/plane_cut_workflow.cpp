@@ -16,10 +16,14 @@ int main(int argc,char** argv){QApplication app(argc,argv);app.setStyle("Fusion"
   const auto source=scene_io::encodeMesh(*window.objects[0].mesh);const auto identity=window.objects[0].id.toString();const auto transform=window.objects[0].transform;
   window.insertSphere();window.objects[1].visible=false;const auto unrelated=window.objects[1].mesh;window.refresh(0);window.viewport->home();window.show();app.processEvents();
   require(window.save(directory+"/source.stl"),"Plane source export failed");auto history=window.history.size();
+  auto sourceWorld=scene_io::transformedMesh(window.objects[0]);const auto initialBounds=meshmixer::recovered::inspect_mesh(*sourceWorld);
+  const double defaultZ=(initialBounds.minimum[2]+initialBounds.maximum[2])*.5;
   double planeX=0;QString failure;
-  auto run=[&](bool accept,bool immediateCancel,bool revise,bool filled,int keep){
+  auto run=[&](bool accept,bool immediateCancel,bool revise,bool filled,int keep,bool useDefault=false){
     failure.clear();QTimer poll;unsigned ticks=0,phase=0;
     QTimer::singleShot(0,&window,[&]{auto dialog=window.activeToolDialog;if(!dialog){failure="Plane Cut dialog missing";return;}
+      if(dialog->findChild<QDoubleSpinBox*>("cutNormal2")->value()!=1 || dialog->findChild<QDoubleSpinBox*>("cutNormal0")->value()!=0){failure="Default plane differs from the original positive-Z orientation";dialog->reject();return;}
+      if(!useDefault)for(int k=0;k<3;++k)dialog->findChild<QDoubleSpinBox*>(QString("cutNormal%1").arg(k))->setValue(k==0?1:0);
       dialog->findChild<QComboBox*>("cutSide")->setCurrentIndex(keep);dialog->findChild<QCheckBox*>("cutFill")->setChecked(filled);
       planeX=dialog->findChild<QDoubleSpinBox*>("cutOrigin0")->value();dialog->findChild<QPushButton*>("cutUpdate")->click();if(immediateCancel)dialog->reject();else poll.start(10);});
     QObject::connect(&poll,&QTimer::timeout,[&]{try{
@@ -38,6 +42,11 @@ int main(int argc,char** argv){QApplication app(argc,argv);app.setStyle("Fusion"
     }catch(const std::exception& e){failure=e.what();poll.stop();if(window.activeToolDialog)window.activeToolDialog->reject();}});
     window.planeCutAction->trigger();require(failure.isEmpty(),failure.toLocal8Bit().constData());
   };
+  run(true,false,false,true,0,true);
+  const auto defaultBounds=meshmixer::recovered::inspect_mesh(*window.objects[0].mesh);
+  require(defaultBounds.volume_reliable && defaultBounds.minimum[2]>=defaultZ-1e-5,"Default dialog accepted the wrong half-space");
+  window.undoAction->trigger();
+  require(scene_io::encodeMesh(*window.objects[0].mesh)==source && window.objects[0].transform==transform,"Default cut Undo lost source");
   run(false,true,false,true,2);
   run(false,false,true,true,2);
   run(false,false,false,false,0);

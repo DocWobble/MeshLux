@@ -1,5 +1,17 @@
 # MeshLux progress report
 
+## Original Plane Cut comparison (2026-11-26)
+
+Captured original GUI exports for No Fill, Minimal, Remeshed and Fixed Fill on
+an analytic cube. Corrected native core/dialog defaults from X to positive Z;
+regressions now accept the default and Undo on transformed-cube and hollow-bunny
+inputs. Independent exported-geometry checks agree on bounds, area, closure,
+volume and sampled orientation; filled triangulations differ. Original Undo
+reopens the active cut tool, while native Undo restores the scene only.
+Both builds compiled and all 101 tests passed after the correction.
+[Evidence and limits](PLANE_CUT_REFERENCE.md). Full original/rebuilt project and
+all six examinations remain pending.
+
 Latest checkpoint: **2026-11-21**. The native viewport now uses per-pixel depth
 for rendering and picking. Native Inflate/Smooth/Drag brushes support surface
 editing, stroke undo, preview/cancel/accept and scene history. Mouse-driven

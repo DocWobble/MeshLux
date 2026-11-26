@@ -14,7 +14,10 @@ int main(int argc,char** argv){try{
   auto cube=fixtures::cube(-1,-1,-1,2);
   for(unsigned v=0;v<8;++v){auto& vertex=cube->vertex_pool().record(v);vertex.flags=17;vertex.auxiliary={float(v)/8,.2f,.3f,1};vertex.unknown32.fill(std::byte{0x34});}
   auto bytes=[](const Mesh& m){std::ostringstream out(std::ios::binary);write_binary_stl(out,{&m});return out.str();};const auto before=bytes(*cube);
-  PlaneCutOptions o;auto filled=plane_cut(*cube,o);
+  PlaneCutOptions o;auto defaultCut=plane_cut(*cube,o);
+  require(inspect_mesh(*defaultCut.positive).minimum[2]==0 && inspect_mesh(*defaultCut.positive).maximum[2]==1,"Default Plane Cut does not retain positive Z like the original GUI");
+  o.fill=false;auto defaultOpen=plane_cut(*cube,o);o.fill=true;
+  o.normal={1,0,0};auto filled=plane_cut(*cube,o);
   for(const auto* half:{filled.positive.get(),filled.negative.get()}){auto r=inspect_mesh(*half);require(r.volume_reliable && std::abs(r.signed_volume-4)<1e-6,"Filled half has incorrect volume or topology");}
   require(inspect_mesh(*filled.positive).minimum[0]==0 && inspect_mesh(*filled.negative).maximum[0]==0,"Plane side bounds differ");
   o.normal={1,1,1};auto diagonal=plane_cut(*cube,o);
@@ -33,6 +36,6 @@ int main(int argc,char** argv){try{
   o.maximum_triangles=1000000;unsigned checks=0;o.cancelled=[&]{return ++checks>10;};rejected=false;
   try{plane_cut(*cube,o);}catch(const std::runtime_error&){rejected=true;}require(rejected && checks>10 && bytes(*cube)==before,"Cancellation changed source or did not run after work began");
   if(argc>1){std::filesystem::create_directories(argv[1]);auto save=[&](const char* name,const Mesh& m){std::ofstream f(std::filesystem::path(argv[1])/name,std::ios::binary);write_binary_stl(f,{&m});};
-    save("source.stl",*cube);save("positive.stl",*filled.positive);save("negative.stl",*filled.negative);save("no-fill.stl",*surface.positive);save("oblique.stl",*diagonal.positive);}
+    save("default-filled.stl",*defaultCut.positive);save("default-no-fill.stl",*defaultOpen.positive);save("source.stl",*cube);save("positive.stl",*filled.positive);save("negative.stl",*filled.negative);save("no-fill.stl",*surface.positive);save("oblique.stl",*diagonal.positive);}
   std::cout<<"Filled/oblique volumes, half-space bounds, open No Fill, tangent ownership, attributes, source integrity, budgets and cancellation passed\n";
 }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}

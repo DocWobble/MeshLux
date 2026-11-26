@@ -2,7 +2,8 @@
 
 Edit → Plane Cut operates on one selected object. Plane Origin uses world
 coordinates, including the object's scene transform. The normal defines the
-positive side; its magnitude does not matter. Axis presets and Flip Normal
+positive side; its magnitude does not matter. The default normal is positive Z,
+matching the captured original cube workflow. Axis presets and Flip Normal
 change orientation. A red outline and normal segment show the plane as an
 overlaid guide; they are not geometry in the output.
 
@@ -86,3 +87,8 @@ global self-intersections, large-scene performance and the complete comparative
 modeling project still require work. This checkpoint establishes usable native
 cutting and downstream geometry on the recorded cases; it does not complete any
 full acceptance anchor or independent examination.
+
+[Original GUI capture and remaining differences](PLANE_CUT_REFERENCE.md) document
+the corrected default, four captured fill choices and the unresolved Undo/tool
+reopening difference. Geometric agreement on the cube does not establish the
+distinct original fill algorithms.

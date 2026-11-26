@@ -14,7 +14,7 @@ inline void Window::planeCutDialog(){
     auto fill=new QCheckBox("Fill cut surfaces (closed inputs)");fill->setObjectName("cutFill");fill->setChecked(true);layout->addRow(fill);
     std::array<QDoubleSpinBox*,3> origin,normal;
     for(int k=0;k<3;++k){origin[k]=new QDoubleSpinBox;origin[k]->setObjectName(QString("cutOrigin%1").arg(k));origin[k]->setDecimals(6);origin[k]->setRange(-1e30,1e30);origin[k]->setValue((bounds.minimum[k]+bounds.maximum[k])*.5);layout->addRow(QString("Plane origin %1 (world)").arg(QString("XYZ")[k]),origin[k]);}
-    for(int k=0;k<3;++k){normal[k]=new QDoubleSpinBox;normal[k]->setObjectName(QString("cutNormal%1").arg(k));normal[k]->setDecimals(6);normal[k]->setRange(-1e6,1e6);normal[k]->setValue(k==0?1:0);layout->addRow(QString("Plane normal %1").arg(QString("XYZ")[k]),normal[k]);}
+    for(int k=0;k<3;++k){normal[k]=new QDoubleSpinBox;normal[k]->setObjectName(QString("cutNormal%1").arg(k));normal[k]->setDecimals(6);normal[k]->setRange(-1e6,1e6);normal[k]->setValue(k==2?1:0);layout->addRow(QString("Plane normal %1").arg(QString("XYZ")[k]),normal[k]);}
     auto presets=new QWidget;auto row=new QHBoxLayout(presets);row->setContentsMargins(0,0,0,0);
     for(int axis=0;axis<3;++axis){auto button=new QPushButton(QString("%1 axis").arg(QString("XYZ")[axis]));row->addWidget(button);connect(button,&QPushButton::clicked,&dialog,[&,axis]{for(int k=0;k<3;++k)normal[k]->setValue(k==axis?1:0);});}
     auto reverse=new QPushButton("Flip normal");reverse->setObjectName("cutFlip");row->addWidget(reverse);connect(reverse,&QPushButton::clicked,&dialog,[&]{for(auto value:normal)value->setValue(-value->value());});layout->addRow(presets);
