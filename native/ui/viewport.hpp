@@ -16,8 +16,9 @@ public:
     QPointF brushCursor;
     std::function<void()> sculptStarted, sculptFinished;
     std::function<void(int,unsigned,QVector3D,QVector3D,Qt::KeyboardModifiers)> sculptSample;
-    struct SurfaceHit {int object;unsigned triangle;QVector3D point;};
+    struct SurfaceHit {int object;unsigned triangle;QVector3D point;Qt::KeyboardModifiers modifiers=Qt::NoModifier;};
     bool placementMode=false;
+    QString placementHint="Click surface to place an escape hole  ·  Drag to orbit  ·  Middle-drag to pan";
     std::function<void(SurfaceHit)> surfacePointPicked;
     std::vector<std::pair<QVector3D,float>> surfaceMarkers;
     std::vector<std::pair<QVector3D,QVector3D>> guideSegments;
@@ -92,7 +93,7 @@ protected:
         }
         p.setPen(QColor("#59616a"));p.drawText(22,30,"ORTHOGRAPHIC / ORBIT");
         if(!objects || objects->empty()){QFont f=p.font();f.setPointSize(22);p.setFont(f);p.drawText(rect().adjusted(0,-32,0,0),Qt::AlignCenter,"Start with a mesh");f.setPointSize(11);p.setFont(f);p.drawText(rect().adjusted(0,40,0,0),Qt::AlignCenter,"Open an OBJ or STL, drop it here, or insert a sphere.");}
-        p.setFont(QFont("Sans Serif",9));p.drawText(22,height()-20,placementMode ? "Click surface to place an escape hole  ·  Drag to orbit  ·  Middle-drag to pan" : sculptMode ? "Drag to sculpt  ·  Shift to smooth  ·  Ctrl to invert  ·  Alt + drag to orbit" : (surfaceMode && !previewNavigation) ? "Drag to select faces  ·  Shift to subtract  ·  Double-click connected  ·  Alt + drag to orbit" : "Drag to orbit  ·  Middle / Shift + drag to pan  ·  Scroll to zoom  ·  F to frame");
+        p.setFont(QFont("Sans Serif",9));p.drawText(22,height()-20,placementMode ? placementHint : sculptMode ? "Drag to sculpt  ·  Shift to smooth  ·  Ctrl to invert  ·  Alt + drag to orbit" : (surfaceMode && !previewNavigation) ? "Drag to select faces  ·  Shift to subtract  ·  Double-click connected  ·  Alt + drag to orbit" : "Drag to orbit  ·  Middle / Shift + drag to pan  ·  Scroll to zoom  ·  F to frame");
         QPointF axis(width()-58,58);const QVector3D directions[]={{1,0,0},{0,1,0},{0,0,1}};const QColor colors[]={QColor("#bb6259"),QColor("#5d8b64"),QColor("#547ea5")};
         for(int k=0;k<3;++k){auto v=rotation.mapVector(directions[k]);QPointF end=axis+QPointF(v.x()*29,-v.y()*29);p.setPen(QPen(colors[k],2));p.drawLine(axis,end);p.drawText(end+QPointF(3,-3),QString("XYZ").mid(k,1));}
     }
@@ -153,8 +154,8 @@ protected:
         else if(painting) {
             paintFace(event->localPos(),event->modifiers());
             if(strokeFinished) strokeFinished();
-        } else if(placementMode && drag==Qt::LeftButton && (event->pos()-press).manhattanLength()<4) {
-            repaint();const auto hit=surfaceHit(event->localPos());if(hit && surfacePointPicked)surfacePointPicked(*hit);
+        } else if(placementMode && drag==Qt::LeftButton && !(event->modifiers()&Qt::AltModifier) && (event->pos()-press).manhattanLength()<4) {
+            repaint();auto hit=surfaceHit(event->localPos());if(hit && surfacePointPicked){hit->modifiers=event->modifiers();surfacePointPicked(*hit);}
         } else if(!surfaceMode && !previewNavigation && drag==Qt::LeftButton && (event->pos()-press).manhattanLength()<4) {
             const auto* face=hitFace(event->localPos());
             if(picked) picked(face ? face->object : -1,event->modifiers()&Qt::ShiftModifier);

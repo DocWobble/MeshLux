@@ -2,6 +2,7 @@
 #include "stl.hpp"
 #include "mesh_io.hpp"
 #include "editing.hpp"
+#include "alignment.hpp"
 #include <QtWidgets>
 #include <QVector3D>
 #include <QMatrix4x4>
@@ -29,8 +30,17 @@ struct PlaneCutSession {
     int side = 0;
     QUuid object;
 };
+struct AlignSession {
+    QUuid object;
+    int source=2,destination=2,up=0,mode=1;
+    bool flip=false;
+    double roll=0;
+    std::array<double,3> planePoint{},planeNormal{0,1,0};
+    std::optional<alignment::Frame> pickedSource,pickedDestination;
+};
 struct SceneState {
     std::optional<PlaneCutSession> resumePlaneCut;
+    std::optional<AlignSession> resumeAlign;
     std::vector<Object> objects;
     int selected = -1;
     std::set<int> selectedObjects;

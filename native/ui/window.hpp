@@ -22,6 +22,8 @@ public:
     QAction *thicknessAction;
     void thicknessDialog();
     QAction *planeCutAction;
+    QAction *alignAction;
+    void alignDialog(const AlignSession* resumed=nullptr);
     void planeCutDialog(const PlaneCutSession* resumed=nullptr);
     QAction *allFacesAction, *clearFacesAction, *growFacesAction, *shrinkFacesAction, *invertFacesAction;
     SceneState strokeBefore;
@@ -45,20 +47,23 @@ public:
         undoAction=edit->addAction("Undo",this,[this]{
             if(activeToolDialog || history.empty()) return;
             auto previous=history.back(); history.pop_back();
-            auto next=state();next.resumePlaneCut=previous.resumePlaneCut;future.push_back(std::move(next));
+            auto next=state();next.resumePlaneCut=previous.resumePlaneCut;next.resumeAlign=previous.resumeAlign;future.push_back(std::move(next));
             applyState(previous); markDirty();
             if(previous.resumePlaneCut)planeCutDialog(&*previous.resumePlaneCut);
+            else if(previous.resumeAlign)alignDialog(&*previous.resumeAlign);
         },QKeySequence::Undo);
         redoAction=edit->addAction("Redo",this,[this]{
             if(future.empty()) return;
             if(activeToolDialog){
                 if(activeToolDialog->property("resumedPlaneCut").toBool()){
                     activeToolDialog->setProperty("redoCutRequested",true);activeToolDialog->reject();
+                }else if(activeToolDialog->property("resumedAlign").toBool()){
+                    activeToolDialog->setProperty("redoAlignRequested",true);activeToolDialog->reject();
                 }
                 return;
             }
             auto next=future.back(); future.pop_back();
-            auto previous=state();previous.resumePlaneCut=next.resumePlaneCut;history.push_back(std::move(previous));
+            auto previous=state();previous.resumePlaneCut=next.resumePlaneCut;previous.resumeAlign=next.resumeAlign;history.push_back(std::move(previous));
             applyState(next); markDirty();
         },QKeySequence::Redo);
         redoAction->setShortcuts({QKeySequence("Ctrl+Shift+Z"),QKeySequence("Ctrl+Y")});
@@ -68,6 +73,7 @@ public:
         solidAction=edit->addAction("Make Solid…",this,[this]{solidDialog();});
         hollowAction=edit->addAction("Hollow…",this,[this]{hollowDialog();});
         planeCutAction=edit->addAction("Plane Cut…",this,[this]{planeCutDialog();});
+        alignAction=edit->addAction("Align…",this,[this]{alignDialog();});
         unionAction=edit->addAction("Boolean Union…",this,[this]{booleanDialog(meshmixer::recovered::BooleanOperation::Union);});
         intersectionAction=edit->addAction("Boolean Intersection…",this,[this]{booleanDialog(meshmixer::recovered::BooleanOperation::Intersection);});
         differenceAction=edit->addAction("Boolean Difference…",this,[this]{booleanDialog(meshmixer::recovered::BooleanOperation::Difference);});
@@ -268,6 +274,7 @@ public:
         hollowAction->setEnabled(valid);
         thicknessAction->setEnabled(valid);
         planeCutAction->setEnabled(valid);
+        alignAction->setEnabled(valid);
         if(importNotice)importNotice->setText(valid?objects[i].importNotices.join("\n"):QString());
         inspectAction->setEnabled(valid);if(inspector)inspector->invalidate(valid?&objects[i]:nullptr);
         combineAction->setEnabled(viewport->selectedObjects.size()>1);
@@ -501,7 +508,7 @@ public:
         for(auto action:findChildren<QAction*>()) {
             actionStates.push_back({action,action->isEnabled()});action->setEnabled(false);
         }
-        if(dialog.property("resumedPlaneCut").toBool())redoAction->setEnabled(!future.empty());
+        if(dialog.property("resumedPlaneCut").toBool() || dialog.property("resumedAlign").toBool())redoAction->setEnabled(!future.empty());
         std::vector<std::pair<QWidget*,bool>> widgetStates;
         for(auto widget:{findChild<QWidget*>("rail"),findChild<QWidget*>("sidebar"),
                          static_cast<QWidget*>(findChild<QToolBar*>()),static_cast<QWidget*>(inspector)}) {
@@ -744,3 +751,4 @@ protected:
 #include "hollow_tool.hpp"
 #include "thickness_tool.hpp"
 #include "plane_cut_tool.hpp"
+#include "align_tool.hpp"

@@ -1,7 +1,10 @@
 # Original Plane Cut observation — November 26, 2026
 
-The original GUI's default Plane Cut retains positive Z through the source bounds
-centre. Native core and dialog defaults previously used X; both now use Z.
+The captured original default Plane Cut retains positive Z in the exported OBJ
+coordinate frame through the source bounds centre. Native core and dialog defaults previously used X; both now use Z for this
+exported-coordinate exercise. The original import/export Flip Z Y setting was
+later observed enabled; [coordinate qualifications](REFERENCE_COORDINATES.md)
+limit claims about original internal world axes.
 The dialog regression accepts the default on transformed-cube and hollow-bunny
 inputs, checks the retained half-space and restores the source through Undo.
 Other existing cut tests explicitly choose X to preserve their intended coverage.

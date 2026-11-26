@@ -1,5 +1,21 @@
 # MeshLux progress report
 
+## Align assembly workflow (2026-11-26)
+
+Native Align now supports base/centre/picked-surface frames, world origins,
+explicit planes, translate/rotate/Flip/Roll, source/destination mouse picks,
+preview/cancel, tool-reopening history and fresh-process projects. Cube and
+upstream hollow-bunny workflows export, reopen, reimport and cut the aligned
+geometry; independent consumers inspect transforms and resulting surfaces.
+Both builds compiled and all 107 tests passed after integration.
+[Controls, original captures and limits](ALIGN_WORKFLOW.md). Original scribble,
+pivot and retained Ground Plane gizmo semantics remain unfinished.
+
+The original import dialog exposed an enabled Flip Z Y setting in earlier
+captures. [Coordinate evidence](REFERENCE_COORDINATES.md) qualifies the earlier
+exported-positive-Z Plane Cut observation; global internal-axis correspondence
+and the matching native file-boundary preference remain open.
+
 ## Plane Cut history follow-up (2026-11-26)
 
 Undo now restores the source and reopens Plane Cut with its accepted settings.

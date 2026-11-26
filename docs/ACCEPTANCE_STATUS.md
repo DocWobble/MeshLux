@@ -1,5 +1,21 @@
 # Acceptance evidence and open work
 
+## Align assembly workflow (2026-11-26)
+
+Native Align now supports base/centre/picked-surface frames, world origins,
+explicit planes, translate/rotate/Flip/Roll, source/destination mouse picks,
+preview/cancel, tool-reopening history and fresh-process projects. Cube and
+upstream hollow-bunny workflows export, reopen, reimport and cut the aligned
+geometry; independent consumers inspect transforms and resulting surfaces.
+Both builds compiled and all 107 tests passed after integration.
+[Controls, original captures and limits](ALIGN_WORKFLOW.md). Original scribble,
+pivot and retained Ground Plane gizmo semantics remain unfinished.
+
+The original import dialog exposed an enabled Flip Z Y setting in earlier
+captures. [Coordinate evidence](REFERENCE_COORDINATES.md) qualifies the earlier
+exported-positive-Z Plane Cut observation; global internal-axis correspondence
+and the matching native file-boundary preference remain open.
+
 ## Plane Cut history follow-up (2026-11-26)
 
 Undo now restores the source and reopens Plane Cut with its accepted settings.
@@ -121,7 +137,7 @@ against the original application's complete project workflow have yet to be reco
 | 1. Workspace | Qt viewport, orbit/pan/zoom/frame, OBJ/binary/ASCII STL import, object picking/list, visibility, rename, native sphere, object transforms | Reference interaction parity, standard viewpoints and complete spatial assembly |
 | 2. Diagnose | Region-associated Inspector findings, transformed metrics, sampled wall-normal chords with thin/unresolved region selection and JSON rays | Original Inspector/Thickness correspondence, global self-intersections and realistic imperfect-scan acceptance |
 | 3. Local editing | Face painting/subtraction, edge-connected selection, grow/shrink/invert, region smoothing preview/cancel, face erasure and geometry undo/redo | Original selection/tool parity, brush selection, sculpting, further local operations and realistic project coverage |
-| 4. Restructure | Object transforms/management, duplication/separation/Combine, Booleans, Make Solid offsets, remeshing and native filled/No Fill Plane Cut with keep-both outputs | Original operation correspondence, align/join, extrusions, bridging and complete assembly workflows |
+| 4. Restructure | Object transforms/management, duplication/separation/Combine, Booleans, Make Solid offsets, remeshing, native frame Align and filled/No Fill Plane Cut with keep-both outputs | Original operation correspondence, complete Align/join, extrusions, bridging and complete assembly workflows |
 | 5. Sculpt | Native Inflate/Smooth/Drag, masked surface regions, stroke undo/reset, preview/cancel/accept, geometry history, transformed sphere/bunny projects and repair/Boolean continuation | Original brush semantics/variants, dynamic refinement, symmetry, broad assembly refinement and independent full-project correspondence |
 | 6. Fabricate | Planar repair, dimensions/volume, native Hollow/escape holes, sampled wall-thickness diagnostics, cancellation/history/persistence and independently inspected exports | General repair, original tool parity, broader thickness/drainage validation, supports, printing environment and realistic production acceptance |
 | 7. State | Object/geometry undo/redo, Transform/Smooth/planar-fill cancellation and navigable previews, atomic MeshLux save/reopen preserving object/view state | Persistent history, legacy project compatibility and substantial accumulated-state recovery |
