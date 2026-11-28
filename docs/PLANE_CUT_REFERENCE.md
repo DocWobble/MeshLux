@@ -1,5 +1,10 @@
 # Original Plane Cut observation — November 26, 2026
 
+The November 28 [coordinate follow-up](REFERENCE_COORDINATES.md) supersedes the
+intermediate native Z default below. Native Plane Cut now uses positive internal
+Y, with explicit file conversion reproducing the earlier positive exported-Z
+observation. The old cube fixture replays choose Z explicitly.
+
 The captured original default Plane Cut retains positive Z in the exported OBJ
 coordinate frame through the source bounds centre. Native core and dialog defaults previously used X; both now use Z for this
 exported-coordinate exercise. The original import/export Flip Z Y setting was

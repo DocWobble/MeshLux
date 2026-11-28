@@ -1,0 +1,435 @@
+{
+  "consumer": "trimesh 4.5.3",
+  "scope": "Recorded original and native signed-axis conversion, selected OBJ/STL geometry/normals, default internal-Y cut, multi-object export and project recovery. Not every format/attribute or complete application acceptance.",
+  "comparisons": {
+    "export-on.obj": {
+      "native": {
+        "path": "build-alpha/coordinate-workflow/export-on.obj",
+        "sha256": "e3a107bfb5762fa440f1f9d803d3819087ef669e506ce35634df0726fe248093",
+        "faces": 12,
+        "vertices": 8,
+        "watertight": true,
+        "consistent_winding": true,
+        "volume": 191.99998099999996,
+        "area": 207.99998385000072,
+        "bounds": [
+          [
+            -2.0,
+            -4.0,
+            0.0
+          ],
+          [
+            2.0,
+            4.0,
+            6.0
+          ]
+        ]
+      },
+      "original": {
+        "path": "/home/director/meshmixer-linux/tests/fixtures/coordinates-original/original-export-flip-on.obj",
+        "sha256": "0061eefe8f8c32bd77c175ac0bfd486c85e678159118ecf7b223167214e2e932",
+        "faces": 12,
+        "vertices": 8,
+        "watertight": true,
+        "consistent_winding": true,
+        "volume": 191.99998092,
+        "area": 207.9999837820007,
+        "bounds": [
+          [
+            -2.0,
+            -4.0,
+            -2.449293705e-16
+          ],
+          [
+            2.0,
+            4.0,
+            6.0
+          ]
+        ]
+      },
+      "bidirectional_sample_max_distance": [
+        3.999999886872274e-09,
+        2.666666887307686e-09
+      ],
+      "provided_normal_max_error": 5.6568547175426e-10
+    },
+    "default-cut.obj": {
+      "native": {
+        "path": "build-alpha/coordinate-workflow/default-cut.obj",
+        "sha256": "aba574ab9b3f6e08aa3593c16a3fb8606ff61055c48062fa5d4d738278807502",
+        "faces": 12,
+        "vertices": 8,
+        "watertight": true,
+        "consistent_winding": true,
+        "volume": 95.99998287999999,
+        "area": 135.99998692000034,
+        "bounds": [
+          [
+            -2.0,
+            -4.0,
+            3.0
+          ],
+          [
+            2.0,
+            4.0,
+            6.0
+          ]
+        ]
+      },
+      "original": {
+        "path": "/home/director/meshmixer-linux/tests/fixtures/coordinates-original/original-default-cut-flip-on.obj",
+        "sha256": "fdf452fbbff4369dd5e7069630ab02c845419d21f61579fd79d747b61e1d1ce0",
+        "faces": 20,
+        "vertices": 12,
+        "watertight": true,
+        "consistent_winding": true,
+        "volume": 95.999984736,
+        "area": 135.99998855200022,
+        "bounds": [
+          [
+            -2.0,
+            -4.0,
+            3.0
+          ],
+          [
+            2.0,
+            4.0,
+            6.0
+          ]
+        ]
+      },
+      "bidirectional_sample_max_distance": [
+        1.6000000035987227e-07,
+        4.800000001914419e-07
+      ]
+    },
+    "raw-imported-world.obj": {
+      "native": {
+        "path": "build-alpha/coordinate-workflow/raw-imported-world.obj",
+        "sha256": "a36a7e9c4ad7c69ca57b756db6d87a1870eb2048b842c722f533b945e7b4b556",
+        "faces": 12,
+        "vertices": 8,
+        "watertight": true,
+        "consistent_winding": true,
+        "volume": 192.0,
+        "area": 208.0,
+        "bounds": [
+          [
+            5.0,
+            9.0,
+            -14.0
+          ],
+          [
+            9.0,
+            17.0,
+            -8.0
+          ]
+        ]
+      },
+      "original": {
+        "path": "/home/director/meshmixer-linux/tests/fixtures/coordinates-original/original-import-flip-on-world.obj",
+        "sha256": "b70069cd6779a2063ec6230af871256ff78f9d800ec06f8a2e492938de8365ca",
+        "faces": 12,
+        "vertices": 8,
+        "watertight": true,
+        "consistent_winding": true,
+        "volume": 192.0,
+        "area": 208.0,
+        "bounds": [
+          [
+            5.0,
+            9.0,
+            -14.0
+          ],
+          [
+            9.0,
+            17.0,
+            -8.0
+          ]
+        ]
+      },
+      "bidirectional_sample_max_distance": [
+        0.0,
+        0.0
+      ],
+      "provided_normal_max_error": 6.164414513014878e-10
+    }
+  },
+  "roundtrip": {
+    "path": "build-alpha/coordinate-workflow/roundtrip.obj",
+    "sha256": "1dfe50b94e8178a82a02f1847424097e90c9c554d38a6a57fe69b49857ea1f75",
+    "faces": 12,
+    "vertices": 8,
+    "watertight": true,
+    "consistent_winding": true,
+    "volume": 191.99998099999996,
+    "area": 207.99998385000072,
+    "bounds": [
+      [
+        -2.0,
+        0.0,
+        -4.0
+      ],
+      [
+        2.0,
+        6.0,
+        4.0
+      ]
+    ]
+  },
+  "imported_world": {
+    "path": "build-alpha/coordinate-workflow/imported-world.stl",
+    "sha256": "681b65a12c0966b8e55ec8d23bf6bd125a32c5c54d9422c8ad782a3654f3bd8b",
+    "faces": 12,
+    "vertices": 8,
+    "watertight": true,
+    "consistent_winding": true,
+    "volume": 191.99998092651367,
+    "area": 207.99998378753733,
+    "bounds": [
+      [
+        -2.0,
+        -4.0,
+        -6.0
+      ],
+      [
+        2.0,
+        4.0,
+        0.0
+      ]
+    ]
+  },
+  "multiple_exports": {
+    "multiple.stl": {
+      "artifact": {
+        "path": "build-alpha/coordinate-workflow/multiple.stl",
+        "sha256": "e112dca9fbab6ffedcb01cc9eeef339b3790dfe9e826f1223151d5d4a4e533a5",
+        "faces": 24,
+        "vertices": 16,
+        "watertight": true,
+        "consistent_winding": true,
+        "volume": 383.9999809265137,
+        "area": 415.9999837875373,
+        "bounds": [
+          [
+            -2.0,
+            -30.0,
+            -4.0
+          ],
+          [
+            12.0,
+            6.0,
+            24.0
+          ]
+        ]
+      },
+      "corresponding_triangle_max_error": 9.500000004436515e-07,
+      "float32_coordinate_error_limit": 1.430511474609375e-05,
+      "volume_sum_error": 1.892651374646448e-05
+    },
+    "multiple.obj": {
+      "artifact": {
+        "path": "build-alpha/coordinate-workflow/multiple.obj",
+        "sha256": "95885ecabf8476062356cdbcb5a95c3361c4d8face285dc3ee3f698577ab3866",
+        "faces": 24,
+        "vertices": 16,
+        "watertight": true,
+        "consistent_winding": true,
+        "volume": 383.99998099999993,
+        "area": 415.9999838500007,
+        "bounds": [
+          [
+            -2.0,
+            -30.0,
+            -4.0
+          ],
+          [
+            12.0,
+            6.0,
+            24.0
+          ]
+        ]
+      },
+      "corresponding_triangle_max_error": 9.500000004436515e-07,
+      "float32_coordinate_error_limit": 1.430511474609375e-05,
+      "volume_sum_error": 1.900000000887303e-05
+    }
+  },
+  "source": {
+    "path": "build-alpha/coordinate-workflow/export-off.obj",
+    "sha256": "1dfe50b94e8178a82a02f1847424097e90c9c554d38a6a57fe69b49857ea1f75",
+    "faces": 12,
+    "vertices": 8,
+    "watertight": true,
+    "consistent_winding": true,
+    "volume": 191.99998099999996,
+    "area": 207.99998385000072,
+    "bounds": [
+      [
+        -2.0,
+        0.0,
+        -4.0
+      ],
+      [
+        2.0,
+        6.0,
+        4.0
+      ]
+    ]
+  },
+  "converted_base_align": {
+    "path": "build-alpha/coordinate-workflow/converted-base-align.obj",
+    "sha256": "372ebac9ccb0a3400a4d047ab19044269d292085bdac66de40805d01a687c902",
+    "faces": 12,
+    "vertices": 8,
+    "watertight": true,
+    "consistent_winding": true,
+    "volume": 191.99993167591495,
+    "area": 207.99995158325984,
+    "bounds": [
+      [
+        0.0,
+        -3.0,
+        -1.99999905
+      ],
+      [
+        7.99999905,
+        3.0,
+        2.00000048
+      ]
+    ]
+  },
+  "fresh_process_bytes_identical": true,
+  "legacy_xyz_bytes_identical": true,
+  "undo_bytes_identical": true,
+  "archived_version1_stl_bytes_identical": true,
+  "export_rotation": [
+    [
+      1,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      -1
+    ],
+    [
+      0,
+      1,
+      0
+    ]
+  ],
+  "import_rotation": [
+    [
+      1,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      1
+    ],
+    [
+      0,
+      -1,
+      0
+    ]
+  ],
+  "real_asset": {
+    "source": {
+      "path": "build-alpha/hollow-bunny-workflow/hollow.stl",
+      "sha256": "8b85e5fa9d45686af3d970c0fc668032202bd0b4c1eb2ff304b7c5c7f18b34e1",
+      "faces": 17122,
+      "vertices": 8563,
+      "watertight": true,
+      "consistent_winding": true,
+      "volume": 10226.660689633309,
+      "area": 5482.364559095954,
+      "bounds": [
+        [
+          -7.749441146850586,
+          -7.024947643280029,
+          -12.857840538024902
+        ],
+        [
+          33.74168014526367,
+          32.975040435791016,
+          18.872638702392578
+        ]
+      ]
+    },
+    "roundtrip": {
+      "path": "build-alpha/coordinate-hollow-bunny-workflow/roundtrip.stl",
+      "sha256": "8b85e5fa9d45686af3d970c0fc668032202bd0b4c1eb2ff304b7c5c7f18b34e1",
+      "faces": 17122,
+      "vertices": 8563,
+      "watertight": true,
+      "consistent_winding": true,
+      "volume": 10226.660689633309,
+      "area": 5482.364559095954,
+      "bounds": [
+        [
+          -7.749441146850586,
+          -7.024947643280029,
+          -12.857840538024902
+        ],
+        [
+          33.74168014526367,
+          32.975040435791016,
+          18.872638702392578
+        ]
+      ]
+    },
+    "imported_world": {
+      "path": "build-alpha/coordinate-hollow-bunny-workflow/imported-world.stl",
+      "sha256": "987f5080904dbd8269bfb5164139b8ff1e567ae5f9b3d6ef9a72e62fe080f73d",
+      "faces": 17122,
+      "vertices": 8563,
+      "watertight": true,
+      "consistent_winding": true,
+      "volume": 10226.660689633309,
+      "area": 5482.364559095954,
+      "bounds": [
+        [
+          -7.749441146850586,
+          -12.857840538024902,
+          -32.975040435791016
+        ],
+        [
+          33.74168014526367,
+          18.872638702392578,
+          7.024947643280029
+        ]
+      ]
+    },
+    "aligned": {
+      "path": "build-alpha/coordinate-hollow-bunny-workflow/aligned.stl",
+      "sha256": "26d49306437411beee99b1c83d0955fc5cb64200d0c9b485715344d2997f6d36",
+      "faces": 17122,
+      "vertices": 8563,
+      "watertight": true,
+      "consistent_winding": true,
+      "volume": 10226.660895941897,
+      "area": 5482.364609135067,
+      "bounds": [
+        [
+          -20.745559692382812,
+          -19.9999942779541,
+          0.0
+        ],
+        [
+          20.745559692382812,
+          19.9999942779541,
+          31.730480194091797
+        ]
+      ]
+    },
+    "roundtrip_facet_positions_exact": true,
+    "world_rotation_facet_positions_exact": true,
+    "aligned_corresponding_triangle_max_error": 1.8000207985092997e-06,
+    "float32_coordinate_error_limit": 1.6089286873466335e-05,
+    "fresh_process_bytes_identical": true
+  }
+}

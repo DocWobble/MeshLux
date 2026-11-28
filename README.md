@@ -6,7 +6,7 @@ original executable is the behavioral reference. The current C++/Qt implementati
 is an incomplete reconstruction and does not yet satisfy that goal.
 
 Current checkpoint: [progress report](docs/PROGRESS_REPORT.md). The build and
-all 107 tests pass. Sharp Edge Preserve is now connected to Make Solid in the
+all 111 tests pass. Sharp Edge Preserve is now connected to Make Solid in the
 native dialog and CLI, with original-code comparisons and independently inspected
 bunny exports. Full functionality and performance parity remain unfinished.
 [Measured performance research](docs/MESHMIXER_EFFICIENCY_RESEARCH.md) identifies
@@ -33,10 +33,15 @@ normal-ray measurements to heatmapped/selectable regions and JSON reports. It
 preserves geometry and distinguishes unresolved findings; it does not certify
 a global minimum wall thickness or reproduce the full original Thickness tool.
 
+File → [Flip Z Y on mesh import/export](docs/REFERENCE_COORDINATES.md) now matches
+the observed original file-boundary rotation. Projects preserve that choice;
+version-1 projects retain direct XYZ. Default Plane Cut uses internal positive Y,
+which exports as positive Z when conversion is enabled.
+
 Native [Align](docs/ALIGN_WORKFLOW.md) matches base/centre/surface frames to world
 origins, planes or another object's surface, with previews, tool history,
 project reopening and exported-geometry continuation. Original scribble/pivot,
-Ground Plane state and global coordinate preferences remain unfinished.
+Ground Plane state and broader coordinate/view correspondence remain unfinished.
 
 [Plane Cut history](docs/PLANE_CUT_HISTORY.md) now reopens accepted tool settings
 on Undo, supports active Redo shortcuts and allows revising the cut. Original

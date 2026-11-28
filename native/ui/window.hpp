@@ -3,6 +3,7 @@
 #include "scene_io.hpp"
 #include "inspector_panel.hpp"
 #include "boolean.hpp"
+#include "mesh_coordinates.hpp"
 #include <sstream>
 class Window:public QMainWindow {
 public:
@@ -10,6 +11,9 @@ public:
     std::vector<SceneState> history, future;
     QString projectPath;
     bool dirty = false;
+    QAction* flipZYAction;
+    bool rememberIOPreference=false;
+    void enableUserPreferences(){QSettings settings(QSettings::IniFormat,QSettings::UserScope,"MeshLux","MeshLux");settings.setFallbacksEnabled(false);QSignalBlocker block(flipZYAction);flipZYAction->setChecked(settings.value("meshIO/flipZY",false).toBool());rememberIOPreference=true;}
     QAction *redoAction, *transformAction, *saveProjectAction;
     QAction *combineAction, *remeshAction, *solidAction;
     QAction *unionAction,*intersectionAction,*differenceAction;
@@ -42,7 +46,11 @@ public:
         },QKeySequence::Open);
         saveProjectAction = file->addAction("Save project", this, [this]{saveProjectDialog(false);}, QKeySequence::Save);
         file->addAction("Save project as…", this, [this]{saveProjectDialog(true);}, QKeySequence::SaveAs);
-        exportAction=file->addAction("&Export…",this,[this]{exportDialog();},QKeySequence("Ctrl+E"));file->addSeparator();file->addAction("Quit",this,&QWidget::close,QKeySequence::Quit);
+        exportAction=file->addAction("&Export…",this,[this]{exportDialog();},QKeySequence("Ctrl+E"));
+        flipZYAction=file->addAction("Flip Z Y on mesh import/export");flipZYAction->setObjectName("flipZYAction");flipZYAction->setCheckable(true);
+        flipZYAction->setToolTip("Rotate mesh file coordinates on import and reverse that rotation on export. Existing objects stay in place.");
+        connect(flipZYAction,&QAction::toggled,this,[this](bool enabled){if(rememberIOPreference){QSettings settings(QSettings::IniFormat,QSettings::UserScope,"MeshLux","MeshLux");settings.setFallbacksEnabled(false);settings.setValue("meshIO/flipZY",enabled);}if(!objects.empty())markDirty();});
+        file->addSeparator();file->addAction("Quit",this,&QWidget::close,QKeySequence::Quit);
         auto edit=menuBar()->addMenu("&Edit");
         undoAction=edit->addAction("Undo",this,[this]{
             if(activeToolDialog || history.empty()) return;
@@ -194,6 +202,7 @@ public:
     }
     SceneState state() const {
         SceneState result;
+        result.flipZY=flipZYAction->isChecked();
         result.objects = objects; result.selected = viewport->selected; result.selectedObjects=viewport->selectedObjects;
         result.surfaceMode=viewport->surfaceMode;
         result.yaw = viewport->yaw; result.pitch = viewport->pitch; result.zoom = viewport->zoom;
@@ -201,7 +210,8 @@ public:
         result.pan = viewport->pan; result.wire = viewport->wire; result.grid = viewport->grid;
         return result;
     }
-    void applyState(const SceneState& scene) {
+    void applyState(const SceneState& scene,bool restoreIO=false) {
+        if(restoreIO){QSignalBlocker block(flipZYAction);flipZYAction->setChecked(scene.flipZY);}
         objects = scene.objects;
         surfaceAction->setChecked(scene.surfaceMode);
         viewport->yaw = scene.yaw; viewport->pitch = scene.pitch; viewport->zoom = scene.zoom;
@@ -302,6 +312,9 @@ public:
                 QString name=asset.name.empty()?QFileInfo(path).completeBaseName():QString::fromStdString(asset.name);
                 if(asset.name.empty() && imported.size()>1)name+=QString(" · %1").arg(i+1);
                 Object object{name,std::shared_ptr<Mesh>(std::move(asset.mesh))};
+                if(flipZYAction->isChecked()){
+                    object.transform=mesh_coordinates::importRotation();object.mesh=scene_io::transformedMesh(object);object.transform.setToIdentity();
+                }
                 for(const auto& notice:asset.notices)object.importNotices.append(QString::fromStdString(notice));
                 added.push_back(std::move(object));
             }
@@ -322,7 +335,8 @@ public:
           std::vector<meshmixer::recovered::NamedMeshView> named;
           std::vector<const Mesh *> meshes;
           for (auto index : viewport->selectedObjects) {
-            transformed.push_back(scene_io::transformedMesh(objects[index]));
+            auto object=objects[index];if(flipZYAction->isChecked())object.transform=mesh_coordinates::exportRotation()*object.transform;
+            transformed.push_back(scene_io::transformedMesh(object));
             meshes.push_back(transformed.back().get());
             named.push_back(
                 {objects[index].name.toStdString(), transformed.back().get()});
@@ -657,7 +671,7 @@ public:
         try {
             auto restored = scene_io::read(path);
             history.clear(); future.clear();
-            applyState(restored);
+            applyState(restored,true);
             projectPath = path; dirty = false;
             setWindowTitle("MeshLux — " + QFileInfo(path).fileName());
             return true;

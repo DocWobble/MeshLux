@@ -25,7 +25,7 @@ struct Object {
 
 // In-memory operation context, carried by history entries rather than project files.
 struct PlaneCutSession {
-    std::array<double,3> origin{}, normal{0,0,1};
+    std::array<double,3> origin{}, normal{0,1,0};
     bool fill = true;
     int side = 0;
     QUuid object;
@@ -39,6 +39,7 @@ struct AlignSession {
     std::optional<alignment::Frame> pickedSource,pickedDestination;
 };
 struct SceneState {
+    bool flipZY=false;
     std::optional<PlaneCutSession> resumePlaneCut;
     std::optional<AlignSession> resumeAlign;
     std::vector<Object> objects;

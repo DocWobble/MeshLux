@@ -1,5 +1,18 @@
 # MeshLux progress report
 
+## File-coordinate conversion and project compatibility (2026-11-28)
+
+Implemented the observed Flip Z Y mesh import/export conversion, user preference
+persistence and version-2 project storage. Version-1 projects retain direct XYZ;
+an archived project reproduces its original STL bytes. Default Plane Cut is now
+positive internal Y; file conversion accounts for earlier exported-positive-Z
+results. The earlier raw Z default conflated the two coordinate bases.
+Box and hollow-bunny workflows cover import, Align, export and fresh-process
+reopening. Both builds compiled and all 111 tests passed; independent consumer
+checks passed on original comparisons and current native exports.
+[Evidence and limits](REFERENCE_COORDINATES.md). Full acceptance
+anchors and independent examinations remain unfinished.
+
 ## Align assembly workflow (2026-11-26)
 
 Native Align now supports base/centre/picked-surface frames, world origins,

@@ -65,8 +65,8 @@ The retained original Ground Plane frame produced another result: bounds
 (−6,−4,−2) to (0,4,2). The matching native explicit plane has origin zero,
 normal (−1,0,0) and Roll 90°, with Source Up Y. Matching that captured frame's
 geometry does not establish the original Ground Plane's context/gizmo semantics.
-The remaining coordinate-convention gap is recorded in
-[reference coordinates](REFERENCE_COORDINATES.md).
+[Reference coordinates](REFERENCE_COORDINATES.md) now document the implemented
+file-boundary conversion and corrected internal Plane Cut default.
 
 ## Workflow and consumer evidence
 
@@ -106,6 +106,6 @@ Both builds compiled and all 107 tests passed after integration.
 during the hollow-bunny workflow.
 
 This is a working native assembly operation with recorded original comparisons.
-Complete Align correspondence, global import/export coordinate preferences,
+Complete Align correspondence, broader format/coordinate/view correspondence,
 persistent history and the complete nine-session project and six independent
 examinations remain unfinished.

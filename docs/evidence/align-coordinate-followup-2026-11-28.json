@@ -1,0 +1,532 @@
+{
+  "consumer": "trimesh 4.5.3",
+  "scope": "Selected original GUI exported geometry in explicitly recorded coordinate frames, native mouse-driven cube/hollow-bunny alignment exports and downstream cuts. Not complete original Align, Ground Plane state/gizmo, shading attributes, persistent history or full-project acceptance.",
+  "references": {
+    "center-x": {
+      "source": {
+        "path": "/home/director/meshmixer-linux/tests/fixtures/plane-cut-original/original-import.obj",
+        "sha256": "2bf710644424051ed09ee2fe1ff5c26e431594e496e02a4623a95cdd04ec4d00",
+        "faces": 12,
+        "vertices": 8,
+        "watertight": true,
+        "consistent_winding": true,
+        "volume": 8.0,
+        "area": 24.0,
+        "bounds": [
+          [
+            -1.0,
+            -1.0,
+            -1.0
+          ],
+          [
+            1.0,
+            1.0,
+            1.0
+          ]
+        ]
+      },
+      "configuration": {
+        "original_flip_zy_import_export": true,
+        "native_source_up": "Z",
+        "native_source": "Center Point",
+        "native_destination": "World Origin / X-up"
+      },
+      "native": {
+        "path": "build-alpha/align-reference/center-x.stl",
+        "sha256": "186d1ccbe0d491fb5d62c812b331ad8d5d3863ce45d587d46deb7a3ccc0d1a77",
+        "faces": 12,
+        "vertices": 8,
+        "watertight": true,
+        "consistent_winding": true,
+        "volume": 7.99999904632574,
+        "area": 23.999998092651452,
+        "bounds": [
+          [
+            -1.0,
+            -1.0,
+            -1.0
+          ],
+          [
+            1.0,
+            1.0,
+            1.0
+          ]
+        ]
+      },
+      "original": {
+        "path": "/home/director/meshmixer-linux/tests/fixtures/align-original/original-center-x.obj",
+        "sha256": "140ddd317a63a92d1f6132abffcb30f0390e0a1e9329c453f7c447f6f80897ea",
+        "faces": 12,
+        "vertices": 8,
+        "watertight": true,
+        "consistent_winding": true,
+        "volume": 7.999999046400042,
+        "area": 23.99999809280005,
+        "bounds": [
+          [
+            -1.0,
+            -0.9999999404,
+            -1.0
+          ],
+          [
+            1.0,
+            0.9999999404,
+            1.0
+          ]
+        ]
+      },
+      "bidirectional_sample_max_distance": [
+        8.428712587083003e-08,
+        1.1920928599806778e-07
+      ]
+    },
+    "base-x": {
+      "source": {
+        "path": "/home/director/meshmixer-linux/tests/fixtures/plane-cut-original/original-import.obj",
+        "sha256": "2bf710644424051ed09ee2fe1ff5c26e431594e496e02a4623a95cdd04ec4d00",
+        "faces": 12,
+        "vertices": 8,
+        "watertight": true,
+        "consistent_winding": true,
+        "volume": 8.0,
+        "area": 24.0,
+        "bounds": [
+          [
+            -1.0,
+            -1.0,
+            -1.0
+          ],
+          [
+            1.0,
+            1.0,
+            1.0
+          ]
+        ]
+      },
+      "configuration": {
+        "original_flip_zy_import_export": true,
+        "native_source_up": "Z",
+        "native_source": "Base Point",
+        "native_destination": "World Origin / X-up"
+      },
+      "native": {
+        "path": "build-alpha/align-reference/base-x.stl",
+        "sha256": "3e5fd3a6c3185c2ec2c505883e82a13fbf621d8db791e97eb2ee2bddec89844e",
+        "faces": 12,
+        "vertices": 8,
+        "watertight": true,
+        "consistent_winding": true,
+        "volume": 7.9999989271164615,
+        "area": 23.9999978542329,
+        "bounds": [
+          [
+            -5.960464477539063e-08,
+            -1.0,
+            -0.9999999403953552
+          ],
+          [
+            2.0,
+            1.0,
+            1.0
+          ]
+        ]
+      },
+      "original": {
+        "path": "/home/director/meshmixer-linux/tests/fixtures/align-original/original-base-x.obj",
+        "sha256": "1b677884541da10303f371067bc564c3f7010fc6513e469477478440ed8c2c73",
+        "faces": 12,
+        "vertices": 8,
+        "watertight": true,
+        "consistent_winding": true,
+        "volume": 7.999998211990785,
+        "area": 23.999996423981507,
+        "bounds": [
+          [
+            1.589325649e-08,
+            -0.9999998212,
+            -1.0
+          ],
+          [
+            2.0,
+            0.9999998212,
+            0.9999999404
+          ]
+        ]
+      },
+      "bidirectional_sample_max_distance": [
+        2.065033703423809e-07,
+        2.3841857199613684e-07
+      ]
+    },
+    "offset-base-y": {
+      "source": {
+        "path": "/home/director/meshmixer-linux/tests/fixtures/align-original/offset-import.obj",
+        "sha256": "20adadc4979284a065b99175964eace0f95f6df1ad5d1bf8956b04dadbc345f9",
+        "faces": 12,
+        "vertices": 8,
+        "watertight": true,
+        "consistent_winding": true,
+        "volume": 192.0,
+        "area": 208.0,
+        "bounds": [
+          [
+            5.0,
+            8.0,
+            9.0
+          ],
+          [
+            9.0,
+            14.0,
+            17.0
+          ]
+        ]
+      },
+      "configuration": {
+        "original_flip_zy_import_export": false,
+        "native_source_up": "Y",
+        "native_source": "Base Point",
+        "native_destination": "World Origin / Y-up"
+      },
+      "native": {
+        "path": "build-alpha/align-reference/offset-base-y.stl",
+        "sha256": "83ec2e46a9bc967b7498378b2c4d7082ba3572500c7be527c078420cecc8c25a",
+        "faces": 12,
+        "vertices": 8,
+        "watertight": true,
+        "consistent_winding": true,
+        "volume": 192.0,
+        "area": 208.0,
+        "bounds": [
+          [
+            -2.0,
+            0.0,
+            -4.0
+          ],
+          [
+            2.0,
+            6.0,
+            4.0
+          ]
+        ]
+      },
+      "original": {
+        "path": "/home/director/meshmixer-linux/tests/fixtures/align-original/offset-base-y.obj",
+        "sha256": "cffa04e7bf451d9caa22b43ba51672b456b216352691f964399604cbbe565825",
+        "faces": 12,
+        "vertices": 8,
+        "watertight": true,
+        "consistent_winding": true,
+        "volume": 191.99998092,
+        "area": 207.9999837820007,
+        "bounds": [
+          [
+            -2.0,
+            0.0,
+            -4.0
+          ],
+          [
+            2.0,
+            6.0,
+            4.0
+          ]
+        ]
+      },
+      "bidirectional_sample_max_distance": [
+        9.539999998864346e-07,
+        6.360000002203492e-07
+      ]
+    },
+    "offset-ground-frame": {
+      "source": {
+        "path": "/home/director/meshmixer-linux/tests/fixtures/align-original/offset-import.obj",
+        "sha256": "20adadc4979284a065b99175964eace0f95f6df1ad5d1bf8956b04dadbc345f9",
+        "faces": 12,
+        "vertices": 8,
+        "watertight": true,
+        "consistent_winding": true,
+        "volume": 192.0,
+        "area": 208.0,
+        "bounds": [
+          [
+            5.0,
+            8.0,
+            9.0
+          ],
+          [
+            9.0,
+            14.0,
+            17.0
+          ]
+        ]
+      },
+      "configuration": {
+        "original_flip_zy_import_export": false,
+        "native_source_up": "Y",
+        "native_source": "Base Point",
+        "native_destination": "Plane",
+        "plane_origin": [
+          0,
+          0,
+          0
+        ],
+        "plane_normal": [
+          -1,
+          0,
+          0
+        ],
+        "roll_degrees": 90,
+        "original_ground_plane_state_automatically_recovered": false
+      },
+      "native": {
+        "path": "build-alpha/align-reference/offset-ground-frame.stl",
+        "sha256": "9071150c3231b5953aec1b7d4e4cd4998d3349073a51f5b527144cbe09231920",
+        "faces": 12,
+        "vertices": 8,
+        "watertight": true,
+        "consistent_winding": true,
+        "volume": 191.99992752075937,
+        "area": 207.99994850159084,
+        "bounds": [
+          [
+            -5.999999046325684,
+            -3.9999990463256836,
+            -2.000000476837158
+          ],
+          [
+            0.0,
+            4.000000953674316,
+            2.0
+          ]
+        ]
+      },
+      "original": {
+        "path": "/home/director/meshmixer-linux/tests/fixtures/align-original/offset-ground.obj",
+        "sha256": "ffe74003352595a677a6a3f8af3af373e3be2ac891449043e4db7eaea625c0bc",
+        "faces": 12,
+        "vertices": 8,
+        "watertight": true,
+        "consistent_winding": true,
+        "volume": 191.9999771040009,
+        "area": 207.9999813970008,
+        "bounds": [
+          [
+            -6.0,
+            -4.0,
+            -2.0
+          ],
+          [
+            0.0,
+            4.0,
+            2.0
+          ]
+        ]
+      },
+      "bidirectional_sample_max_distance": [
+        1.589457193862387e-06,
+        2.1324805998800396e-06
+      ]
+    }
+  },
+  "workflows": {
+    "align-workflow": {
+      "source": {
+        "path": "build-alpha/align-workflow/source.stl",
+        "sha256": "4d8fbbf63316691c21f80142d398adb74cc5e03e26890cd98f8131b2f94e238d",
+        "faces": 12,
+        "vertices": 8,
+        "watertight": true,
+        "consistent_winding": true,
+        "volume": 28.800000426695988,
+        "area": 57.600000422154764,
+        "bounds": [
+          [
+            -5.812536716461182,
+            -1.0,
+            -1.907975196838379
+          ],
+          [
+            -2.1874632835388184,
+            3.0,
+            1.907975196838379
+          ]
+        ]
+      },
+      "aligned": {
+        "path": "build-alpha/align-workflow/aligned.stl",
+        "sha256": "48c4a8c537184298751b92fde804ced602edb023ed1ea86be986417c1dd9686c",
+        "faces": 12,
+        "vertices": 8,
+        "watertight": true,
+        "consistent_winding": true,
+        "volume": 28.80000468306025,
+        "area": 57.60000534138601,
+        "bounds": [
+          [
+            2.4901771545410156,
+            -1.654270887374878,
+            -2.29227876663208
+          ],
+          [
+            5.699764251708984,
+            2.345729112625122,
+            1.3025317192077637
+          ]
+        ]
+      },
+      "positive": {
+        "path": "build-alpha/align-workflow/cut-positive.stl",
+        "sha256": "17efa2f2645a944a01311716e02f1746c3e7106e274fa534c78b09f4b19ac349",
+        "faces": 12,
+        "vertices": 8,
+        "watertight": true,
+        "consistent_winding": true,
+        "volume": 14.400002341530126,
+        "area": 36.00000384145807,
+        "bounds": [
+          [
+            2.4901771545410156,
+            0.34572911262512207,
+            -2.29227876663208
+          ],
+          [
+            5.699764251708984,
+            2.345729112625122,
+            1.3025317192077637
+          ]
+        ]
+      },
+      "negative": {
+        "path": "build-alpha/align-workflow/cut-negative.stl",
+        "sha256": "f5edb869a3358bb85ba76a2ed317d2ad86c515c122966724cbeca5f3f7981309",
+        "faces": 12,
+        "vertices": 8,
+        "watertight": true,
+        "consistent_winding": true,
+        "volume": 14.400002341530126,
+        "area": 36.00000384145807,
+        "bounds": [
+          [
+            2.4901771545410156,
+            -1.654270887374878,
+            -2.29227876663208
+          ],
+          [
+            5.699764251708984,
+            0.34572911262512207,
+            1.3025317192077637
+          ]
+        ]
+      },
+      "point_alignment_error": 2.045750847638107e-07,
+      "normal_alignment_error": 6.3536635167953e-08,
+      "rigid_transform_volume_error": 4.256364263710566e-06,
+      "corresponding_triangle_surface_error_bound": 1.8455502961134037e-07,
+      "trimesh_proximity_sample_diagnostic": [
+        1.394333980749383e-07,
+        1.8310470986266439e-07
+      ],
+      "subsequent_cut_volume_sum_error": 0.0,
+      "fresh_process_bytes_identical": true
+    },
+    "align-hollow-bunny-workflow": {
+      "source": {
+        "path": "build-alpha/align-hollow-bunny-workflow/source.stl",
+        "sha256": "f0bb4e926c8efe1ecc1547ce0bb74cb3e7605153fe4994de0315562965e03694",
+        "faces": 17122,
+        "vertices": 8563,
+        "watertight": true,
+        "consistent_winding": true,
+        "volume": 4.123450955376225,
+        "area": 30.313798062001048,
+        "bounds": [
+          [
+            -5.285882472991943,
+            -0.9281228184700012,
+            -0.7419757843017578
+          ],
+          [
+            -2.763399600982666,
+            2.9281227588653564,
+            1.4009323120117188
+          ]
+        ]
+      },
+      "aligned": {
+        "path": "build-alpha/align-hollow-bunny-workflow/aligned.stl",
+        "sha256": "dc2f99a825b668a361cbce8ca352850f0a8347da48f0c1794a320ca373159307",
+        "faces": 17122,
+        "vertices": 8563,
+        "watertight": true,
+        "consistent_winding": true,
+        "volume": 4.123451542674751,
+        "area": 30.31380068683744,
+        "bounds": [
+          [
+            2.2784347534179688,
+            -2.101775646209717,
+            -0.8300483226776123
+          ],
+          [
+            4.48988151550293,
+            1.321281909942627,
+            2.7894113063812256
+          ]
+        ]
+      },
+      "positive": {
+        "path": "build-alpha/align-hollow-bunny-workflow/cut-positive.stl",
+        "sha256": "6b7b556e2a1b14225af8e60ee8eb6d4bd7a51e40d288367b6f046eebca15259c",
+        "faces": 9498,
+        "vertices": 4749,
+        "watertight": true,
+        "consistent_winding": true,
+        "volume": 1.7571219775396643,
+        "area": 15.466995307736028,
+        "bounds": [
+          [
+            2.4377434253692627,
+            -0.3902468681335449,
+            -0.8300483226776123
+          ],
+          [
+            4.489458084106445,
+            1.321281909942627,
+            2.413567543029785
+          ]
+        ]
+      },
+      "negative": {
+        "path": "build-alpha/align-hollow-bunny-workflow/cut-negative.stl",
+        "sha256": "92ec31bac8af515b8f52c38d9627fddb28c7370fc9ebff2e15d0c3a6a6d91d4b",
+        "faces": 9374,
+        "vertices": 4689,
+        "watertight": true,
+        "consistent_winding": true,
+        "volume": 2.366329565814246,
+        "area": 17.96724130352547,
+        "bounds": [
+          [
+            2.2784347534179688,
+            -2.101775646209717,
+            0.6473625898361206
+          ],
+          [
+            4.48988151550293,
+            -0.3902468681335449,
+            2.7894113063812256
+          ]
+        ]
+      },
+      "point_alignment_error": 2.87884455595465e-07,
+      "normal_alignment_error": 6.957033669820053e-08,
+      "rigid_transform_volume_error": 5.872985253674301e-07,
+      "corresponding_triangle_surface_error_bound": 5.890758212061644e-07,
+      "trimesh_proximity_sample_diagnostic": [
+        1.2397147477675386e-05,
+        1.2439370413528908e-05
+      ],
+      "subsequent_cut_volume_sum_error": 6.79159839478416e-10,
+      "fresh_process_bytes_identical": true
+    }
+  }
+}

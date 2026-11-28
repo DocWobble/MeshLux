@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compare saved original-GUI cube cuts with native default-plane exports.
+"""Compare saved original-GUI cube cuts with native explicit Z-plane exports.
 
 Run with pinned trimesh/numpy/scipy/rtree, as documented in PLANE_CUT_REFERENCE.md.
 No repairs, normalization, or triangulation replacement are performed.
@@ -47,7 +47,7 @@ def main():
     for mode in ('no-fill', 'minimal-fill', 'remeshed-fill', 'fixed-fill'):
         original, original_info = load(fixtures / ('original-'+mode+'.obj'))
         filled = mode != 'no-fill'
-        native, native_info = load(args.build / 'plane-cut-exports' / ('default-filled.stl' if filled else 'default-no-fill.stl'))
+        native, native_info = load(args.build / 'plane-cut-exports' / ('reference-z-filled.stl' if filled else 'reference-z-no-fill.stl'))
         for mesh in (original, native):
             assert np.allclose(mesh.bounds, [[-1,-1,0],[1,1,1]], atol=1e-6, rtol=0)
             assert mesh.is_watertight == filled
@@ -70,7 +70,7 @@ def main():
         result['comparisons'][mode] = {'original': original_info, 'native': native_info,
                 'bidirectional_sample_max_distance': maxima, 'sample_normal_min_dot': normal_minima}
     args.receipt.write_text(json.dumps(result, indent=2)+'\n')
-    print('Original/native default Z cube: all four captured fill choices match geometric checks; Undo source bytes identical.')
+    print('Original/native explicit Z-plane cube: all four captured fill choices match geometric checks; Undo source bytes identical.')
 
 
 if __name__ == '__main__':

@@ -2,9 +2,9 @@
 
 Edit → Plane Cut operates on one selected object. Plane Origin uses world
 coordinates, including the object's scene transform. The normal defines the
-positive side; its magnitude does not matter. The default normal is positive Z,
-matching the captured original cube export in its recorded file-coordinate basis
-([coordinate qualification](REFERENCE_COORDINATES.md)). Axis presets and Flip Normal
+positive side; its magnitude does not matter. The default normal is positive world Y. When Flip Z Y on import/export is
+enabled, positive internal Y exports as positive file Z
+([coordinate evidence](REFERENCE_COORDINATES.md)). Axis presets and Flip Normal
 change orientation. A red outline and normal segment show the plane as an
 overlaid guide; they are not geometry in the output.
 

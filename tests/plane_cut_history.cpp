@@ -36,7 +36,7 @@ int main(int argc,char** argv){QApplication app(argc,argv);try{
     require(control(d,"cutNormal0")->value()==1 && control(d,"cutNormal1")->value()==0 && control(d,"cutNormal2")->value()==0,"Undo lost plane orientation");
     require(d->findChild<QCheckBox*>("cutFill")->isChecked() && d->findChild<QComboBox*>("cutSide")->currentIndex()==2,"Undo lost fill/Keep Both choices");
   };
-  auto makeCut=[&]{drive(window.planeCutAction,[&](QDialog* d){control(d,"cutOrigin0")->setValue(3.4);control(d,"cutNormal2")->setValue(0);control(d,"cutNormal0")->setValue(1);d->findChild<QComboBox*>("cutSide")->setCurrentIndex(2);d->findChild<QPushButton*>("cutUpdate")->click();},true);};
+  auto makeCut=[&]{drive(window.planeCutAction,[&](QDialog* d){control(d,"cutOrigin0")->setValue(3.4);control(d,"cutNormal2")->setValue(0);control(d,"cutNormal1")->setValue(0);control(d,"cutNormal0")->setValue(1);d->findChild<QComboBox*>("cutSide")->setCurrentIndex(2);d->findChild<QPushButton*>("cutUpdate")->click();},true);};
   makeCut();
   require(window.objects.size()==3 && window.history.size()==initialHistory+1,"Accepted cut did not commit once");
   const auto positive=window.objects[0].mesh,negative=window.objects[2].mesh;const auto negativeIdentity=window.objects[2].id;

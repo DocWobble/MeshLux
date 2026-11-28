@@ -126,6 +126,7 @@ int main(int argc, char** argv) {
         if (arguments.size() < index + 3) return 2;
         return runSmokeTest(app, window, arguments[index + 1], arguments[index + 2]);
     }
+    window.enableUserPreferences();
     for (int i = 1; i < arguments.size(); ++i) {
         if (arguments[i] == "--demo") window.insertSphere();
         else if (!arguments[i].startsWith("--")) window.load(arguments[i]);

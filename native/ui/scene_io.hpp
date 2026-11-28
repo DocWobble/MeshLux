@@ -114,7 +114,7 @@ inline void write(const QString& path, const SceneState& scene) {
         selectedObjects.append(scene.objects[index].id.toString(QUuid::WithoutBraces));
     }
     float camera[] = {scene.yaw, scene.pitch, scene.zoom, float(scene.pan.x()), float(scene.pan.y()), scene.frameCenter.x(), scene.frameCenter.y(), scene.frameCenter.z(), scene.frameExtent};
-    QJsonObject root{{"format", "MeshLux"}, {"version", 1}, {"objects", objects},
+    QJsonObject root{{"format", "MeshLux"}, {"version", 2}, {"flipZY",scene.flipZY}, {"objects", objects},
                      {"selected", scene.selected}, {"selectedObjects",selectedObjects}, {"camera", values(camera, 9)},
                      {"wireframe", scene.wire}, {"grid", scene.grid}, {"surfaceMode", scene.surfaceMode}};
     const auto bytes = QJsonDocument(root).toJson(QJsonDocument::Compact);
@@ -134,9 +134,10 @@ inline SceneState read(const QString& path) {
     const auto document = QJsonDocument::fromJson(file.readAll(), &error);
     const auto root = document.object();
     if (error.error != QJsonParseError::NoError || root["format"] != "MeshLux" ||
-        root["version"].toInt(-1) != 1 || !root["objects"].isArray())
+        (root["version"].toInt(-1) != 1 && root["version"].toInt(-1) != 2) || !root["objects"].isArray())
         throw std::runtime_error("Unsupported or damaged MeshLux project");
     SceneState scene;
+    if(root["version"].toInt()==2){if(!root["flipZY"].isBool())throw std::runtime_error("Invalid project mesh coordinate setting");scene.flipZY=root["flipZY"].toBool();}
     QSet<QUuid> identities;
     for (const auto& value : root["objects"].toArray()) {
         auto data = value.toObject();
