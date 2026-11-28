@@ -1,5 +1,18 @@
 # MeshLux progress report
 
+## Region extrusion and sparse project selections (2026-11-28)
+
+Native hard-boundary Extrude now builds cap/wall geometry in world units, with
+normal/constant/axis directions, offset/flat ends, previews and tool history.
+The recorded original hard planar patch is replayed geometrically. Cube and
+repaired-bunny workflows save, reopen, continue, revisit earlier projects and
+pass exported geometry into cuts. A sparse-face variant exposed and fixed selection
+IDs not being remapped when project geometry was compacted. Both builds compiled;
+all 118 tests and the independent exported-geometry checks passed.
+[Evidence and limits](EXTRUDE_WORKFLOW.md). Original soft hardening/density, complete
+interaction parity and global intersection detection remain unfinished; complete
+anchor and examiner acceptance remain pending.
+
 ## File-coordinate conversion and project compatibility (2026-11-28)
 
 Implemented the observed Flip Z Y mesh import/export conversion, user preference

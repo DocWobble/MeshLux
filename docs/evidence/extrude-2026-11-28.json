@@ -1,0 +1,487 @@
+{
+  "consumer": "trimesh 4.5.3",
+  "scope": "Recorded hard planar original patch; native cap/wall topology, annulus/recess/material probes, transformed cube and repaired-bunny continuations. Not original soft hardening, density remeshing, full curved parity or global self-intersection certification.",
+  "reference": {
+    "source": {
+      "path": "/home/director/meshmixer-linux/tests/fixtures/extrude-original/dense-cube.obj",
+      "sha256": "9a68ea03f8f9cd642695138b2ab34736c12d732df2cec1da7ea44da8d5a4b7f4",
+      "faces": 12288,
+      "vertices": 6146,
+      "watertight": true,
+      "consistent_winding": true,
+      "volume": 8.0,
+      "area": 24.0,
+      "bounds": [
+        [
+          -1.0,
+          -1.0,
+          -1.0
+        ],
+        [
+          1.0,
+          1.0,
+          1.0
+        ]
+      ]
+    },
+    "original": {
+      "path": "/home/director/meshmixer-linux/tests/fixtures/extrude-original/original-hard-patch02.obj",
+      "sha256": "abe44a4f567c3c6e62984e647adda8a5e3c75765f35acf7303051ab295b27126",
+      "faces": 12402,
+      "vertices": 6203,
+      "watertight": true,
+      "consistent_winding": true,
+      "volume": 8.01445312846875,
+      "area": 24.253033069316913,
+      "bounds": [
+        [
+          -1.200000048,
+          -1.0,
+          -1.0
+        ],
+        [
+          1.0,
+          1.0,
+          1.0
+        ]
+      ]
+    },
+    "native": {
+      "path": "build-alpha/extrude-exports/reference.stl",
+      "sha256": "10450738eaa9de0e5684abb74557ef2cdd05c35a3218e8fbbb8346ecbdb4f846",
+      "faces": 12402,
+      "vertices": 6203,
+      "watertight": true,
+      "consistent_winding": true,
+      "volume": 8.014453128445894,
+      "area": 24.25303306891676,
+      "bounds": [
+        [
+          -1.2000000476837158,
+          -1.0,
+          -1.0
+        ],
+        [
+          1.0,
+          1.0,
+          1.0
+        ]
+      ]
+    },
+    "selected_faces": 37,
+    "selected_area": 0.072265625,
+    "offset": 0.2,
+    "original_harden_ui": 100,
+    "original_density_ui": 0,
+    "native_wall_segments": 3,
+    "changed_region_bidirectional_max_distance": [
+      3.1628411001349956e-10,
+      3.1628411001349956e-10
+    ]
+  },
+  "analytic": {
+    "cube_top": {
+      "path": "build-alpha/extrude-exports/cube-top.stl",
+      "sha256": "9179a255d74b4e459222c289af96fbb83cefc2e5335a7637b1f206f52fd968ea",
+      "faces": 36,
+      "vertices": 20,
+      "watertight": true,
+      "consistent_winding": true,
+      "volume": 10.0,
+      "area": 28.0,
+      "bounds": [
+        [
+          -1.0,
+          -1.0,
+          -1.0
+        ],
+        [
+          1.0,
+          1.0,
+          1.5
+        ]
+      ]
+    },
+    "annular_cap": {
+      "path": "build-alpha/extrude-exports/annular-cap.stl",
+      "sha256": "232bfe54ece60d9655c9f4f5e93bd66946b48bab1643286086704cd36e8e645c",
+      "faces": 80,
+      "vertices": 40,
+      "watertight": true,
+      "consistent_winding": true,
+      "volume": 18.0,
+      "area": 60.0,
+      "bounds": [
+        [
+          -2.0,
+          -2.0,
+          0.0
+        ],
+        [
+          2.0,
+          2.0,
+          1.5
+        ]
+      ]
+    },
+    "open_patch_solid": {
+      "path": "build-alpha/extrude-exports/open-patch-solid.stl",
+      "sha256": "508cdaeb2b8c30671bfa1c2dab204bfa4e97199454876a0bac22c5ce2e6d7a12",
+      "faces": 28,
+      "vertices": 16,
+      "watertight": true,
+      "consistent_winding": true,
+      "volume": 0.25,
+      "area": 3.0,
+      "bounds": [
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          1.0,
+          1.0,
+          0.25
+        ]
+      ]
+    },
+    "whole_normal_shell": {
+      "path": "build-alpha/extrude-exports/whole-shell.stl",
+      "sha256": "5a65957e74de0bff629e549f91eab70ce2f6ebdf327c3eee89d0206e4ba504b4",
+      "faces": 24,
+      "vertices": 16,
+      "watertight": true,
+      "consistent_winding": true,
+      "volume": 9.69196360401895,
+      "area": 63.24379124957939,
+      "bounds": [
+        [
+          -1.4082483053207397,
+          -1.4082483053207397,
+          -1.3333333730697632
+        ],
+        [
+          1.4082483053207397,
+          1.4082483053207397,
+          1.3333333730697632
+        ]
+      ]
+    },
+    "interior_recess": {
+      "path": "build-alpha/extrude-exports/recess.stl",
+      "sha256": "1adc8a3d21d76dc7e9fceede1a2becc5794b0ef3563a3bacd47da7bad1cf96a7",
+      "faces": 12402,
+      "vertices": 6203,
+      "watertight": true,
+      "consistent_winding": true,
+      "volume": 7.992773435777053,
+      "area": 24.126516534458382,
+      "bounds": [
+        [
+          -1.0,
+          -1.0,
+          -1.0
+        ],
+        [
+          1.0,
+          1.0,
+          1.0
+        ]
+      ]
+    }
+  },
+  "original_whole_axis_case": {
+    "sha256": "6f6bd97cc3d860929fd240708d2e2240d68f8a97aa38c26dbcd09e4786c97577",
+    "faces": 24,
+    "signed_volume": 0.0,
+    "component_signed_volumes": [
+      -192.0,
+      192.0
+    ]
+  },
+  "workflows": {
+    "extrude-workflow": {
+      "source": {
+        "path": "build-alpha/extrude-workflow/source.stl",
+        "sha256": "c7dd5aa777a8b93f056cf34f5d90894c46a6ee6aff6a4d9752287a89e6fd95ab",
+        "faces": 12,
+        "vertices": 8,
+        "watertight": true,
+        "consistent_winding": true,
+        "volume": 10.800000481873724,
+        "area": 30.600001026107186,
+        "bounds": [
+          [
+            1.3092973232269287,
+            -7.75,
+            2.1503653526306152
+          ],
+          [
+            4.690702438354492,
+            -6.25,
+            5.849634647369385
+          ]
+        ]
+      },
+      "extruded": {
+        "path": "build-alpha/extrude-workflow/extruded.stl",
+        "sha256": "79a6bdfc2e5005863d6029100a30a709a3f0a056762877cd20dd75a708cc2554",
+        "faces": 36,
+        "vertices": 20,
+        "watertight": true,
+        "consistent_winding": true,
+        "volume": 12.599999842922585,
+        "area": 34.49999943472087,
+        "bounds": [
+          [
+            1.3092973232269287,
+            -7.75,
+            2.1503653526306152
+          ],
+          [
+            4.886067867279053,
+            -6.25,
+            6.309886932373047
+          ]
+        ]
+      },
+      "continued_after_reopen": {
+        "path": "build-alpha/extrude-workflow/continued.stl",
+        "sha256": "7f16c6af2b481426e3ac4fd26af8c7fdbfe5e25c7b9751b20c8de4019e8cc61c",
+        "faces": 60,
+        "vertices": 32,
+        "watertight": true,
+        "consistent_winding": true,
+        "volume": 13.500000342497998,
+        "area": 36.450000953158735,
+        "bounds": [
+          [
+            1.3092973232269287,
+            -7.75,
+            2.1503653526306152
+          ],
+          [
+            4.983750820159912,
+            -6.25,
+            6.540013313293457
+          ]
+        ]
+      },
+      "earlier_project_variant": {
+        "path": "build-alpha/extrude-workflow/variant.stl",
+        "sha256": "4f1b16e764ab483499ef1b6d7bdc99fb676da3ff1ae5677e40b347c4491142ad",
+        "faces": 36,
+        "vertices": 20,
+        "watertight": true,
+        "consistent_winding": true,
+        "volume": 13.500000520813728,
+        "area": 36.4500011909114,
+        "bounds": [
+          [
+            1.3092973232269287,
+            -7.75,
+            2.1503653526306152
+          ],
+          [
+            4.983750820159912,
+            -6.25,
+            6.540013313293457
+          ]
+        ]
+      },
+      "cut_positive": {
+        "path": "build-alpha/extrude-workflow/cut-positive.stl",
+        "sha256": "0537c09e347c2ce4931ec18b05f380ac0d08cf615d37ca2c862a052a72a09d7f",
+        "faces": 26,
+        "vertices": 15,
+        "watertight": true,
+        "consistent_winding": true,
+        "volume": 6.299999746004161,
+        "area": 25.649999144756407,
+        "bounds": [
+          [
+            1.3092973232269287,
+            -7.0,
+            2.1503653526306152
+          ],
+          [
+            4.886067867279053,
+            -6.25,
+            6.309886932373047
+          ]
+        ]
+      },
+      "cut_negative": {
+        "path": "build-alpha/extrude-workflow/cut-negative.stl",
+        "sha256": "2fe466b424ca7255664b3116c4d9ecbab883075695f3fd00460bbb7bd9cbd248",
+        "faces": 12,
+        "vertices": 8,
+        "watertight": true,
+        "consistent_winding": true,
+        "volume": 6.299999715712403,
+        "area": 25.649999063978164,
+        "bounds": [
+          [
+            1.3092973232269287,
+            -7.75,
+            2.1503653526306152
+          ],
+          [
+            4.886067867279053,
+            -7.0,
+            6.309886932373047
+          ]
+        ]
+      },
+      "unchanged_source_faces": 10,
+      "selected_source_faces": 2,
+      "earlier_variant_same_selected_region": true,
+      "independent_cap_area": 3.599999871306015,
+      "volume_gain_error": 5.746041458198903e-07,
+      "subsequent_cut_volume_sum_error": 3.812060214158919e-07,
+      "fresh_process_bytes_identical": true
+    },
+    "extrude-bunny-workflow": {
+      "source": {
+        "path": "build-alpha/extrude-bunny-workflow/source.stl",
+        "sha256": "bccb68331093abda4f4b3b5381ebc460732bee04e9b7a1ed4b603df24ade8f4b",
+        "faces": 11096,
+        "vertices": 5550,
+        "watertight": true,
+        "consistent_winding": true,
+        "volume": 37244.54374726135,
+        "area": 8064.911551922641,
+        "bounds": [
+          [
+            -28.467273712158203,
+            -7.023388385772705,
+            -16.180648803710938
+          ],
+          [
+            35.43217086791992,
+            30.476600646972656,
+            38.707542419433594
+          ]
+        ]
+      },
+      "extruded": {
+        "path": "build-alpha/extrude-bunny-workflow/extruded.stl",
+        "sha256": "20926ed71f9818ece52b7b0225988654c091b16d7a431aa7c53effdfc003e19a",
+        "faces": 11708,
+        "vertices": 5856,
+        "watertight": true,
+        "consistent_winding": true,
+        "volume": 38528.18651322646,
+        "area": 8204.44280675132,
+        "bounds": [
+          [
+            -28.467273712158203,
+            -8.023387908935547,
+            -16.180648803710938
+          ],
+          [
+            35.43217086791992,
+            30.476600646972656,
+            38.707542419433594
+          ]
+        ]
+      },
+      "continued_after_reopen": {
+        "path": "build-alpha/extrude-bunny-workflow/continued.stl",
+        "sha256": "708cdf453b010d1ca887fb92806837e06d2468f5474dcab30970f9d80a2756d6",
+        "faces": 12320,
+        "vertices": 6162,
+        "watertight": true,
+        "consistent_winding": true,
+        "volume": 38849.097357739956,
+        "area": 8239.325637091919,
+        "bounds": [
+          [
+            -28.467273712158203,
+            -8.273387908935547,
+            -16.180648803710938
+          ],
+          [
+            35.43217086791992,
+            30.476600646972656,
+            38.707542419433594
+          ]
+        ]
+      },
+      "earlier_project_variant": {
+        "path": "build-alpha/extrude-bunny-workflow/variant.stl",
+        "sha256": "59ab39aa9663a8729fbb17106c8241e5b2fb38a4484e1885aff302b1baff61da",
+        "faces": 11708,
+        "vertices": 5856,
+        "watertight": true,
+        "consistent_winding": true,
+        "volume": 38207.27628080183,
+        "area": 8169.5600429444385,
+        "bounds": [
+          [
+            -28.467273712158203,
+            -7.773388385772705,
+            -16.180648803710938
+          ],
+          [
+            35.43217086791992,
+            30.476600646972656,
+            38.707542419433594
+          ]
+        ]
+      },
+      "cut_positive": {
+        "path": "build-alpha/extrude-bunny-workflow/cut-positive.stl",
+        "sha256": "b3357c94d57271b4fca4ad44c9912189040494a4b4fbacfa3703438b34863bb7",
+        "faces": 5048,
+        "vertices": 2526,
+        "watertight": true,
+        "consistent_winding": true,
+        "volume": 8496.964029505516,
+        "area": 4441.958510228392,
+        "bounds": [
+          [
+            -28.467273712158203,
+            11.226606369018555,
+            -16.180648803710938
+          ],
+          [
+            27.632505416870117,
+            30.476600646972656,
+            38.707542419433594
+          ]
+        ]
+      },
+      "cut_negative": {
+        "path": "build-alpha/extrude-bunny-workflow/cut-negative.stl",
+        "sha256": "c2b3bfd916fc9256de97ae6aae4dfe578df5e8d6678ff881b99ae338a839b41b",
+        "faces": 7164,
+        "vertices": 3584,
+        "watertight": true,
+        "consistent_winding": true,
+        "volume": 30031.222484711358,
+        "area": 6437.245163601985,
+        "bounds": [
+          [
+            -22.47096061706543,
+            -8.023387908935547,
+            -14.80021858215332
+          ],
+          [
+            35.43217086791992,
+            11.226606369018555,
+            33.505577087402344
+          ]
+        ]
+      },
+      "unchanged_source_faces": 10996,
+      "selected_source_faces": 100,
+      "earlier_variant_same_selected_region": true,
+      "independent_cap_area": 1283.6433780539737,
+      "volume_gain_error": 0.0006120888647274114,
+      "subsequent_cut_volume_sum_error": 9.904179023578763e-07,
+      "fresh_process_bytes_identical": true
+    }
+  }
+}

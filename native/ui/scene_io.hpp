@@ -94,7 +94,10 @@ inline void write(const QString& path, const SceneState& scene) {
     for (const auto& object : scene.objects) {
         QJsonArray notices;for(const auto& notice:object.importNotices)notices.append(notice);
         QJsonArray selection;
-        for(auto face:object.selectedFaces) selection.append(double(face));
+        std::unordered_map<unsigned,unsigned> storedFaces;unsigned nextFace=0;
+        for(unsigned face=0;face<object.mesh->triangle_pool().extent();++face)
+            if(live(object.mesh->triangle_pool().record(face).reference_count))storedFaces.emplace(face,nextFace++);
+        for(auto face:object.selectedFaces){auto found=storedFaces.find(face);if(found==storedFaces.end())throw std::runtime_error("Project selection contains a missing face");selection.append(double(found->second));}
         objects.append(QJsonObject{
             {"id", object.id.toString(QUuid::WithoutBraces)},
             {"name", object.name}, {"visible", object.visible},

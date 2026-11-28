@@ -38,10 +38,12 @@ struct AlignSession {
     std::array<double,3> planePoint{},planeNormal{0,1,0};
     std::optional<alignment::Frame> pickedSource,pickedDestination;
 };
+struct ExtrudeSession {QUuid object;double distance=.1;int direction=1,end=0;unsigned segments=3;};
 struct SceneState {
     bool flipZY=false;
     std::optional<PlaneCutSession> resumePlaneCut;
     std::optional<AlignSession> resumeAlign;
+    std::optional<ExtrudeSession> resumeExtrude;
     std::vector<Object> objects;
     int selected = -1;
     std::set<int> selectedObjects;

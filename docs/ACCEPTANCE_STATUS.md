@@ -1,5 +1,18 @@
 # Acceptance evidence and open work
 
+## Region extrusion and sparse project selections (2026-11-28)
+
+Native hard-boundary Extrude now builds cap/wall geometry in world units, with
+normal/constant/axis directions, offset/flat ends, previews and tool history.
+The recorded original hard planar patch is replayed geometrically. Cube and
+repaired-bunny workflows save, reopen, continue, revisit earlier projects and
+pass exported geometry into cuts. A sparse-face variant exposed and fixed selection
+IDs not being remapped when project geometry was compacted. Both builds compiled;
+all 118 tests and the independent exported-geometry checks passed.
+[Evidence and limits](EXTRUDE_WORKFLOW.md). Original soft hardening/density, complete
+interaction parity and global intersection detection remain unfinished; complete
+anchor and examiner acceptance remain pending.
+
 ## File-coordinate conversion and project compatibility (2026-11-28)
 
 Implemented the observed Flip Z Y mesh import/export conversion, user preference
@@ -150,7 +163,7 @@ against the original application's complete project workflow have yet to be reco
 | 1. Workspace | Qt viewport, orbit/pan/zoom/frame, OBJ/binary/ASCII STL import, object picking/list, visibility, rename, native sphere, object transforms | Reference interaction parity, standard viewpoints and complete spatial assembly |
 | 2. Diagnose | Region-associated Inspector findings, transformed metrics, sampled wall-normal chords with thin/unresolved region selection and JSON rays | Original Inspector/Thickness correspondence, global self-intersections and realistic imperfect-scan acceptance |
 | 3. Local editing | Face painting/subtraction, edge-connected selection, grow/shrink/invert, region smoothing preview/cancel, face erasure and geometry undo/redo | Original selection/tool parity, brush selection, sculpting, further local operations and realistic project coverage |
-| 4. Restructure | Object transforms/management, duplication/separation/Combine, Booleans, Make Solid offsets, remeshing, native frame Align and filled/No Fill Plane Cut with keep-both outputs | Original operation correspondence, complete Align/join, extrusions, bridging and complete assembly workflows |
+| 4. Restructure | Object transforms/management, duplication/separation/Combine, Booleans, Make Solid offsets, remeshing, native frame Align, hard-boundary Extrude and filled/No Fill Plane Cut with keep-both outputs | Original operation correspondence, complete Align/join/extrusion, bridging and complete assembly workflows |
 | 5. Sculpt | Native Inflate/Smooth/Drag, masked surface regions, stroke undo/reset, preview/cancel/accept, geometry history, transformed sphere/bunny projects and repair/Boolean continuation | Original brush semantics/variants, dynamic refinement, symmetry, broad assembly refinement and independent full-project correspondence |
 | 6. Fabricate | Planar repair, dimensions/volume, native Hollow/escape holes, sampled wall-thickness diagnostics, cancellation/history/persistence and independently inspected exports | General repair, original tool parity, broader thickness/drainage validation, supports, printing environment and realistic production acceptance |
 | 7. State | Object/geometry undo/redo, Transform/Smooth/planar-fill cancellation and navigable previews, atomic MeshLux save/reopen preserving object/view state | Persistent history, legacy project compatibility and substantial accumulated-state recovery |

@@ -28,6 +28,8 @@ public:
     QAction *planeCutAction;
     QAction *alignAction;
     void alignDialog(const AlignSession* resumed=nullptr);
+    QAction *extrudeAction;
+    void extrudeDialog(const ExtrudeSession* resumed=nullptr);
     void planeCutDialog(const PlaneCutSession* resumed=nullptr);
     QAction *allFacesAction, *clearFacesAction, *growFacesAction, *shrinkFacesAction, *invertFacesAction;
     SceneState strokeBefore;
@@ -55,10 +57,11 @@ public:
         undoAction=edit->addAction("Undo",this,[this]{
             if(activeToolDialog || history.empty()) return;
             auto previous=history.back(); history.pop_back();
-            auto next=state();next.resumePlaneCut=previous.resumePlaneCut;next.resumeAlign=previous.resumeAlign;future.push_back(std::move(next));
+            auto next=state();next.resumePlaneCut=previous.resumePlaneCut;next.resumeAlign=previous.resumeAlign;next.resumeExtrude=previous.resumeExtrude;future.push_back(std::move(next));
             applyState(previous); markDirty();
             if(previous.resumePlaneCut)planeCutDialog(&*previous.resumePlaneCut);
             else if(previous.resumeAlign)alignDialog(&*previous.resumeAlign);
+            else if(previous.resumeExtrude)extrudeDialog(&*previous.resumeExtrude);
         },QKeySequence::Undo);
         redoAction=edit->addAction("Redo",this,[this]{
             if(future.empty()) return;
@@ -67,11 +70,13 @@ public:
                     activeToolDialog->setProperty("redoCutRequested",true);activeToolDialog->reject();
                 }else if(activeToolDialog->property("resumedAlign").toBool()){
                     activeToolDialog->setProperty("redoAlignRequested",true);activeToolDialog->reject();
+                }else if(activeToolDialog->property("resumedExtrude").toBool()){
+                    activeToolDialog->setProperty("redoExtrudeRequested",true);activeToolDialog->reject();
                 }
                 return;
             }
             auto next=future.back(); future.pop_back();
-            auto previous=state();previous.resumePlaneCut=next.resumePlaneCut;previous.resumeAlign=next.resumeAlign;history.push_back(std::move(previous));
+            auto previous=state();previous.resumePlaneCut=next.resumePlaneCut;previous.resumeAlign=next.resumeAlign;previous.resumeExtrude=next.resumeExtrude;history.push_back(std::move(previous));
             applyState(next); markDirty();
         },QKeySequence::Redo);
         redoAction->setShortcuts({QKeySequence("Ctrl+Shift+Z"),QKeySequence("Ctrl+Y")});
@@ -130,6 +135,7 @@ public:
         separateAction=selection->addAction("Separate",this,[this]{separateFaces();},QKeySequence("Y"));
         remeshAction=selection->addAction("Remesh…",this,[this]{remeshDialog();});
         smoothAction=selection->addAction("Smooth region…",this,[this]{smoothDialog();});
+        extrudeAction=selection->addAction("Extrude region…",this,[this]{extrudeDialog();},QKeySequence("D"));edit->addAction(extrudeAction);
         eraseFacesAction=selection->addAction("Erase selected faces",this,[this]{
             int index=viewport->selected;if(index<0 || objects[index].selectedFaces.empty()) return;
             auto edited=meshmixer::recovered::copy_mesh(*objects[index].mesh,objects[index].selectedFaces);
@@ -291,6 +297,7 @@ public:
         for(auto action:{unionAction,intersectionAction,differenceAction})action->setEnabled(viewport->selectedObjects.size()==2);
         duplicateAction->setEnabled(selected);separateShellsAction->setEnabled(valid);
         bool hasFaces=valid && !objects[i].selectedFaces.empty();remeshAction->setEnabled(hasFaces);smoothAction->setEnabled(hasFaces);eraseFacesAction->setEnabled(hasFaces);
+        extrudeAction->setEnabled(hasFaces);
         separateAction->setEnabled(hasFaces && objects[i].selectedFaces.size()<objects[i].mesh->triangle_pool().state().live_count);
         bool deleteFaces=hasFaces && viewport->surfaceMode;
         eraseFacesAction->setShortcut(deleteFaces ? QKeySequence(QKeySequence::Delete) : QKeySequence());
@@ -522,7 +529,7 @@ public:
         for(auto action:findChildren<QAction*>()) {
             actionStates.push_back({action,action->isEnabled()});action->setEnabled(false);
         }
-        if(dialog.property("resumedPlaneCut").toBool() || dialog.property("resumedAlign").toBool())redoAction->setEnabled(!future.empty());
+        if(dialog.property("resumedPlaneCut").toBool() || dialog.property("resumedAlign").toBool() || dialog.property("resumedExtrude").toBool())redoAction->setEnabled(!future.empty());
         std::vector<std::pair<QWidget*,bool>> widgetStates;
         for(auto widget:{findChild<QWidget*>("rail"),findChild<QWidget*>("sidebar"),
                          static_cast<QWidget*>(findChild<QToolBar*>()),static_cast<QWidget*>(inspector)}) {
@@ -766,3 +773,4 @@ protected:
 #include "thickness_tool.hpp"
 #include "plane_cut_tool.hpp"
 #include "align_tool.hpp"
+#include "extrude_tool.hpp"

@@ -3,6 +3,7 @@
 import argparse
 import ctypes as c
 import ctypes.util
+import time
 
 from PIL import Image
 
@@ -80,11 +81,19 @@ class Display:
                 self.test.XTestFakeKeyEvent(self.d, shift, 0, 0)
         self.x.XSync(self.d, 0)
 
-    def click(self, x, y, button):
+    def click(self, x, y, button, hold_ms=80):
+        if not 0 <= hold_ms <= 1000:
+            raise ValueError("Click hold must be between 0 and 1000 ms")
         self.test.XTestFakeMotionEvent(self.d, -1, x, y, 0)
-        self.test.XTestFakeButtonEvent(self.d, button, 1, 0)
-        self.test.XTestFakeButtonEvent(self.d, button, 0, 0)
         self.x.XSync(self.d, 0)
+        time.sleep(.02)
+        self.test.XTestFakeButtonEvent(self.d, button, 1, 0)
+        self.x.XSync(self.d, 0)
+        try:
+            time.sleep(hold_ms / 1000)
+        finally:
+            self.test.XTestFakeButtonEvent(self.d, button, 0, 0)
+            self.x.XSync(self.d, 0)
 
     def screenshot(self, path):
         screen = self.x.XDefaultScreen(self.d)
@@ -104,6 +113,23 @@ class Display:
         finally:
             self.x.XDestroyImage(image)
 
+    def drag(self, x, y, end_x, end_y, duration_ms=400):
+        if not 100 <= duration_ms <= 2000:
+            raise ValueError("Drag duration must be between 100 and 2000 ms")
+        self.test.XTestFakeMotionEvent(self.d, -1, x, y, 0)
+        self.x.XSync(self.d, 0)
+        self.test.XTestFakeButtonEvent(self.d, 1, 1, 0)
+        self.x.XSync(self.d, 0)
+        try:
+            time.sleep(.05)
+            for step in range(1, 21):
+                self.test.XTestFakeMotionEvent(self.d, -1, round(x+(end_x-x)*step/20), round(y+(end_y-y)*step/20), 0)
+                self.x.XSync(self.d, 0)
+                time.sleep(duration_ms/20000)
+        finally:
+            self.test.XTestFakeButtonEvent(self.d, 1, 0, 0)
+            self.x.XSync(self.d, 0)
+
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
@@ -116,6 +142,11 @@ def main():
     click.add_argument("x", type=int)
     click.add_argument("y", type=int)
     click.add_argument("--button", type=int, default=1)
+    click.add_argument("--hold-ms", type=int, default=80)
+    drag = actions.add_parser("drag")
+    for name in ("x", "y", "end_x", "end_y"):
+        drag.add_argument(name, type=int)
+    drag.add_argument("--duration-ms", type=int, default=400)
     actions.add_parser("focus").add_argument("window", type=lambda text: int(text, 0))
     resize = actions.add_parser("resize")
     resize.add_argument("window", type=lambda text: int(text, 0))
@@ -130,7 +161,9 @@ def main():
     elif args.action == "type":
         display.text(args.text)
     elif args.action == "click":
-        display.click(args.x, args.y, args.button)
+        display.click(args.x, args.y, args.button, args.hold_ms)
+    elif args.action == "drag":
+        display.drag(args.x, args.y, args.end_x, args.end_y, args.duration_ms)
     elif args.action == "focus":
         display.x.XRaiseWindow(display.d, args.window)
         display.x.XSetInputFocus(display.d, args.window, 1, 0)

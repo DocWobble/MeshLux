@@ -1,0 +1,43 @@
+{
+  "before": {
+    "encoded_selection": [
+      3,
+      4
+    ],
+    "selected_local_bounds": [
+      [
+        -1,
+        -1,
+        -1
+      ],
+      [
+        1,
+        1,
+        1
+      ]
+    ]
+  },
+  "after": {
+    "encoded_selection": [
+      2,
+      3
+    ],
+    "selected_local_bounds": [
+      [
+        -1,
+        -1,
+        1
+      ],
+      [
+        1,
+        1,
+        1
+      ]
+    ]
+  },
+  "original_live_face_ids": [
+    3,
+    4
+  ],
+  "removed_logical_face_slot": 0
+}
