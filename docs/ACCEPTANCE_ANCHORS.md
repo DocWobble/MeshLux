@@ -60,6 +60,14 @@ They use Meshmix-style insertion or assembly workflows where appropriate.
 
 Required observable result: Each operation produces geometry that can be inspected, edited, and passed into subsequent operations. Object relationships and scene state remain intelligible throughout the workflow.
 
+Make Solid workflow
+
+The user selects the mesh they want to solidify. It may be one of several objects in the workspace. They open Make Solid, choose among Fast, Accurate, Sharp Edge Preserve, and Blocky, and adjust the parameters available for the chosen algorithm.
+
+Each time the user presses Update, the application shows a preview for the current algorithm and settings. The user can inspect that preview, change algorithms or parameters, and press Update again. Previewing leaves the committed scene and unrelated objects intact. The application commits the full operation only when the user explicitly confirms it. Cancel discards the preview and leaves the source and the other objects intact.
+
+The user inspects the accepted solid and uses it in the next operation in the project. The original executable governs algorithm and parameter behavior, the preview and confirmation sequence, and the resulting scene and geometry.
+
 Session 5 — Sculpt and Refine the Assembly
 
 The user treats the combined assembly as a developing sculptural object.
