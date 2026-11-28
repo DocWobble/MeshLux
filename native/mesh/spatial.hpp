@@ -24,6 +24,21 @@ struct SurfaceIntersections {
   bool has_coplanar = false;
   std::vector<std::pair<SpatialPoint, SpatialPoint>> segments;
 };
+enum class SelfIntersectionKind { Crossing, CoplanarOverlap, Contact };
+struct SelfIntersectionPair {
+  unsigned first, second;
+  SelfIntersectionKind kind;
+};
+struct SelfIntersectionOptions {
+  std::size_t maximum_pairs = 10000, maximum_triangle_tests = 5000000;
+  std::function<bool()> cancelled;
+};
+struct SelfIntersectionReport {
+  std::vector<SelfIntersectionPair> pairs;
+  FaceSelection faces;
+  std::size_t triangle_tests = 0;
+  bool complete = true;
+};
 class MeshSpatial {
   struct Impl;
   std::unique_ptr<Impl> impl;
@@ -42,6 +57,10 @@ public:
   SurfaceSide side(const SpatialPoint &, double surface_tolerance) const;
   // Generalized winding number; opening=0 evaluates every solid angle exactly.
   double winding_number(const SpatialPoint &, double opening = .25) const;
+  // Exact coincident vertices/edges count as ordinary adjacency. Overlap beyond
+  // that shared simplex is reported, including adjacent folded-over faces.
+  // Double precision predicates; no clearance or fabrication certification.
+  SelfIntersectionReport self_intersections(const SelfIntersectionOptions& = {}) const;
   SurfaceIntersections
   intersections(const MeshSpatial &, double tolerance = 0,
                 const std::function<bool()> &cancelled = {}) const;

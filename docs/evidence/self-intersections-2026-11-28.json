@@ -1,0 +1,128 @@
+{
+  "fcl": "0.7.0.8",
+  "trimesh": "4.5.3",
+  "scope": "non-adjacent exported triangle pairs, repair union and cut geometry",
+  "original_tool_parity_established": false,
+  "source_components": 2,
+  "reported_pairs": 14,
+  "fcl_pairs": [
+    [
+      2,
+      17
+    ],
+    [
+      2,
+      22
+    ],
+    [
+      3,
+      22
+    ],
+    [
+      3,
+      23
+    ],
+    [
+      6,
+      12
+    ],
+    [
+      6,
+      13
+    ],
+    [
+      7,
+      12
+    ],
+    [
+      7,
+      16
+    ],
+    [
+      7,
+      17
+    ],
+    [
+      8,
+      13
+    ],
+    [
+      8,
+      22
+    ],
+    [
+      9,
+      13
+    ],
+    [
+      9,
+      22
+    ],
+    [
+      9,
+      23
+    ]
+  ],
+  "repaired_components": 1,
+  "expected_repaired_volume": 2.5425003169198233,
+  "repaired_volume": 2.542500719374267,
+  "cut_volume_sum": 2.5425007193742664,
+  "fresh_process_bytes_equal": true,
+  "sha256": {
+    "repaired.stl": "4110aa30a24ff711e1536d3572802e2f0d969f25bebab7262cc7bcfd1d05426c",
+    "source.stl": "a7eb48d17cf3a7f4580a4756db963ef7d8f73e56c40668b45c88f33e17770600",
+    "cut-negative.stl": "cb54751fe2f39d70ec83f2757b5f04da91110eb0c11195a2ae37ba972b0ae858",
+    "fresh.stl": "a7eb48d17cf3a7f4580a4756db963ef7d8f73e56c40668b45c88f33e17770600",
+    "cut-positive.stl": "142bbfb98f3f00f0d5cc3884988f5b53993fc3affb64c26a2840ae416a1e03a3"
+  },
+  "exact_rational_shared_vertex_regressions": [
+    {
+      "faces": [
+        5445,
+        5464
+      ],
+      "exact_overlap_extent": "0",
+      "ordinary_shared_vertex_only": true
+    },
+    {
+      "faces": [
+        5445,
+        5465
+      ],
+      "exact_overlap_extent": "0",
+      "ordinary_shared_vertex_only": true
+    },
+    {
+      "faces": [
+        5493,
+        17188
+      ],
+      "exact_overlap_extent": "0",
+      "ordinary_shared_vertex_only": true
+    },
+    {
+      "faces": [
+        7493,
+        7498
+      ],
+      "exact_overlap_extent": "0",
+      "ordinary_shared_vertex_only": true
+    }
+  ],
+  "hollow_bunny_native_scan": {
+    "input": "hollow.stl",
+    "triangles": 17490,
+    "complete": true,
+    "triangle_tests": 1072936,
+    "reported_pairs": 0,
+    "pairs": []
+  },
+  "extruded_bunny_native_scan": {
+    "input": "extruded.stl",
+    "triangles": 11708,
+    "complete": true,
+    "triangle_tests": 810176,
+    "reported_pairs": 0,
+    "pairs": []
+  }
+}

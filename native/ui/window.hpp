@@ -23,6 +23,8 @@ public:
     void sculptDialog();
     QAction *hollowAction;
     void hollowDialog();
+    QAction *selfIntersectionsAction;
+    void selfIntersectionsDialog();
     QAction *thicknessAction;
     void thicknessDialog();
     QAction *planeCutAction;
@@ -143,6 +145,7 @@ public:
             objects[index].selectedFaces.clear();updateProperties();viewport->update();
         });
         auto analysis=menuBar()->addMenu("&Analysis");
+        selfIntersectionsAction=analysis->addAction("Surface intersections…",this,[this]{selfIntersectionsDialog();});
         thicknessAction=analysis->addAction("Wall thickness…",this,[this]{thicknessDialog();});
         inspectAction=analysis->addAction("Inspector",this,[this]{inspector->show();refreshInspection();});
         auto view=menuBar()->addMenu("&View");frameAction=view->addAction("Frame all",this,[this]{viewport->home();},QKeySequence("F"));
@@ -289,6 +292,7 @@ public:
         sculptAction->setEnabled(valid);
         hollowAction->setEnabled(valid);
         thicknessAction->setEnabled(valid);
+        selfIntersectionsAction->setEnabled(valid);
         planeCutAction->setEnabled(valid);
         alignAction->setEnabled(valid);
         if(importNotice)importNotice->setText(valid?objects[i].importNotices.join("\n"):QString());
@@ -771,6 +775,7 @@ protected:
 #include "sculpt_tool.hpp"
 #include "hollow_tool.hpp"
 #include "thickness_tool.hpp"
+#include "self_intersections_tool.hpp"
 #include "plane_cut_tool.hpp"
 #include "align_tool.hpp"
 #include "extrude_tool.hpp"

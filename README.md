@@ -6,7 +6,7 @@ original executable is the behavioral reference. The current C++/Qt implementati
 is an incomplete reconstruction and does not yet satisfy that goal.
 
 Current checkpoint: [progress report](docs/PROGRESS_REPORT.md). The build and
-all 118 tests pass. Sharp Edge Preserve is now connected to Make Solid in the
+all 123 tests pass. Sharp Edge Preserve is now connected to Make Solid in the
 native dialog and CLI, with original-code comparisons and independently inspected
 bunny exports. Full functionality and performance parity remain unfinished.
 [Measured performance research](docs/MESHMIXER_EFFICIENCY_RESEARCH.md) identifies
@@ -32,6 +32,11 @@ full original Hollow parity and fabrication acceptance remain unfinished.
 normal-ray measurements to heatmapped/selectable regions and JSON reports. It
 preserves geometry and distinguishes unresolved findings; it does not certify
 a global minimum wall thickness or reproduce the full original Thickness tool.
+
+Analysis → [Surface intersections](docs/SELF_INTERSECTIONS.md) now identifies
+crossings and overlaps, selects affected faces and saves bounded, cancellable
+reports. A closed surface is not proof that its faces do not intersect; this
+double precision diagnostic does not certify fabrication suitability.
 
 File → [Flip Z Y on mesh import/export](docs/REFERENCE_COORDINATES.md) now matches
 the observed original file-boundary rotation. Projects preserve that choice;
@@ -188,8 +193,9 @@ selected region. Saved repaired and damaged intermediate projects remain editabl
 The current patcher supports simple planar concave or convex loops. It rejects
 open/ambiguous walks, excessive nonplanarity, self-touching/intersecting loops,
 nested boundary rings, duplicate patches and newly nonmanifold edges. General
-nonplanar filling, multi-loop filling, global self-intersection checks, wall
-thickness, hollowing, supports and original Inspector parity remain pending.
+nonplanar filling, multi-loop filling, supports and original Inspector parity
+remain pending. Surface intersections, sampled wall thickness and Hollow now
+have separate native tools with the limitations documented above.
 
 Transform, Smooth and planar-fill previews allow orbit, pan, zoom and framing
 while parameters are being adjusted. Document actions are disabled during a

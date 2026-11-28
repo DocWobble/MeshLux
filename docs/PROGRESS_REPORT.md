@@ -1,5 +1,19 @@
 # MeshLux progress report
 
+## Surface-intersection diagnosis (2026-11-28)
+
+Analysis → Surface intersections now reports crossings, coplanar overlaps and
+non-adjacent contacts, with affected-face selection, cancellation, explicit
+incomplete limits, atomic JSON and selection persistence/history. A transformed
+closed-shell workflow continues through Boolean repair and filled cuts. FCL
+independently checks all 14 reported exported pairs; Trimesh checks repair/cut
+geometry. Real-asset scans exposed and fixed false crossings at shared vertices,
+with exact rational regression evidence. Both builds compiled; all 123 tests
+passed after integration. [Method, evidence and limits](SELF_INTERSECTIONS.md).
+Double precision diagnosis is not fabrication certification or complete original
+tool parity. Full workflow and all six examinations remain unfinished.
+
+
 ## Region extrusion and sparse project selections (2026-11-28)
 
 Native hard-boundary Extrude now builds cap/wall geometry in world units, with
@@ -40,7 +54,7 @@ pivot and retained Ground Plane gizmo semantics remain unfinished.
 The original import dialog exposed an enabled Flip Z Y setting in earlier
 captures. [Coordinate evidence](REFERENCE_COORDINATES.md) qualifies the earlier
 exported-positive-Z Plane Cut observation; global internal-axis correspondence
-and the matching native file-boundary preference remain open.
+and the matching native file-boundary preference were resolved in the later coordinate checkpoint above.
 
 ## Plane Cut history follow-up (2026-11-26)
 

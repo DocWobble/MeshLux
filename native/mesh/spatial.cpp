@@ -111,10 +111,10 @@ bool coplanar(const Triangle &a, const Triangle &b, double tolerance) {
   return std::abs(dot(n, sub(b[0], a[0]))) <= tolerance * std::sqrt(length2(n));
 }
 void intersection_segment(const Triangle &a, const Triangle &b,
-                          double tolerance, SurfaceIntersections &result) {
+                          double tolerance, SurfaceIntersections &result, bool strict = false) {
   auto na = cross(sub(a[1], a[0]), sub(a[2], a[0])),
        nb = cross(sub(b[1], b[0]), sub(b[2], b[0]));
-  if (length2(cross(na, nb)) <= 1e-16 * length2(na) * length2(nb))
+  if (length2(cross(na, nb)) <= (strict ? 0 : 1e-16 * length2(na) * length2(nb)))
     return;
   na = mul(na, 1 / std::sqrt(length2(na)));
   nb = mul(nb, 1 / std::sqrt(length2(nb)));
@@ -157,6 +157,61 @@ void intersection_segment(const Triangle &a, const Triangle &b,
     }
   if (longest > 0)
     result.segments.push_back(segment);
+}
+// Positive-area intersection of coplanar triangles by convex clipping in their
+// dominant projection. Coordinates are relative to a[0] to avoid origin drift.
+bool coplanar_area(const Triangle& a,const Triangle& b) {
+  auto n=cross(sub(a[1],a[0]),sub(a[2],a[0]));unsigned drop=0;
+  for(unsigned k=1;k<3;++k)if(std::abs(n[k])>std::abs(n[drop]))drop=k;
+  using P=std::array<double,2>;
+  auto project=[&](const Point& p){auto q=sub(p,a[0]);return P{q[(drop+1)%3],q[(drop+2)%3]};};
+  auto side=[](P x,P y,P p){return (y[0]-x[0])*(p[1]-x[1])-(y[1]-x[1])*(p[0]-x[0]);};
+  std::vector<P> polygon;for(auto p:a)polygon.push_back(project(p));
+  std::array<P,3> clip;for(unsigned k=0;k<3;++k)clip[k]=project(b[k]);
+  const double sign=side(clip[0],clip[1],clip[2])>0?1:-1;
+  double scale2=0;for(auto p:a)for(auto q:b)scale2=std::max(scale2,length2(sub(p,q)));
+  for(unsigned k=0;k<3 && !polygon.empty();++k){
+    std::vector<P> next;auto x=clip[k],y=clip[(k+1)%3];
+    for(unsigned j=0;j<polygon.size();++j){auto p=polygon[j],q=polygon[(j+1)%polygon.size()];double u=sign*side(x,y,p),v=sign*side(x,y,q);
+      if(u>=0)next.push_back(p);
+      if((u<0 && v>0)||(u>0 && v<0)){double t=u/(u-v);next.push_back({p[0]+t*(q[0]-p[0]),p[1]+t*(q[1]-p[1])});}
+    }polygon=std::move(next);
+  }
+  double area2=0;for(unsigned j=0;j<polygon.size();++j){auto p=polygon[j],q=polygon[(j+1)%polygon.size()];area2+=p[0]*q[1]-p[1]*q[0];}
+  return std::abs(area2)>64*std::numeric_limits<double>::epsilon()*scale2;
+}
+std::optional<SelfIntersectionKind> improper_contact(const Triangle& a,const Triangle& b) {
+  if(!overlap(a,b,0))return {};
+  std::vector<Point> shared;
+  for(auto p:a)for(auto q:b)if(p==q)shared.push_back(p);
+  if(shared.size()==3)return SelfIntersectionKind::CoplanarOverlap;
+  auto na=cross(sub(a[1],a[0]),sub(a[2],a[0])),nb=cross(sub(b[1],b[0]),sub(b[2],b[0]));
+  // Require actual coplanarity rather than the angular near-coplanarity shortcut
+  // used by the two-surface intersection query.
+  bool planar=true;for(auto p:b)if(dot(na,sub(p,a[0]))!=0)planar=false;
+  for(auto p:a)if(dot(nb,sub(p,b[0]))!=0)planar=false;
+  if(planar){
+    if(coplanar_area(a,b))return SelfIntersectionKind::CoplanarOverlap;
+    if(shared.empty())return SelfIntersectionKind::Contact;
+    return {};
+  }
+  if(shared.size()>=2)return {};
+  // Put an exact common vertex at both plane origins. Otherwise cancellation in
+  // dot(n, shared-other[0]) can move that known-zero point off its plane and
+  // invent a short crossing along an incident edge.
+  Triangle localA=a,localB=b;
+  if(shared.size()==1){
+    for(auto* triangle:{&localA,&localB}){
+      auto found=std::find(triangle->begin(),triangle->end(),shared[0]);
+      std::rotate(triangle->begin(),found,triangle->end());
+    }
+  }
+  SurfaceIntersections contact;intersection_segment(localA,localB,0,contact,true);
+  if(shared.empty())return contact.segments.empty()?SelfIntersectionKind::Contact:SelfIntersectionKind::Crossing;
+  double scale2=0;for(auto p:a)for(auto q:b)scale2=std::max(scale2,length2(sub(p,q)));
+  const double epsilon2=std::pow(64*std::numeric_limits<double>::epsilon(),2)*scale2;
+  for(auto segment:contact.segments)if(length2(sub(segment.first,shared[0]))>epsilon2 || length2(sub(segment.second,shared[0]))>epsilon2)return SelfIntersectionKind::Crossing;
+  return {};
 }
 FaceSelection all_faces(const Mesh &mesh) {
   FaceSelection result;
@@ -449,6 +504,35 @@ double MeshSpatial::winding_number(const Point &p, double opening) const {
     }
   }
   return angle / (4 * 3.14159265358979323846);
+}
+SelfIntersectionReport MeshSpatial::self_intersections(const SelfIntersectionOptions& options) const {
+  if(!options.maximum_pairs || !options.maximum_triangle_tests)throw std::invalid_argument("Intersection limits must be positive");
+  SelfIntersectionReport result;
+  auto cancel=[&]{if(options.cancelled && options.cancelled())throw std::runtime_error("Self-intersection analysis cancelled");};
+  cancel();if(impl->nodes.empty())return result;
+  // Traverse unordered BVH node pairs once. A same-node pair splits into LL,
+  // LR and RR; distinct pairs split only one side, avoiding symmetric repeats.
+  std::vector<std::pair<unsigned,unsigned>> stack{{0,0}};
+  while(!stack.empty()){
+    cancel();auto [a,b]=stack.back();stack.pop_back();const auto& first=impl->nodes[a];const auto& second=impl->nodes[b];
+    bool disjoint=false;for(unsigned k=0;k<3;++k)if(first.low[k]>second.high[k] || second.low[k]>first.high[k])disjoint=true;
+    if(disjoint)continue;
+    if(first.left==UINT_MAX && second.left==UINT_MAX){
+      for(unsigned i=first.begin;i<first.end;++i)for(unsigned j=second.begin;j<second.end;++j){
+        if(a==b && j<=i)continue;cancel();
+        if(result.triangle_tests>=options.maximum_triangle_tests){result.complete=false;return result;}
+        ++result.triangle_tests;auto x=impl->order[i],y=impl->order[j];
+        auto kind=improper_contact(impl->triangles[x],impl->triangles[y]);
+        if(kind){if(result.pairs.size()>=options.maximum_pairs){result.complete=false;return result;}
+          auto u=impl->ids[x],v=impl->ids[y];if(u>v)std::swap(u,v);
+          result.pairs.push_back({u,v,*kind});result.faces.insert(u);result.faces.insert(v);}
+      }
+    }else if(a==b){stack.push_back({first.left,first.left});stack.push_back({first.left,first.right});stack.push_back({first.right,first.right});}
+    else if(first.left!=UINT_MAX && (second.left==UINT_MAX || first.end-first.begin>=second.end-second.begin)){stack.push_back({first.left,b});stack.push_back({first.right,b});}
+    else{stack.push_back({a,second.left});stack.push_back({a,second.right});}
+  }
+  std::sort(result.pairs.begin(),result.pairs.end(),[](const auto& a,const auto& b){return std::tie(a.first,a.second)<std::tie(b.first,b.second);});
+  return result;
 }
 SurfaceIntersections
 MeshSpatial::intersections(const MeshSpatial &other, double tolerance,

@@ -1,5 +1,19 @@
 # Acceptance evidence and open work
 
+## Surface-intersection diagnosis (2026-11-28)
+
+Analysis → Surface intersections now reports crossings, coplanar overlaps and
+non-adjacent contacts, with affected-face selection, cancellation, explicit
+incomplete limits, atomic JSON and selection persistence/history. A transformed
+closed-shell workflow continues through Boolean repair and filled cuts. FCL
+independently checks all 14 reported exported pairs; Trimesh checks repair/cut
+geometry. Real-asset scans exposed and fixed false crossings at shared vertices,
+with exact rational regression evidence. Both builds compiled; all 123 tests
+passed after integration. [Method, evidence and limits](SELF_INTERSECTIONS.md).
+Double precision diagnosis is not fabrication certification or complete original
+tool parity. Full workflow and all six examinations remain unfinished.
+
+
 ## Region extrusion and sparse project selections (2026-11-28)
 
 Native hard-boundary Extrude now builds cap/wall geometry in world units, with
@@ -40,7 +54,7 @@ pivot and retained Ground Plane gizmo semantics remain unfinished.
 The original import dialog exposed an enabled Flip Z Y setting in earlier
 captures. [Coordinate evidence](REFERENCE_COORDINATES.md) qualifies the earlier
 exported-positive-Z Plane Cut observation; global internal-axis correspondence
-and the matching native file-boundary preference remain open.
+and the matching native file-boundary preference were resolved in the later coordinate checkpoint above.
 
 ## Plane Cut history follow-up (2026-11-26)
 
@@ -161,7 +175,7 @@ against the original application's complete project workflow have yet to be reco
 | Owner session | Current observed implementation | Work still requiring implementation or reference evidence |
 | --- | --- | --- |
 | 1. Workspace | Qt viewport, orbit/pan/zoom/frame, OBJ/binary/ASCII STL import, object picking/list, visibility, rename, native sphere, object transforms | Reference interaction parity, standard viewpoints and complete spatial assembly |
-| 2. Diagnose | Region-associated Inspector findings, transformed metrics, sampled wall-normal chords with thin/unresolved region selection and JSON rays | Original Inspector/Thickness correspondence, global self-intersections and realistic imperfect-scan acceptance |
+| 2. Diagnose | Region-associated Inspector findings, transformed metrics, surface-intersection pairs, sampled wall-normal chords with thin/unresolved region selection and JSON rays | Original Inspector/Thickness correspondence, exact/near-degenerate intersection robustness and realistic imperfect-scan acceptance |
 | 3. Local editing | Face painting/subtraction, edge-connected selection, grow/shrink/invert, region smoothing preview/cancel, face erasure and geometry undo/redo | Original selection/tool parity, brush selection, sculpting, further local operations and realistic project coverage |
 | 4. Restructure | Object transforms/management, duplication/separation/Combine, Booleans, Make Solid offsets, remeshing, native frame Align, hard-boundary Extrude and filled/No Fill Plane Cut with keep-both outputs | Original operation correspondence, complete Align/join/extrusion, bridging and complete assembly workflows |
 | 5. Sculpt | Native Inflate/Smooth/Drag, masked surface regions, stroke undo/reset, preview/cancel/accept, geometry history, transformed sphere/bunny projects and repair/Boolean continuation | Original brush semantics/variants, dynamic refinement, symmetry, broad assembly refinement and independent full-project correspondence |
