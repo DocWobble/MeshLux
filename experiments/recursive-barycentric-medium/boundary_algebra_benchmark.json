@@ -1,0 +1,28 @@
+{
+  "heterogeneous_3d": {
+    "voxels_in_region": 17,
+    "junctions": 17,
+    "boundary_ports": 16,
+    "composed_ms": 2.202,
+    "full_state_space_ms": 1.419,
+    "max_complex_response_error": 2.9893669801409083e-16
+  },
+  "long_feedback_geometry": {
+    "voxels_in_region": 20002,
+    "nontrivial_junctions": 4,
+    "collapsed_degree_two_sites": 19998,
+    "boundary_ports": 2,
+    "symbolic_transfer_compile_ms": 552.734,
+    "trillionth_coefficient_mod_prime": 621549985,
+    "trillionth_coefficient_query_ms": 24.306
+  },
+  "coupled_resonators": {
+    "voxels_in_region": 13,
+    "junctions": 5,
+    "boundary_ports": 2,
+    "transfer_denominator_degree": 14,
+    "symbolic_transfer_compile_ms": 433.164,
+    "trillionth_coefficient_mod_prime": 421895943,
+    "trillionth_coefficient_query_ms": 8.492
+  }
+}

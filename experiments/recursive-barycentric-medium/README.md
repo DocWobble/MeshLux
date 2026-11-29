@@ -129,3 +129,12 @@ These are **real** results from `benchmark.py` in this environment; *smaller is 
 The new **[phase compiler](PHASE_COMPILER.md)** moves beyond storing wave state in triangles. It recognizes regions where the geometry *determines an exact simplified dynamical law*. Degree-two paths collapse into pure delays; cyclic components have exact modular phase recurrences; homogeneous periodic 3D regions decompose into six-dimensional spatial phase modes. The compiler can skip unnecessary microscopic timesteps and retain phase-correct responses for these classes. It also records where this does **not** extend to general dense irregular regions.
 
 Run the independent tests with `python3 -m unittest test_geometric_delay_network test_geometric_phase_response test_geometric_bulk_modes -v`; compare full-cell and compiled event costs with `python3 benchmark_phase_compiler.py`. Full numerical results are in `phase_compiler_benchmark.json`.
+
+## All-time composition of heterogeneous wave responses
+
+The new [recursive boundary algebra](BOUNDARY_ALGEBRA.md) removes the finite-horizon restriction of `response_operator.py`. It contracts non-scattering paths, then recursively composes arbitrary finite RBLC subregions into rational boundary transfer matrices, retaining the complete phase and resonance history. An exact formal-series interpreter can query selected impulse coefficients at arbitrarily large timesteps without simulating intervening steps (modular arithmetic for enormous exact outputs). It has independent dense 3D and coupled-loop oracle tests; it does not promise acceleration on arbitrary fully scattering volumes.
+
+```bash
+python3 -m unittest test_geometric_boundary_algebra test_geometric_recurrence -v
+OPENBLAS_NUM_THREADS=1 python3 benchmark_boundary_algebra.py
+```
