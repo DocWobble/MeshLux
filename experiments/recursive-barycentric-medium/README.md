@@ -138,3 +138,27 @@ The new [recursive boundary algebra](BOUNDARY_ALGEBRA.md) removes the finite-hor
 python3 -m unittest test_geometric_boundary_algebra test_geometric_recurrence -v
 OPENBLAS_NUM_THREADS=1 python3 benchmark_boundary_algebra.py
 ```
+
+## Behavior-first mathematical compilation
+
+[Behavioral discovery](BEHAVIORAL_DISCOVERY.md) adds exact, geometry-derived
+input/output equivalence classes to the recursive wave medium. The compiler
+groups internal incoming wave ports only when rational coefficient identities
+prove that their collective state produces **exactly the same response to all
+future boundary inputs**, from zero or synchronized internal initial states.
+Class-size-weighted amplitudes preserve physical wave energy.
+
+A second pass **discovers the all-time rational boundary transfer** without
+hand-assigned structural categories: it finds an exact linear recurrence in
+the geometric impulse response and certifies it for all future time using the
+state dimension and Cayley–Hamilton. On a 512-port symmetric 3D resonator,
+the discovered transfer is `(z^128 - 3/5) / (1 - 3*z^128/5)`; the input/output
+behavior requires only 128 collective states. The output function has two
+nonzero polynomial terms in each part. An asymmetric 3D resonator is also
+covered, with its own automatically inferred transfer.
+
+This is an additional **computational** simplification, not a claim that the
+original 3D material state has disappeared. It is exact for the discrete
+linear scattering rule and specified boundary channels; complexity savings
+are geometry- and observability-dependent. See the attached rational
+certificates, numerical oracle comparisons, benchmark and limitations.

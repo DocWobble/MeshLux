@@ -1,0 +1,18 @@
+{
+  "model": "RBLC discrete six-port orthogonal scattering; symmetric four-arm 3D resonator",
+  "steps": 4096,
+  "branch_length": 64,
+  "boundary_ports": 1,
+  "full_states": 512,
+  "exact_quotient_states": 128,
+  "eliminated_states": 384,
+  "exact_rational_certificate": true,
+  "max_time_domain_absolute_error": 8.881784197001252e-16,
+  "compile_ms": 133.833,
+  "full_sparse_simulation_ms": 1228.113,
+  "quotient_sparse_simulation_ms": 331.313,
+  "sparse_simulation_speedup": 3.71,
+  "reference_nonzero_entries": 528,
+  "quotient_nonzero_entries": 129,
+  "caveat": "Single local Python run; symmetries and access ports determine exact reduction. No claim of generic 3D speedup or minimal realization."
+}
