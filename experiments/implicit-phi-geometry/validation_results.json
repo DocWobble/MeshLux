@@ -1,0 +1,53 @@
+{
+  "recurrences": 201,
+  "scalarChecks": 2000,
+  "booleanCases": 160,
+  "bore": [
+    {
+      "resolution": 1,
+      "voxels": "384",
+      "faces": "480",
+      "arrangement_cells": 9,
+      "bytes": 337,
+      "ms": 0
+    },
+    {
+      "resolution": 128,
+      "voxels": "805306368",
+      "faces": "7864320",
+      "arrangement_cells": 9,
+      "bytes": 337,
+      "ms": 0
+    },
+    {
+      "resolution": 1000000,
+      "voxels": "384000000000000000000",
+      "faces": "480000000000000",
+      "arrangement_cells": 9,
+      "bytes": 337,
+      "ms": 1
+    },
+    {
+      "resolution": 1000000000,
+      "voxels": "384000000000000000000000000000",
+      "faces": "480000000000000000000",
+      "arrangement_cells": 9,
+      "bytes": 337,
+      "ms": 0
+    }
+  ],
+  "gplBridge": {
+    "voxels": "384",
+    "faces": "480",
+    "quads": 480
+  },
+  "fourCircle": {
+    "depth": 4,
+    "bytes": 1216,
+    "independentPoints": 4209,
+    "solidSamplesExcludingBoundary": 3312
+  },
+  "goldenAnnulus": {
+    "samples": 660
+  }
+}
