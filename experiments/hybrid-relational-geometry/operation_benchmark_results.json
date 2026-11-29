@@ -1,0 +1,53 @@
+[
+  {
+    "n": 32,
+    "noise": 0,
+    "input_points": 9171,
+    "cutter_points": 2592,
+    "output_points": 7186,
+    "hybrid_compile_ms": 658,
+    "dag_build_ms": 8,
+    "hybrid_cut_ms": 0.2,
+    "dag_cut_ms": 0.11,
+    "hybrid_output_bytes": 27,
+    "dag_output_bytes": 2597,
+    "hybrid_input_residual_fibers": 0,
+    "hybrid_cutter_residual_fibers": 0,
+    "hybrid_output_residual_fibers": 0,
+    "pointwise_verified": 32768
+  },
+  {
+    "n": 64,
+    "noise": 0,
+    "input_points": 73525,
+    "cutter_points": 20288,
+    "output_points": 57748,
+    "hybrid_compile_ms": 3956,
+    "dag_build_ms": 52,
+    "hybrid_cut_ms": 0.2,
+    "dag_cut_ms": 0.22,
+    "hybrid_output_bytes": 29,
+    "dag_output_bytes": 7983,
+    "hybrid_input_residual_fibers": 0,
+    "hybrid_cutter_residual_fibers": 0,
+    "hybrid_output_residual_fibers": 0,
+    "pointwise_verified": 262144
+  },
+  {
+    "n": 64,
+    "noise": 50,
+    "input_points": 73557,
+    "cutter_points": 20288,
+    "output_points": 57780,
+    "hybrid_compile_ms": 7582,
+    "dag_build_ms": 60,
+    "hybrid_cut_ms": 1.16,
+    "dag_cut_ms": 0.25,
+    "hybrid_output_bytes": 259,
+    "dag_output_bytes": 8600,
+    "hybrid_input_residual_fibers": 50,
+    "hybrid_cutter_residual_fibers": 0,
+    "hybrid_output_residual_fibers": 46,
+    "pointwise_verified": 262144
+  }
+]
