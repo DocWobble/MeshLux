@@ -1,0 +1,17 @@
+{
+  "sites": 512,
+  "steps": 2048,
+  "junctions": 2,
+  "delay_edges": 1,
+  "exact_internal_passthrough_cells": 510,
+  "compile_ms": 2.002,
+  "event_eval_ms": 0.045,
+  "full_eval_ms": 9729.856,
+  "event_speedup_post_compilation": 215830.5,
+  "frequency_eval_three_modes_three_times_ms": 0.55,
+  "future_query_max_t": 1000000000000,
+  "max_response_abs": 5.235e-05,
+  "direct_far_end_arrival": 1.0,
+  "compiled_far_end_arrival": 1.0,
+  "note": "Exact for the six-port discrete network, not continuum physics. Each benchmark is one local run. Input geometric medium construction excluded from times."
+}

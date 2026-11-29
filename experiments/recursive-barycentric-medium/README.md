@@ -123,3 +123,9 @@ These are **real** results from `benchmark.py` in this environment; *smaller is 
 - Proving scientific novelty requires comparison to sparse voxel trees, hierarchical 3D occupancy and compressed-domain numerical methods. The existing experiments demonstrate working capabilities, not an established priority or best-in-class performance claim.
 
 **The architectural result already achieved:** one recursively structured planar Boolean geometry contains a 3D cubical object, determines its face connectivity and boundary, permits local volumetric modification, and supplies the address system for wave states and derived higher-order boundary dynamics. No separate mesh-edge connection graph is necessary.
+
+## Geometry-compiled dynamics (follow-on)
+
+The new **[phase compiler](PHASE_COMPILER.md)** moves beyond storing wave state in triangles. It recognizes regions where the geometry *determines an exact simplified dynamical law*. Degree-two paths collapse into pure delays; cyclic components have exact modular phase recurrences; homogeneous periodic 3D regions decompose into six-dimensional spatial phase modes. The compiler can skip unnecessary microscopic timesteps and retain phase-correct responses for these classes. It also records where this does **not** extend to general dense irregular regions.
+
+Run the independent tests with `python3 -m unittest test_geometric_delay_network test_geometric_phase_response test_geometric_bulk_modes -v`; compare full-cell and compiled event costs with `python3 benchmark_phase_compiler.py`. Full numerical results are in `phase_compiler_benchmark.json`.
