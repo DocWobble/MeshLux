@@ -1,0 +1,20 @@
+{
+  "arbitraryTransformShiftProductChecks": 1088,
+  "waveAlgebraChecks": 135,
+  "independentDenseChecks": 27,
+  "quadraticExample": {
+    "coefficients": 6,
+    "time": 1000000000,
+    "terms": 2,
+    "queryMs": 0
+  },
+  "nonrepeatingExample": {
+    "distinctSites": 1000000,
+    "initialCoefficients": 4,
+    "time": 1000000000,
+    "terms": 2,
+    "finalCoefficients": 5,
+    "denominator": "6",
+    "sampleNumerator": "333333334933332734599999400"
+  }
+}

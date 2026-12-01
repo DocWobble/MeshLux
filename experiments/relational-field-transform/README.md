@@ -1,0 +1,13 @@
+# Relational field transform: exact Newton basis prototype
+
+This is a candidate extension beyond equal-value memoization, not a demonstration of universal acceleration. It uses established finite-difference/Newton interpolation algebra to represent different numerical values by shared generating relations.
+
+For a finite rectangular integer field, use coefficients a_alpha=(Delta^alpha f)(0). Its inverse is f(p)=sum_alpha a_alpha product_j binomial(p_j,alpha_j). This is a bijection on all finite integer sample arrays. The implementation uses exact BigInt arithmetic; arbitrary data can require every coefficient, and coefficients can grow. The transform has no guaranteed compression advantage.
+
+Translation of the polynomial extension acts via Vandermonde's identity; multiplication uses the binomial product identity. The implementation supports exact shifts and pointwise products of the polynomial extensions on the infinite integer lattice. It does not yet implement periodic or other finite boundary conditions: samples outside the fitted domain are polynomial extrapolation, not independently known values. The direct interpolation and coefficient products are naive algorithms, not optimized dense transforms.
+
+For scalar lattice waves u(t+1)=2u(t)-u(t-1)+L u(t)/6, u(-1)=0, the closed solution is sum_{k=0}^t binomial(t+k+1,2k+1) L^k u(0)/6^k, where L is the centered nearest-neighbor Laplacian. For polynomial initial data of total degree d, L lowers degree by at least two; all powers k>floor(d/2) vanish. Therefore the number of terms is independent of the time index. This is an infinite homogeneous lattice identity, not a finite reflecting-body result. The exact integers grow with t. It is not a new general wave equation solution.
+
+The test checks arbitrary data roundtrips, translations, nonlinear products, closed wave algebra, and an independent exact dense stencil over a causal crop. It also evaluates a nonrepeating polynomial field: f(x,y,z)=x^2+x+10000y+1000000z is injective on [0,99]^3 (one million distinct values), but represented by four coefficients. The infinite-lattice solution at t=10^9 is (t+1)f+binomial(t+2,3)/3. The example queries the restriction to this cube, not a simulated finite cube with boundaries.
+
+Run node test_relational_transform.mjs. See results.json. This is not yet integrated with EGS1 or HRG2. It adds an exact algebraic representation and operations, not a full physical solver. Random arbitrary data are invertible, not necessarily cheaper to process; no claim of beating information-theoretic limits or Fourier methods. The potential extension is to combine such unequal-value relational motifs with existing recursive partitions and exact residuals.
