@@ -34,3 +34,5 @@ Limitations: this proves exact sampled-set reconstruction, not continuous surfac
 ## Physical interpretation
 
 [WGS1 executable wave-state interpreter](WAVE_STATE.md) runs directly on HRG2 cuboidal geometry with sparse occupancy exceptions. See the exact response derivation, tests and measured selected-probe benchmarks.
+
+[Executable geometric fields (EGS1)](EXECUTABLE_FIELD.md) evolve a shared current-state DAG for discrete waves and nonlinear D3Q19 fluid populations. Includes full-field validation, resumable state and billion-site motif-sharing benchmarks.
