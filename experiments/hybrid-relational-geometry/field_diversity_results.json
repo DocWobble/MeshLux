@@ -1,0 +1,62 @@
+[
+  {
+    "kind": "random",
+    "side": 16,
+    "sites": 4096,
+    "steps": 3,
+    "values": 77824,
+    "maxAbsoluteError": 0,
+    "compressedMs": 2749,
+    "denseMs": 82,
+    "serializedBytes": 853686,
+    "rawFieldBytes": 626688,
+    "retainedArenaNodes": 412192,
+    "liveNodes": 79106,
+    "localEvaluations": 238986
+  },
+  {
+    "kind": "random",
+    "side": 32,
+    "sites": 32768,
+    "steps": 3,
+    "values": 622592,
+    "maxAbsoluteError": 0,
+    "compressedMs": 23517,
+    "denseMs": 669,
+    "serializedBytes": 6977645,
+    "rawFieldBytes": 5013504,
+    "retainedArenaNodes": 3309667,
+    "liveNodes": 635819,
+    "localEvaluations": 1915302
+  },
+  {
+    "kind": "repeat",
+    "side": 32,
+    "sites": 32768,
+    "steps": 3,
+    "values": 622592,
+    "maxAbsoluteError": 0,
+    "compressedMs": 94,
+    "denseMs": 689,
+    "serializedBytes": 41018,
+    "rawFieldBytes": 5013504,
+    "retainedArenaNodes": 13930,
+    "liveNodes": 3708,
+    "localEvaluations": 6594
+  },
+  {
+    "kind": "repeat",
+    "side": 64,
+    "sites": 262144,
+    "steps": 3,
+    "values": 4980736,
+    "maxAbsoluteError": 0,
+    "compressedMs": 105,
+    "denseMs": 5607,
+    "serializedBytes": 42556,
+    "rawFieldBytes": 40108032,
+    "retainedArenaNodes": 14743,
+    "liveNodes": 3799,
+    "localEvaluations": 6594
+  }
+]
