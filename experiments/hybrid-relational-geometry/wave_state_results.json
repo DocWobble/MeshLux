@@ -1,0 +1,53 @@
+{
+  "random_cases": 32,
+  "exact_values": 6762,
+  "serialized_roundtrips": 32,
+  "compiled_cloud": {
+    "occupied_sites": 32767,
+    "initial_region_sites": 16704,
+    "steps": 36,
+    "probes": 8,
+    "checked_values": 296,
+    "inverse_compile_ms": 1992,
+    "physical_compile_ms": 31,
+    "trace_ms": 18,
+    "explicit_bigint_step_ms": 644,
+    "explicit_float64_step_ms": 404,
+    "float64_max_abs_error": 1.7053025658242404e-13,
+    "geometryBytes": 28,
+    "stateBytes": 49,
+    "changedSites": 3,
+    "changedInteractions": 12,
+    "distinctAxisKernels": 70,
+    "distinctSpatialKernels": 113,
+    "horizon": 36
+  },
+  "large_body": {
+    "occupied_sites": "999999999999999999",
+    "excitation_sites": "500000000000000000",
+    "steps": 24,
+    "probes": 4,
+    "checked_values": 100,
+    "physical_compile_ms": 5,
+    "trace_ms": 4,
+    "causal_crop_sites": 81919,
+    "causal_crop_bigint_step_ms": 818,
+    "geometryBytes": 36,
+    "stateBytes": 56,
+    "changedSites": 1,
+    "changedInteractions": 6,
+    "distinctAxisKernels": 34,
+    "distinctSpatialKernels": 54,
+    "horizon": 24,
+    "example_pressure": {
+      "point": [
+        499999,
+        0,
+        0
+      ],
+      "step": 24,
+      "numerator": "62975784407673110424",
+      "denominator": "4738381338321616896"
+    }
+  }
+}

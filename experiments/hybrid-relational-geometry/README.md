@@ -30,3 +30,7 @@ See validation_results.json and operation_benchmark_results.json. All fixtures w
 The 64^3 sphere and cylindrical cutter were recovered from 73,525 and 20,288 occupied sites. Their cut is 29 bytes versus 7,983 bytes for the simple DAG; 0.20 ms versus 0.22 ms. With 50 toggled input sites the output is 259 bytes versus 8,600 bytes, retaining 46 exception fibers; 1.16 ms versus 0.25 ms. All 262,144 positions were checked. Inverse compilation is much slower (3.956 s and 7.582 s respectively versus 52 and 60 ms for DAG construction). A sampled sphere consistent with radius phi^5 was recovered as 3+5*phi with zero residual.
 
 Limitations: this proves exact sampled-set reconstruction, not continuous surface recovery. Torus and irregular random fixtures use residual-only fallback; generic rotations, ellipsoids, freeform shapes, motif/transform discovery, and arbitrary surface scans are not yet handled by this inverse compiler. No native MeshLux integration, real-world scan benchmark or general performance superiority is claimed.
+
+## Physical interpretation
+
+[WGS1 executable wave-state interpreter](WAVE_STATE.md) runs directly on HRG2 cuboidal geometry with sparse occupancy exceptions. See the exact response derivation, tests and measured selected-probe benchmarks.
