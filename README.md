@@ -1,9 +1,10 @@
 # MeshLux
 
-MeshLux is a decompile and rebuild project for classic Meshmixer: the goal is to
-recreate its functionality and workflows in a native Linux application. The installed
-original executable is the behavioral reference. The current C++/Qt implementation
-is an incomplete reconstruction and does not yet satisfy that goal.
+A native C++/Qt mesh-editing workspace for Linux, with interactive scene editing, mesh repair, Boolean operations, remeshing, Make Solid, plane cutting, hollowing, sculpting and inspection. The repository also contains experimental relational geometry and adaptive CSG research.
+
+**Release status:** functional research alpha; an incomplete behavioral reconstruction of classic Meshmixer, not a drop-in replacement. The original executable is used as a development reference. Full workflow and performance parity remain unfinished.
+
+**[Run the native alpha](docs/ALPHA_USAGE.md)** · [Build from source](#build-and-run) · [Progress and validation](docs/PROGRESS_REPORT.md)
 
 Current checkpoint: [progress report](docs/PROGRESS_REPORT.md). The build and
 all 123 tests pass. Sharp Edge Preserve is now connected to Make Solid in the
